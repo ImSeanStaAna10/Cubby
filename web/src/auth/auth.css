@@ -61,6 +61,11 @@
   letter-spacing: -0.06em;
 }
 
+.auth-content h1:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+}
+
 .auth-note {
   margin-bottom: 1.2rem;
   color: var(--muted);

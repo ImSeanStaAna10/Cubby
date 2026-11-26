@@ -1,0 +1,115 @@
+.settings-page {
+  display: grid;
+  gap: clamp(1.15rem, 3vw, 2rem);
+}
+
+.settings-profile {
+  border-color: var(--cabinet-border);
+  background: color-mix(in srgb, var(--cabinet-bg) 28%, var(--surface));
+}
+
+.settings-profile > .panel-heading .section-icon {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.settings-profile .profile-photo {
+  padding: clamp(0.95rem, 3vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+.settings-profile .profile-photo-preview {
+  width: clamp(4.3rem, 7vw, 5.25rem);
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.settings-profile .profile-name-form {
+  max-width: 35rem;
+  padding-block: 0.4rem;
+}
+
+.settings-profile .profile-name-form input {
+  background: var(--surface);
+}
+
+.settings-preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: start;
+  gap: clamp(0.9rem, 2.5vw, 1.3rem);
+}
+
+.settings-theme-icon {
+  background: var(--cabinet-bg);
+  color: var(--cabinet-ink);
+}
+
+.settings-security-icon {
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+}
+
+.settings-security .settings-account-summary {
+  display: grid;
+  gap: 1rem;
+}
+
+.settings-verified-email {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--canvas);
+}
+
+.settings-verified-email > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.settings-security .account-email {
+  margin-top: 0.16rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.settings-security .settings-password-form {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 65rem) {
+  .settings-preferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .settings-profile .profile-photo-row {
+    align-items: flex-start;
+  }
+
+  .settings-profile .profile-photo-row .profile-photo-description {
+    flex: 1 1 8rem;
+  }
+}
+
+.settings-profile .profile-file-control svg {
+  flex: none;
+}
+
+@media (max-width: 23rem) {
+  .settings-profile .profile-photo-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-profile .profile-file-control {
+    max-width: 100%;
+  }
+}

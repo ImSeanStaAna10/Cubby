@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import mascot from "../assets/cubby-cabinet.webp";
@@ -12,6 +12,12 @@ export function AuthLayout({
   title: string;
   children?: ReactNode;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
   useEffect(() => {
     document.title = title + " · Cubby";
   }, [title]);
@@ -29,7 +35,9 @@ export function AuthLayout({
           </div>
         </div>
         <div className="auth-content">
-          <h1>{title}</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
           {children}
         </div>
       </main>

@@ -1,0 +1,125 @@
+.profile-avatar {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+  font-family: var(--display-font);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.profile-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  margin-top: 1.3rem;
+}
+
+.profile-name-form {
+  align-content: start;
+}
+
+.profile-name-form .auth-primary {
+  justify-self: start;
+}
+
+.profile-help,
+.profile-loading {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.profile-loading {
+  margin-top: 1rem;
+}
+
+.profile-load-error {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.profile-photo {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding-inline-start: clamp(1.25rem, 4vw, 3rem);
+  border-inline-start: 1px solid var(--border);
+}
+
+.profile-photo h3 {
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.profile-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.profile-photo-preview {
+  width: 4.4rem;
+  flex: none;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--canvas);
+  font-size: 1.3rem;
+}
+
+.profile-photo-description {
+  min-width: 0;
+}
+
+.profile-file-name {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.profile-file-control {
+  margin-top: 0.45rem;
+  cursor: pointer;
+}
+
+.profile-file-control:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.profile-file-control:has(:disabled) {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+@media (max-width: 47.99rem) {
+  .profile-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-photo {
+    padding-block-start: 1.15rem;
+    padding-inline-start: 0;
+    border-block-start: 1px solid var(--border);
+    border-inline-start: 0;
+  }
+}

@@ -1,8 +1,9 @@
 .landing {
   --landing-edge: rgb(127 101 84 / 19%);
   --landing-accent: #98502b;
-  --mascot-stage: #fff1d1;
-  --mascot-halo: #ffdb91;
+  --mascot-stage: #dbe7fb;
+  --mascot-line: #9eb7df;
+  --mascot-paper: #eef5ff;
   --mascot-shadow: rgb(115 66 37 / 28%);
   --glass-amber: rgb(254 203 154 / 73%);
   --glass-blue: rgb(166 204 226 / 52%);
@@ -25,8 +26,9 @@
 :root[data-theme="dark"] .landing {
   --landing-edge: rgb(230 214 199 / 19%);
   --landing-accent: #f4b68a;
-  --mascot-stage: #30281f;
-  --mascot-halo: #62442f;
+  --mascot-stage: #293651;
+  --mascot-line: #465a80;
+  --mascot-paper: #1b263a;
   --mascot-shadow: rgb(0 0 0 / 44%);
   --glass-amber: rgb(161 102 70 / 65%);
   --glass-blue: rgb(75 106 148 / 61%);
@@ -145,22 +147,42 @@
   grid-template-columns: minmax(6.5rem, 0.92fr) minmax(0, 1.32fr);
   align-self: start;
   gap: clamp(0.6rem, 1.5vw, 1rem);
-  width: min(100%, 32rem);
+  width: min(100%, 36rem);
+  padding: 0.52rem;
   scroll-margin-top: 1.15rem;
-  border-radius: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1.6rem;
+  background: var(--surface);
+  box-shadow: var(--preview-shadow);
 }
 
 .landing-mascot {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   min-width: 0;
   overflow: hidden;
   padding: 0.4rem clamp(0.25rem, 1.25vw, 0.85rem) 0.65rem;
-  border: 1px solid var(--cabinet-border);
-  border-radius: 6rem 6rem 1.25rem 1.25rem;
+  border: 1px solid var(--mascot-line);
+  border-radius: 1.1rem;
+  background: var(--mascot-stage);
+}
+
+.landing-mascot::before {
+  position: absolute;
+  z-index: -1;
+  inset: 13% 8%;
+  border: 1px solid var(--mascot-line);
+  border-radius: 50% 50% 0.65rem 0.65rem;
   background:
-    radial-gradient(ellipse at 50% 74%, var(--mascot-halo), transparent 73%),
-    var(--mascot-stage);
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 15px,
+      color-mix(in srgb, var(--mascot-line) 26%, transparent) 15px 16px
+    ),
+    var(--mascot-paper);
+  content: "";
 }
 
 .landing-mascot img {
@@ -174,10 +196,8 @@
 .landing-preview {
   min-width: 0;
   padding: clamp(0.7rem, 1.7vw, 1.15rem);
-  border: 1px solid var(--border);
-  border-radius: 1.22rem;
+  border-radius: 1.12rem;
   background: var(--surface);
-  box-shadow: var(--preview-shadow);
 }
 
 .landing-preview-header {
@@ -220,12 +240,41 @@
   padding-top: 0.42rem;
 }
 
-.landing-preview-items li {
+.landing-preview-items button {
   display: flex;
+  width: 100%;
   min-width: 0;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.48rem;
-  padding: 0.25rem 0;
+  padding: 0.22rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  text-align: start;
+}
+
+.landing-preview-items button:hover {
+  background: var(--hover);
+}
+
+.landing-preview-items [aria-pressed="true"] {
+  border-color: var(--border);
+  background: var(--canvas);
+}
+
+.landing-item-copy {
+  min-width: 0;
+}
+
+.landing-item-detail {
+  min-height: 4.2em;
+  margin-top: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.64rem;
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+  font-size: 0.79rem;
+  line-height: 1.35;
 }
 
 .landing-item-icon {
@@ -253,7 +302,7 @@
 }
 
 .landing-preview-items strong,
-.landing-preview-items li > div > span {
+.landing-item-copy > span {
   display: block;
   line-height: 1.25;
 }
@@ -264,7 +313,7 @@
   font-weight: 750;
 }
 
-.landing-preview-items li > div > span {
+.landing-item-copy > span {
   margin-top: 0.12rem;
   color: var(--muted);
   font-size: 0.73rem;
@@ -294,7 +343,7 @@
   scroll-margin-top: 1.15rem;
   padding: clamp(1.25rem, 3vw, 2.05rem);
   border: 1px solid var(--glass-border);
-  border-radius: 1.35rem;
+  border-radius: 1.75rem;
   background: var(--surface);
   box-shadow:
     0 24px 62px -33px var(--glass-shade),
@@ -461,5 +510,23 @@
 
   .landing-start svg {
     display: none;
+  }
+}
+
+@media (max-width: 25rem) {
+  .landing-example {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-mascot {
+    min-height: 7.4rem;
+  }
+
+  .landing-mascot::before {
+    inset: 8% 21%;
+  }
+
+  .landing-mascot img {
+    width: 7.6rem;
   }
 }

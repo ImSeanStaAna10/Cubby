@@ -4,10 +4,17 @@ import type {
   VerifyAccessToken,
 } from "../modules/auth/auth.service.js";
 
-export type AuthLocals = { authUser: AuthenticatedUser };
+export type AuthLocals = { authUser: AuthenticatedUser; accessToken: string };
 
 const bearerPattern =
   /^Bearer[ \t]+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i;
+
+function sendUnauthorized(response: Response) {
+  response.set("WWW-Authenticate", "Bearer");
+  response.status(401).json({
+    error: { message: "A valid access token is required." },
+  });
+}
 
 export function requireAuthenticatedUser(verifyAccessToken: VerifyAccessToken) {
   return async (
@@ -17,20 +24,20 @@ export function requireAuthenticatedUser(verifyAccessToken: VerifyAccessToken) {
   ) => {
     response.set("Cache-Control", "no-store");
     const token = bearerPattern.exec(request.get("authorization") ?? "")?.[1];
-    const verification = token
-      ? await verifyAccessToken(token)
-      : { outcome: "unauthenticated" as const };
+    if (!token) {
+      sendUnauthorized(response);
+      return;
+    }
 
+    const verification = await verifyAccessToken(token);
     switch (verification.outcome) {
       case "authenticated":
         response.locals.authUser = verification.user;
+        response.locals.accessToken = token;
         next();
         return;
       case "unauthenticated":
-        response.set("WWW-Authenticate", "Bearer");
-        response.status(401).json({
-          error: { message: "A valid access token is required." },
-        });
+        sendUnauthorized(response);
         return;
       case "forbidden":
         response.status(403).json({

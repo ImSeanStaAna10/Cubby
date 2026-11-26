@@ -14,9 +14,20 @@
 - The user verified live email signup, email confirmation, login, Google sign-in, and password recovery. The recovery test covered email delivery, opening the reset link in the same browser, and signing in with the new password.
 - All 16 Vitest API tests and all 16 Chromium browser tests passed locally. API checks included a disposable PostgreSQL instance and a simulated database outage. Browser tests used fixtures for the auth flows and covered protected routes, signup and recovery errors, Change password, and the landing page.
 
+## Module 1A Profile Personalization
+
+- The profile API saves the display name, replaces or removes avatars, and scopes access to the verified Supabase account. The first Prisma migration adds `AppUser`.
+- All 23 API tests passed with a disposable PostgreSQL instance and a Storage fixture. Prisma reported no difference between the migrated database and schema.
+- The hosted database has the migration and all three avatar owner policies. A Postman upload exposed Prisma's default transaction wait on a fresh pooled connection. The rebuilt upload route returned HTTP 200 using the hosted database with a rolled-back test write and simulated Storage. All 23 API tests passed again.
+- The user confirmed a live Postman avatar upload after the timeout fix.
+- Settings now supports display name editing and avatar preview, upload, replacement, and removal. Dashboard greets the user by name, and Cubby's cartoon friend uses the avatar or initials as its head.
+- The updated landing page lets visitors explore the items in a sample cabinet. Dashboard adds a profile shortcut and a wave from the Cubby characters that respects reduced motion. Settings gives separate space to the photo editor, theme choice, and account controls.
+- All 20 Chromium tests passed with fixtures, including profile editing, interactive previews, keyboard navigation, and reduced motion. Landing, Dashboard, and Settings were checked at 320, 390, 768, 1024, and 1440 pixels.
+
 ## Next
 
-Draft the Module 2 Cabinets and shelves spec. Resolve cabinet ownership, the first database migration, and the related MVP and ERD decisions before implementation.
+1. Review Profile in the browser with the hosted project. Verify the saved photo and name appear on Dashboard after reload and complete the two-account Postman privacy check.
+2. Draft the Module 2 Cabinets and Shelves spec after Profile. Resolve cabinet ownership and the related MVP and ERD decisions before implementation.
 
 ## Carried forward
 
@@ -24,4 +35,4 @@ Draft the Module 2 Cabinets and shelves spec. Resolve cabinet ownership, the fir
 
 ## Decision log
 
-[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md)
+[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md)

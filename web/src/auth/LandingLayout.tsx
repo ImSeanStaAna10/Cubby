@@ -6,7 +6,7 @@ import {
   FolderOpen,
   Image,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -23,12 +23,34 @@ const tabs = [
 ] as const;
 
 const exampleItems = [
-  { title: "Trail photos", type: "Photo", tone: "photo", icon: Image },
-  { title: "Cabin guide", type: "Bookmark", tone: "link", icon: Bookmark },
-  { title: "Packing list", type: "Note", tone: "note", icon: FileText },
+  {
+    title: "Trail photos",
+    type: "Photo",
+    tone: "photo",
+    icon: Image,
+    detail: "Photos from the ridge, saved together for the next hike.",
+  },
+  {
+    title: "Cabin guide",
+    type: "Bookmark",
+    tone: "link",
+    icon: Bookmark,
+    detail: "A link to the check-in instructions for Saturday.",
+  },
+  {
+    title: "Packing list",
+    type: "Note",
+    tone: "note",
+    icon: FileText,
+    detail: "A note to remember the rain jacket and extra socks.",
+  },
 ] as const;
 
 function CabinetPreview() {
+  const [selected, setSelected] = useState<(typeof exampleItems)[number]>(
+    exampleItems[0],
+  );
+
   return (
     <section className="landing-preview" aria-labelledby="example-title">
       <div className="landing-preview-header">
@@ -42,18 +64,35 @@ function CabinetPreview() {
       </div>
 
       <ul className="landing-preview-items">
-        {exampleItems.map(({ title, type, tone, icon: Icon }) => (
-          <li key={title}>
-            <span className={"landing-item-icon landing-item-" + tone}>
-              <Icon size={17} aria-hidden="true" />
-            </span>
-            <div>
-              <strong>{title}</strong>
-              <span>{type}</span>
-            </div>
-          </li>
-        ))}
+        {exampleItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.title}>
+              <button
+                type="button"
+                aria-pressed={item === selected}
+                aria-controls="example-item-description"
+                onClick={() => setSelected(item)}
+              >
+                <span className={"landing-item-icon landing-item-" + item.tone}>
+                  <Icon size={17} aria-hidden="true" />
+                </span>
+                <span className="landing-item-copy">
+                  <strong>{item.title}</strong>
+                  <span>{item.type}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
+      <p
+        className="landing-item-detail"
+        id="example-item-description"
+        aria-live="polite"
+      >
+        {selected.detail}
+      </p>
     </section>
   );
 }
@@ -138,6 +177,7 @@ export function LandingLayout({
             <img
               src={mascot}
               alt="Cubby, a smiling cabinet"
+              decoding="async"
               width={512}
               height={512}
             />

@@ -1,6 +1,7 @@
-import { LayoutGrid, Settings2 } from "lucide-react";
+import { ArrowUpRight, LayoutGrid, Settings2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
+  Link,
   NavLink,
   Outlet,
   useLocation,
@@ -8,6 +9,8 @@ import {
 } from "react-router-dom";
 
 import type { VerifiedAccount } from "../auth/account-api";
+import { ProfileAvatar } from "../profile/ProfileAvatar";
+import { useProfile } from "../profile/use-profile";
 import { BrandLink } from "./BrandLink";
 
 const navigation = [
@@ -18,6 +21,8 @@ const navigation = [
 export function AppShell() {
   const account = useOutletContext<VerifiedAccount>();
   const { pathname } = useLocation();
+  const { query: profile } = useProfile();
+  const displayName = profile.data?.displayName ?? null;
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
 
@@ -47,6 +52,28 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+
+        <Link
+          className="shell-profile"
+          to="/settings"
+          aria-label="Open profile settings"
+        >
+          <span className="shell-profile-avatar">
+            <ProfileAvatar
+              displayName={displayName}
+              email={account.email}
+              url={profile.data?.avatarUrl ?? null}
+            />
+          </span>
+          <span className="shell-profile-label">
+            {displayName ?? "Your profile"}
+          </span>
+          <ArrowUpRight
+            className="shell-profile-arrow"
+            size={16}
+            aria-hidden="true"
+          />
+        </Link>
       </div>
 
       <main className="page-content" id="main-content" ref={main} tabIndex={-1}>

@@ -1,8 +1,6 @@
-import axios from "axios";
+import { api } from "../api";
 
 export type VerifiedAccount = { id: string; email: string };
-
-const api = axios.create({ baseURL: "/api", timeout: 8000 });
 
 export async function getCurrentAccount(
   accessToken: string,

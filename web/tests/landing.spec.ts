@@ -37,6 +37,12 @@ test("shows the public landing and side-mounted account switcher", async ({
   );
   await expect(page).toHaveTitle("Cubby");
 
+  const example = page.getByRole("region", { name: "Weekend ideas" });
+  const bookmark = example.getByRole("button", { name: /Cabin guide/ });
+  await bookmark.press("Enter");
+  await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+  await expect(example.getByText(/check-in instructions/)).toBeVisible();
+
   const tabs = page.getByRole("navigation", { name: "Account access" });
   await expect(tabs.getByRole("link", { name: "Log in" })).toHaveAttribute(
     "aria-current",

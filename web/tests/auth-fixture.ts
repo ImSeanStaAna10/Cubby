@@ -188,6 +188,14 @@ export async function mockAuth(page: Page) {
     });
   });
 
+  await page.route("**/api/profile", async (route) => {
+    if (route.request().headers().authorization !== "Bearer " + jwt) {
+      await route.fulfill({ status: 401 });
+      return;
+    }
+    await route.fulfill({ json: { displayName: null, avatarUrl: null } });
+  });
+
   return {
     jwt,
     accountHeaders,

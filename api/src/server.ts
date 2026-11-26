@@ -4,6 +4,7 @@ import { createApp } from "./app.js";
 import { EnvironmentError, readEnvironment } from "./config/env.js";
 import { createPrisma } from "./database/prisma.js";
 import { createSupabaseTokenVerifier } from "./modules/auth/auth.service.js";
+import { createSupabaseAvatarStorage } from "./modules/profile/avatar-storage.js";
 
 async function start() {
   const { databaseUrl, port, supabaseAuth } = readEnvironment(process.env);
@@ -11,7 +12,10 @@ async function start() {
   const verifier = supabaseAuth
     ? createSupabaseTokenVerifier(supabaseAuth)
     : undefined;
-  const server = createApp(prisma, verifier).listen(port);
+  const avatarStorage = supabaseAuth
+    ? createSupabaseAvatarStorage(supabaseAuth)
+    : undefined;
+  const server = createApp(prisma, verifier, avatarStorage).listen(port);
   await once(server, "listening");
   console.log("Cubby API listening on port", port);
 

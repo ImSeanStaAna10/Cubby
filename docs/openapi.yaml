@@ -94,6 +94,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthError"
+  /api/profile:
+    get:
+      operationId: getProfile
+      summary: Read the authenticated user's profile
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: The saved profile or defaults for a new account.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [displayName, avatarUrl]
+                additionalProperties: false
+                properties:
+                  displayName:
+                    $ref: "#/components/schemas/DisplayName"
+                  avatarUrl:
+                    type: [string, "null"]
+                    format: uri
+                    description: A private display URL valid for five minutes, or null.
+        "401":
+          $ref: "#/components/responses/ProfileUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProfileForbidden"
+        "503":
+          $ref: "#/components/responses/ProfileUnavailable"
+        "500":
+          $ref: "#/components/responses/ProfileInternalError"
+    patch:
+      operationId: saveProfileDisplayName
+      summary: Save or clear the authenticated user's display name
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName]
+              properties:
+                displayName:
+                  $ref: "#/components/schemas/DisplayName"
+      responses:
+        "200":
+          description: The saved display name.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [displayName]
+                properties:
+                  displayName:
+                    $ref: "#/components/schemas/DisplayName"
+        "400":
+          $ref: "#/components/responses/ProfileInvalid"
+        "401":
+          $ref: "#/components/responses/ProfileUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProfileForbidden"
+        "413":
+          $ref: "#/components/responses/ProfileTooLarge"
+        "415":
+          $ref: "#/components/responses/ProfileUnsupported"
+        "503":
+          $ref: "#/components/responses/ProfileUnavailable"
+        "500":
+          $ref: "#/components/responses/ProfileInternalError"
+  /api/profile/avatar:
+    put:
+      operationId: uploadProfileAvatar
+      summary: Upload or replace the authenticated user's avatar
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              additionalProperties: false
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: One JPEG, PNG, or WebP image up to 5 MiB.
+      responses:
+        "200":
+          description: A five-minute display URL for the saved avatar.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [avatarUrl]
+                properties:
+                  avatarUrl:
+                    type: string
+                    format: uri
+        "400":
+          $ref: "#/components/responses/ProfileInvalid"
+        "401":
+          $ref: "#/components/responses/ProfileUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProfileForbidden"
+        "413":
+          $ref: "#/components/responses/ProfileTooLarge"
+        "415":
+          $ref: "#/components/responses/ProfileUnsupported"
+        "503":
+          $ref: "#/components/responses/ProfileUnavailable"
+        "500":
+          $ref: "#/components/responses/ProfileInternalError"
+    delete:
+      operationId: removeProfileAvatar
+      summary: Remove the authenticated user's avatar
+      security:
+        - SupabaseBearer: []
+      responses:
+        "204":
+          description: The profile has no saved avatar.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+        "401":
+          $ref: "#/components/responses/ProfileUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProfileForbidden"
+        "503":
+          $ref: "#/components/responses/ProfileUnavailable"
+        "500":
+          $ref: "#/components/responses/ProfileInternalError"
 components:
   securitySchemes:
     SupabaseBearer:
@@ -105,7 +251,60 @@ components:
       schema:
         type: string
         const: no-store
+  responses:
+    ProfileInvalid:
+      description: Invalid profile fields, malformed JSON, or a missing or malformed avatar.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileUnauthorized:
+      description: The Supabase access token is missing, invalid, or expired.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileForbidden:
+      description: The account is unconfirmed or anonymous.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileTooLarge:
+      description: The body or avatar exceeded the size limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileUnsupported:
+      description: Unsupported request content type or invalid avatar image.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileUnavailable:
+      description: Supabase Auth or avatar storage is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    ProfileInternalError:
+      description: The profile database operation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
   schemas:
+    DisplayName:
+      type: [string, "null"]
+      minLength: 1
+      maxLength: 50
+      description: The display name after trimming. Null clears the name.
     AuthError:
       type: object
       required: [error]
