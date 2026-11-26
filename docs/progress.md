@@ -7,14 +7,16 @@
 - [MVP acceptance criteria](acceptance-criteria.md) are drafted by module and checked against the feature scope, module roadmap, and draft ERD. The draft lists product decisions that still need confirmation.
 - The [add-photo Mermaid flowchart](../diagrams/flowchart-add-photo.mmd) was reviewed. It uses labeled decisions and returns invalid files to image selection.
 
-## In progress
+## Module 1 Authentication
 
-- GitHub Actions is configured for API and web checks on pushes and pull requests. Hosted verification is pending publication of the changes.
+- Complete locally. The public landing page introduces Cubby and offers email signup, login, and Google sign-in. Dashboard and Settings require a verified account. Signed-in users can change their password in Settings.
+- Express verifies Supabase bearer tokens on [GET /api/auth/me](api-overview.md#current-account). The user verified the authenticated and unauthorized responses in Postman.
+- The user verified live email signup, email confirmation, login, Google sign-in, and password recovery. The recovery test covered email delivery, opening the reset link in the same browser, and signing in with the new password.
+- All 16 Vitest API tests and all 16 Chromium browser tests passed locally. API checks included a disposable PostgreSQL instance and a simulated database outage. Browser tests used fixtures for the auth flows and covered protected routes, signup and recovery errors, Change password, and the landing page.
 
 ## Next
 
-1. Draft and review the Module 1 Authentication spec.
-2. Resolve the remaining MVP and ERD decisions before the modules and migrations that depend on them.
+Draft the Module 2 Cabinets and shelves spec. Resolve cabinet ownership, the first database migration, and the related MVP and ERD decisions before implementation.
 
 ## Carried forward
 
@@ -22,4 +24,4 @@
 
 ## Decision log
 
-[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md)
+[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md)

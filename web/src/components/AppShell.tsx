@@ -1,13 +1,22 @@
-import { Archive, LayoutGrid, Settings2 } from "lucide-react";
+import { LayoutGrid, Settings2 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+  useOutletContext,
+} from "react-router-dom";
+
+import type { VerifiedAccount } from "../auth/account-api";
+import { BrandLink } from "./BrandLink";
 
 const navigation = [
-  { label: "Dashboard", to: "/", icon: LayoutGrid },
+  { label: "Dashboard", to: "/dashboard", icon: LayoutGrid },
   { label: "Settings", to: "/settings", icon: Settings2 },
 ];
 
 export function AppShell() {
+  const account = useOutletContext<VerifiedAccount>();
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
@@ -28,16 +37,11 @@ export function AppShell() {
       </a>
 
       <div className="app-sidebar">
-        <Link to="/" className="app-brand" aria-label="Cubby home">
-          <span className="brand-icon" aria-hidden="true">
-            <Archive size={23} strokeWidth={2.3} />
-          </span>
-          Cubby
-        </Link>
+        <BrandLink to="/dashboard" />
 
         <nav className="main-navigation" aria-label="Main navigation">
           {navigation.map(({ label, to, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === "/"} className="nav-link">
+            <NavLink key={to} to={to} end className="nav-link">
               <Icon aria-hidden="true" size={21} strokeWidth={2} />
               <span>{label}</span>
             </NavLink>
@@ -46,7 +50,7 @@ export function AppShell() {
       </div>
 
       <main className="page-content" id="main-content" ref={main} tabIndex={-1}>
-        <Outlet />
+        <Outlet context={account} />
       </main>
     </div>
   );

@@ -38,3 +38,81 @@ paths:
                 properties:
                   status:
                     const: unavailable
+  /api/auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the confirmed account associated with a Supabase access token
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: The verified account.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email]
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  email:
+                    type: string
+                    format: email
+        "401":
+          description: The bearer token is missing, invalid, or expired.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "403":
+          description: The account is unconfirmed or anonymous.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase Auth is unavailable or authentication is unconfigured.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+components:
+  securitySchemes:
+    SupabaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    NoStore:
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    AuthError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string

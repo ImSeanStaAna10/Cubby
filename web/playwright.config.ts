@@ -7,7 +7,11 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   use: { baseURL, colorScheme: "light" },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: "node scripts/serve-tests.mjs",
+    env: {
+      VITE_SUPABASE_URL: "https://cubby-auth.test",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_fixture",
+    },
     url: baseURL,
     reuseExistingServer: false,
   },

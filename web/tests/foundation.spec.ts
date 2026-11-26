@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { signIntoDashboard } from "./auth-fixture";
 
 test("navigates desktop screens and preserves the theme within the tab", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await signIntoDashboard(page);
   await page.goto("/");
   await expect(page).toHaveTitle("Dashboard · Cubby");
   await expect(
@@ -47,6 +49,7 @@ test("provides bottom navigation and usable theme controls on mobile", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
+  await signIntoDashboard(page);
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
@@ -65,11 +68,12 @@ test("provides bottom navigation and usable theme controls on mobile", async ({
 });
 
 test("supports a visible keyboard focus and skip link", async ({ page }) => {
+  await signIntoDashboard(page);
   await page.goto("/");
+  const skipLink = page.getByRole("link", { name: "Skip to content" });
+  await expect(skipLink).toBeAttached();
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: "Skip to content" }),
-  ).toBeFocused();
+  await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");

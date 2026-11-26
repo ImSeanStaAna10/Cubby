@@ -9,6 +9,7 @@ Portfolio app for saving and organizing mixed content. The user wants fast modul
 ## Decision
 - React + TypeScript + Vite + Tailwind CSS.
 - Node.js + Express + TypeScript for the main API.
+- Vitest for API tests.
 - PostgreSQL hosted with Supabase.
 - Prisma for ORM and migrations.
 - Supabase Storage for image files.
@@ -24,5 +25,5 @@ Portfolio app for saving and organizing mixed content. The user wants fast modul
 
 ## Consequences
 - Main Express API plus separate AI service adds service-to-service error handling and deployment work.
-- Supabase Auth is not planned initially; Express owns authentication.
+- [ADR-003](ADR-003-supabase-auth.md) supersedes the initial Express-owned authentication decision.
 - AI provider and hosting providers remain open decisions.

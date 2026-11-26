@@ -5,7 +5,7 @@ Every module is delivered backend-first, then frontend, then integrated before t
 | Order | Module | Backend slice | Frontend slice | Visible result |
 |---:|---|---|---|---|
 | 0 | Foundation | Express/TypeScript shell, config, health endpoint, Prisma connection, CI | App shell, theme tokens, navigation, mascot placement | Navigable cartoon-themed shell |
-| 1 | Authentication | Register/login/logout, password hashing, JWT middleware, current-user endpoint | Auth screens and protected routes | User can sign in |
+| 1 | Authentication | Supabase bearer verification and current-account endpoint | Email signup, login, logout, password recovery, Google sign-in, and protected routes | User can sign in and access their account |
 | 2 | Cabinets and shelves | CRUD, ownership checks, customization fields, ordering | Dashboard, create/edit cabinet, cabinet/shelf view | User can personalize cabinets |
 | 3 | Entries | CRUD, entry types, categories/tags, list filters | Add Anything form and entry details | User can save mixed entry types |
 | 4 | Images | Upload validation and storage integration | Camera/gallery selection and previews | User can save pictures/screenshots |

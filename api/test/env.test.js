@@ -1,11 +1,11 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "vitest";
+
 import { EnvironmentError, readEnvironment } from "../dist/config/env.js";
 
 const databaseUrl = "postgresql://cubby_test@127.0.0.1:5432/cubby_test";
 
 test("uses the default port with a valid PostgreSQL URL", () => {
-  assert.deepEqual(readEnvironment({ DATABASE_URL: databaseUrl }), {
+  expect(readEnvironment({ DATABASE_URL: databaseUrl })).toStrictEqual({
     port: 3000,
     databaseUrl,
   });
@@ -13,18 +13,16 @@ test("uses the default port with a valid PostgreSQL URL", () => {
 
 test("accepts an explicit port and the postgres URL alias", () => {
   const aliasedUrl = databaseUrl.replace("postgresql:", "postgres:");
-  assert.deepEqual(
+  expect(
     readEnvironment({ DATABASE_URL: aliasedUrl, PORT: "65535" }),
-    { port: 65535, databaseUrl: aliasedUrl },
-  );
+  ).toStrictEqual({ port: 65535, databaseUrl: aliasedUrl });
 });
 
 test("requires DATABASE_URL", () => {
   for (const value of [undefined, "", "   "]) {
-    assert.throws(() => readEnvironment({ DATABASE_URL: value }), {
-      name: "Error",
-      message: "DATABASE_URL is required.",
-    });
+    expect(() => readEnvironment({ DATABASE_URL: value })).toThrow(
+      /^DATABASE_URL is required\.$/,
+    );
   }
 });
 
@@ -36,23 +34,67 @@ test("rejects malformed database URLs without exposing credentials", () => {
     "postgresql://localhost:bad/cubby",
     "postgresql://user:%oops@localhost/cubby",
   ]) {
-    assert.throws(
-      () => readEnvironment({ DATABASE_URL: value }),
-      (error) => {
-        assert.ok(error instanceof EnvironmentError);
-        assert.match(error.message, /^DATABASE_URL must be a PostgreSQL/);
-        assert.doesNotMatch(error.message, /example-only|%oops/);
-        return true;
-      },
-    );
+    const parse = () => readEnvironment({ DATABASE_URL: value });
+    expect(parse).toThrow(EnvironmentError);
+    expect(parse).toThrow(/^DATABASE_URL must be a PostgreSQL/);
+    expect(parse).not.toThrow(/example-only|%oops/);
   }
 });
 
 test("rejects invalid ports", () => {
   for (const port of ["", "0", "-1", "65536", "1.5", "0xff", "1e3", "abc"]) {
-    assert.throws(
-      () => readEnvironment({ DATABASE_URL: databaseUrl, PORT: port }),
-      /PORT must be an integer from 1 to 65535/,
-    );
+    expect(() =>
+      readEnvironment({ DATABASE_URL: databaseUrl, PORT: port }),
+    ).toThrow(/PORT must be an integer from 1 to 65535/);
   }
+});
+
+const supabaseUrl = "https://example-project.supabase.co";
+const publishableKey = "sb_publishable_fixture_only";
+
+test("validates and normalizes Supabase Auth configuration", () => {
+  const configuration = readEnvironment({
+    DATABASE_URL: databaseUrl,
+    SUPABASE_URL: supabaseUrl + "/",
+    SUPABASE_PUBLISHABLE_KEY: " " + publishableKey + " ",
+  });
+  expect(configuration.supabaseAuth).toStrictEqual({
+    url: supabaseUrl,
+    publishableKey,
+  });
+});
+
+test("requires both Supabase Auth settings when either is configured", () => {
+  for (const auth of [
+    { SUPABASE_URL: supabaseUrl },
+    { SUPABASE_PUBLISHABLE_KEY: publishableKey },
+  ]) {
+    expect(() =>
+      readEnvironment({ DATABASE_URL: databaseUrl, ...auth }),
+    ).toThrow(/SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be set together/);
+  }
+});
+
+test("rejects invalid Supabase Auth settings without printing their values", () => {
+  for (const invalidUrl of [
+    "http://example-project.supabase.co",
+    supabaseUrl + "/auth/v1",
+    supabaseUrl + "?option=fixture",
+    "https://name:fixture@supabase.example",
+  ]) {
+    expect(() =>
+      readEnvironment({
+        DATABASE_URL: databaseUrl,
+        SUPABASE_URL: invalidUrl,
+        SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      }),
+    ).toThrow(/^SUPABASE_URL must be an HTTPS project origin\.$/);
+  }
+  expect(() =>
+    readEnvironment({
+      DATABASE_URL: databaseUrl,
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_PUBLISHABLE_KEY: "sb_secret_fixture_only",
+    }),
+  ).toThrow(/^SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key\.$/);
 });

@@ -12,7 +12,7 @@
 | ORM and migrations | Prisma |
 | Image storage | Supabase Storage |
 | AI boundary | Python + FastAPI |
-| Authentication | Express API issues and validates JWTs |
+| Authentication | Supabase Auth issues access tokens and Express verifies them |
 
 ## Architecture diagram
 See diagrams/system-architecture.mmd.
@@ -25,7 +25,7 @@ See diagrams/system-architecture.mmd.
 - Uses local React state for simple UI state. Add Redux Toolkit only if complex shared client-only state emerges.
 
 ### Express API
-- Owns authentication, authorization, validation, business rules, and API responses.
+- Verifies Supabase access tokens and owns authorization, validation, business rules, and API responses.
 - Follows Routes → Controllers → Services → Prisma/data access.
 - Calls FastAPI for AI suggestions; provider keys never reach the browser.
 - Persists approved entries and media metadata to PostgreSQL.
@@ -38,7 +38,7 @@ See diagrams/system-architecture.mmd.
 ### Supabase services
 - PostgreSQL stores relational records.
 - Storage stores image files; database rows store URLs and metadata.
-- Supabase Auth is not part of the initial plan; Express owns the app authentication flow.
+- Supabase Auth manages user identity, credentials, and sessions. [Authentication decision](architecture/decisions/ADR-003-supabase-auth.md)
 
 ## Engineering principles
 - Build a modular monolith for the main API; keep AI as a separate service.

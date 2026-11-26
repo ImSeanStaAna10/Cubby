@@ -42,5 +42,5 @@ jobs:
       - run: npm run lint
       - run: npm run prisma:validate
       - run: npm run typecheck
-      - name: Build and test the API
+      - name: Build and run Vitest API tests
         run: npm test

@@ -3,7 +3,7 @@
 First-pass model for review. Final columns and constraints follow approved requirements and normalization review. See diagrams/erd.mmd for the compact relationship diagram.
 
 ## Proposed entities
-- AppUser: account identity, unique email, password hash, display name, timestamps.
+- AppUser: planned Cubby profile keyed by the Supabase Auth user ID. Profile fields and migration are a separate planning step. Supabase Auth owns email verification and password storage.
 - Cabinet: belongs to one user; name, theme color, icon, optional cover image.
 - Shelf: belongs to one cabinet; name and display order.
 - Entry: belongs to one shelf; common title, description, type, category, timestamps.

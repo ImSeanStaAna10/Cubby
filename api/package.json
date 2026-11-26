@@ -17,11 +17,12 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "pretest": "npm run build",
-    "test": "node --env-file-if-exists=.env --test"
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
+    "@supabase/supabase-js": "^2.119.2",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "pg": "^8.16.3"
@@ -35,6 +36,7 @@
     "prettier": "^3.8.1",
     "prisma": "7.10.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.55.0"
+    "typescript-eslint": "^8.55.0",
+    "vitest": "^5.1.2"
   }
 }

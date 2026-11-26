@@ -14,6 +14,9 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 ## Authentication and privacy
 
 - A visitor can register with valid account details, sign in, and retrieve their own account. Invalid registration or sign-in details produce an error and leave the visitor signed out.
+- A visitor can sign in with Google and reach Dashboard after account verification. Cancelling Google authorization returns the visitor to a retry path without a session.
+- A visitor can request a password reset email, open the link in the same browser, and save a new password. The next sign-in accepts the new password and rejects the old one. Expired or invalid links lead to a new reset request.
+- A signed-in user can change their password in Settings with the correct current password and matching confirmation. Invalid current credentials or a mismatched confirmation leave the password unchanged.
 - After sign-out, reopening a protected screen or requesting the current account from that session requires signing in again.
 - With two test accounts, each account can list, open, and modify only its own cabinets, shelves, entries, and media. Direct requests using another account's IDs or media references are denied. Search and analytics return data for the signed-in account only.
 
