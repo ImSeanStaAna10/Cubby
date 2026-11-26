@@ -1,0 +1,11 @@
+erDiagram
+    APP_USER ||--o{ CABINET : owns
+    CABINET ||--o{ SHELF : contains
+    SHELF ||--o{ ENTRY : stores
+    CATEGORY ||--o{ ENTRY : classifies
+    ENTRY ||--o{ ATTACHMENT : has
+    ENTRY ||--o{ ENTRY_TAG : labeled_with
+    TAG ||--o{ ENTRY_TAG : applied_to
+    ENTRY ||--o| BOOKMARK_DETAIL : has
+    ENTRY ||--o| MOVIE_DETAIL : has
+    ENTRY ||--o| PHYSICAL_ITEM_DETAIL : has

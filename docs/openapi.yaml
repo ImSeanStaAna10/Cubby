@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: Cubby API
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Check whether the API can reach PostgreSQL
+      responses:
+        "200":
+          description: PostgreSQL responded to the connectivity query.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+        "503":
+          description: The PostgreSQL connectivity query failed.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: unavailable

@@ -1,0 +1,13 @@
+flowchart TD
+    U["User"] --> W["React + TypeScript UI"]
+    W -->|"Axios REST requests"| A["Express API"]
+    A --> R["Routes + middleware"]
+    R --> C["Controllers + services"]
+    C --> P["Prisma"]
+    P --> D["PostgreSQL / Supabase"]
+    C --> S["Supabase Storage"]
+    C --> F["FastAPI AI service"]
+    F --> V["Vision / OCR provider"]
+    V --> F
+    F --> C
+    C --> W

@@ -1,0 +1,40 @@
+{
+  "name": "cubby-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "pretypecheck": "npm run prisma:generate",
+    "typecheck": "tsc --noEmit",
+    "prebuild": "npm run prisma:generate",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "pretest": "npm run build",
+    "test": "node --env-file-if-exists=.env --test"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.15.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.8.1",
+    "prisma": "7.10.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.55.0"
+  }
+}

@@ -1,0 +1,21 @@
+flowchart TD
+    A([Start]) --> B[Click Add Anything]
+    B --> C[/Choose Photo or Screenshot/]
+    C --> D[/Capture or upload image/]
+    D --> E{Image file valid?}
+    E -- No --> F[/Show validation error/]
+    F --> D
+    E -- Yes --> G{Use AI suggestions?}
+    G -- Yes --> H[Analyze image with AI]
+    H --> I{AI returned useful suggestions?}
+    I -- Yes --> J[Review and edit suggestions]
+    I -- No --> K[/Enter details manually/]
+    G -- No --> K
+    J --> L[/Choose cabinet and shelf/]
+    K --> L
+    L --> M[Save entry]
+    M --> N{Save successful?}
+    N -- No --> O[/Show save error and retry/]
+    O --> M
+    N -- Yes --> P[/Display saved entry/]
+    P --> Q([End])

@@ -1,0 +1,32 @@
+# Draft Relational ERD
+
+First-pass model for review. Final columns and constraints follow approved requirements and normalization review. See diagrams/erd.mmd for the compact relationship diagram.
+
+## Proposed entities
+- AppUser: account identity, unique email, password hash, display name, timestamps.
+- Cabinet: belongs to one user; name, theme color, icon, optional cover image.
+- Shelf: belongs to one cabinet; name and display order.
+- Entry: belongs to one shelf; common title, description, type, category, timestamps.
+- Category: classification for entries. Decide whether categories are global, user-created, or both.
+- Attachment: image/file metadata and storage URL; belongs to one entry.
+- Tag: reusable label.
+- EntryTag: junction table for the many-to-many relationship between entries and tags.
+- BookmarkDetail: optional one-to-one details for a bookmark entry, including URL and source title.
+- MovieDetail: optional one-to-one details for movie/series entries, including watch status and release year.
+- PhysicalItemDetail: optional one-to-one details for physical-item entries, including condition and quantity.
+
+## Core relationships
+- AppUser 1-to-many Cabinet.
+- Cabinet 1-to-many Shelf.
+- Shelf 1-to-many Entry.
+- Category 1-to-many Entry.
+- Entry 1-to-many Attachment.
+- Entry many-to-many Tag through EntryTag.
+- Entry optional one-to-one BookmarkDetail, MovieDetail, or PhysicalItemDetail.
+
+## Data integrity questions before migrations
+1. Are shelves required for every entry, or may an entry be directly inside a cabinet?
+2. Are categories global, user-created, or both?
+3. Can one entry belong to multiple shelves, or exactly one?
+4. Should deleting a cabinet cascade-delete its shelves and entries, or require confirmation/archive?
+5. How do we ensure an entry's shelf belongs to a cabinet owned by the authenticated user?
