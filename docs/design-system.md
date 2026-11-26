@@ -24,3 +24,11 @@
 
 ## Proposed tokens to refine
 Orange for primary actions; yellow for highlights; sky blue for secondary/information; warm white for light surfaces; deep navy/charcoal for text and dark surfaces.
+
+## Foundation mascot
+
+The [transparent cabinet artwork](../web/src/assets/cubby-cabinet.webp) was generated with the built-in ImageGen tool. The Dashboard serves a resized WebP with the transparent background preserved.
+
+### ImageGen prompt
+
+> Use case: illustration-story. Create a single transparent PNG cutout for the Cubby personal organizer dashboard. Subject: a small, friendly anthropomorphic two-drawer cabinet, honey-orange painted wood body, curved corners, top drawer with two tiny expressive espresso eyes and an understated smile, bottom drawer with one curved pull painted muted sky blue, a simple demure stance with short rounded legs. Charming modern storybook character with refined editorial gouache texture, crisp rounded silhouettes, subtle ink-like contours, warm amber, natural cream, and one sky-blue accent. Show the whole character in three-quarter front view, centered, fills about 83% of the square. Keep geometry simple and readable at 170 pixels. True transparent alpha around every side and between feet. Only the one cabinet character. No background, no lettering, no logo, no ground plane, no separate decorations.

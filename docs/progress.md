@@ -1,26 +1,25 @@
 # Project Progress
 
 ## Current status
-- Product concept and initial feature scope drafted.
-- Module 0 Foundation spec approved and its Express/TypeScript backend implemented. The [health endpoint](api-overview.md#foundation-health-check) checks PostgreSQL through Prisma.
-- [MVP acceptance criteria](acceptance-criteria.md) drafted by module and checked against the feature scope, module roadmap, and draft ERD. Product decisions awaiting confirmation are listed in the draft.
-- Stack direction: PERN plus Python FastAPI AI service.
-- Frontend plan: Axios + TanStack Query; Redux Toolkit only if complex client-only state is needed.
-- Cartoon style: bright playful, cute cabinet-character mascot, orange/yellow/sky-blue palette, light/dark themes.
-- Navigation: desktop sidebar and mobile bottom navigation.
-- The [add-photo Mermaid flowchart](../diagrams/flowchart-add-photo.mmd) was reviewed. It uses labeled decision paths and returns invalid files to image selection.
+
+- Module 0 Foundation is complete locally. The Express API checks PostgreSQL through Prisma, and the React shell provides Dashboard and Settings, desktop and mobile navigation, a cabinet mascot, and light and dark themes. [API setup](api-overview.md#foundation-health-check) · [Frontend decisions](architecture/decisions/ADR-002-foundation-frontend.md)
+- Local formatting, lint, type checking, and production builds passed. All seven backend tests and three Chromium browser tests passed. The Vite development proxy returned HTTP 200 from the Express API against Supabase.
+- [MVP acceptance criteria](acceptance-criteria.md) are drafted by module and checked against the feature scope, module roadmap, and draft ERD. The draft lists product decisions that still need confirmation.
+- The [add-photo Mermaid flowchart](../diagrams/flowchart-add-photo.mmd) was reviewed. It uses labeled decisions and returns invalid files to image selection.
 
 ## In progress
-- Foundation backend is ready for review. Local formatting, lint, Prisma validation, TypeScript, and production build checks passed. All seven automated tests passed, including HTTP health checks with disposable PostgreSQL 17 and an unavailable database. The compiled server also rejected invalid startup configuration without printing its value.
-- GitHub Actions is configured for API checks on pushes and pull requests. The first hosted run is pending.
+
+- GitHub Actions is configured for API and web checks on pushes and pull requests. Hosted verification is pending publication of the changes.
 
 ## Next
-1. Review the Foundation backend.
-2. After backend approval, implement and integrate the Foundation app shell, then verify the complete module.
-3. Resolve the remaining MVP and ERD decisions before the modules and migrations that depend on them.
+
+1. Draft and review the Module 1 Authentication spec.
+2. Resolve the remaining MVP and ERD decisions before the modules and migrations that depend on them.
 
 ## Carried forward
+
 - Images and AI Smart Add own the remaining add-photo flow details. Show a preview after validation, route AI timeouts and errors to manual entry, allow users to discard suggestions, and let users correct validation errors before retrying a save. The diagrams.net visual review can happen alongside those modules.
 
 ## Decision log
-See architecture/decisions/ADR-001-stack.md.
+
+[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md)

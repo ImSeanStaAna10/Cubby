@@ -1,6 +1,18 @@
 # Personal Cabinet — Planning Bundle
 
-This bundle captures the current product direction, design choices, relational data model draft, diagrams, SDD workflow, agent skills, and CI/CD plan. The Foundation backend lives in `api/`. See the [API overview](docs/api-overview.md#foundation-health-check) for setup and verification.
+This bundle captures the current product direction, design choices, relational data model draft, diagrams, SDD workflow, agent skills, and CI/CD plan. The Foundation includes an Express API in `api/` and a React app in `web/`.
+
+## Run locally
+
+Use Node.js 24 or newer. Start the Express API using the [backend setup instructions](docs/api-overview.md#foundation-health-check), then run the web app from a second terminal at the repository root.
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Vite prints the local URL. The default is `http://localhost:5173`. To run the browser tests from `web/`, install Chromium with `npx playwright install chromium --only-shell` and run `npm test`.
 
 ## Product
 A private digital cabinet for saving and organizing pictures, screenshots, links, movies, notes, and records of physical belongings.

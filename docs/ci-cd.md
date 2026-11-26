@@ -3,7 +3,7 @@
 ## Continuous Integration
 Start CI in the foundation module. Run checks on every pull request and push:
 - Express API: format/lint, TypeScript check, tests, production build.
-- React app: format/lint, TypeScript check, tests, production build.
+- React app runs formatting, lint, TypeScript, production build, and Playwright browser tests in [Web CI](../.github/workflows/web-ci.yml).
 - FastAPI service: lint/type checks and tests once that service exists.
 - Prisma: validate the schema and run health integration tests with a disposable PostgreSQL service in [API CI](../.github/workflows/api-ci.yml). Add migration checks when the first migration is introduced.
 - Keep secrets out of the repository; use environment variables in CI and hosting.
