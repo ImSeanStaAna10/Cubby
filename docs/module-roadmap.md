@@ -7,8 +7,8 @@ Every module is delivered backend-first, then frontend, then integrated before t
 | 0 | Foundation | Express/TypeScript shell, config, health endpoint, Prisma connection, CI | App shell, theme tokens, navigation, mascot placement | Navigable cartoon-themed shell |
 | 1 | Authentication | Supabase bearer verification and current-account endpoint | Email signup, login, logout, password recovery, Google sign-in, and protected routes | User can sign in and access their account |
 | 1A | [Profile Personalization](profile-personalization-spec.md) | Owner-scoped profile, AppUser migration, and avatar upload to private storage | Settings profile editor, avatar preview, and Dashboard personalization | User can personalize their private profile |
-| 2 | Cabinets and shelves | CRUD, ownership checks, customization fields, ordering | Dashboard, create/edit cabinet, cabinet/shelf view | User can personalize cabinets |
-| 3 | Entries | CRUD, entry types, categories/tags, list filters | Add Anything form and entry details | User can save mixed entry types |
+| 2 | [Cabinets and shelves](cabinets-and-shelves-spec.md) | CRUD, ownership, customization, ordering, cabinet Trash | Dashboard, cabinet and shelf views, Trash | User can personalize, trash, and restore cabinets |
+| 3 | Entries | CRUD, entry types, categories/tags, list filters, entry Trash | Add Anything, entry details, and individual items in Trash | User can save, trash, and restore individual items |
 | 4 | Images | Upload validation and storage integration | Camera/gallery selection and previews | User can save pictures/screenshots |
 | 5 | AI Smart Add | FastAPI analysis endpoint, structured response, timeout/fallback | Analyze action and suggestion review | AI-assisted, user-approved save |
 | 6 | Search | Search/filter/pagination endpoints and indexes | Search, filters, sorting | User can retrieve entries |

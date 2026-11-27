@@ -22,15 +22,18 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 ## Cabinets and shelves
 
-- A signed-in user can create, list, open, edit, and delete a cabinet. Its saved name, color, icon, and optional cover appear after reload. A cabinet can be saved without a cover.
-- A user can create, rename, reorder, and delete shelves within a cabinet. Names and order persist after reload. Deleting an empty cabinet or shelf removes it from the relevant list after reload.
+- A signed-in user can create, list, open, edit, and delete a cabinet. Its saved name, color, icon, finish, and sticker placements appear after reload. An owner can preview, save, replace, or remove an optional private framed photo. A rejected upload leaves the saved photo intact.
+- A user can create, rename, reorder, and delete empty shelves within a cabinet. Names and order persist after reload. A shelf with active or trashed entries is still occupied.
+- Moving a cabinet to Trash hides it from Dashboard and preserves its shelves and entries. Restoring it brings back the cabinet and its previously active contents. Confirming permanent deletion removes the cabinet and all its contents from Trash.
 - The cabinet dashboard lists the signed-in user's cabinets and provides access to cabinet and shelf views.
 
 ## Entries
 
 - From **Add Anything**, a user can create, list, and reopen each supported entry type — image or screenshot, bookmark, movie or series, note, and physical item.
 - On reopening an entry, the user can see its saved title, description, category, tags, shelf, and timestamps as applicable. A bookmark retains its URL, a movie or series retains its watch status, and a physical item retains its condition and quantity.
-- An edit persists after reload. A rejected edit shows which input needs correction and leaves the stored entry intact. Deleting an entry removes it from its shelf, search results, and recent entries.
+- An edit persists after reload. A rejected edit shows which input needs correction and leaves the stored entry intact.
+- Moving an individual entry to Trash hides it from its shelf, search results, and recent entries. Its owner can restore it to the original shelf with its details intact or confirm permanent deletion from the same Trash view used for cabinets.
+- While the parent cabinet is in Trash, the cabinet represents its contents as one group. Restoring the cabinet makes individually trashed entries available in Trash again. Permanently deleting the cabinet removes those entries too.
 - A user can move an entry to another eligible shelf. After reload, the destination shows the entry once and the source shelf omits it. Moving an entry to another account's shelf is denied.
 
 ## Images
@@ -61,9 +64,9 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 | Decision | What needs confirmation |
 | --- | --- |
 | Entry placement and moves | The product journey asks for a cabinet and shelf, and the ERD and Mermaid diagram model one shelf per entry. The ERD also asks whether direct-to-cabinet or multi-shelf placement is allowed. Confirm exactly one shelf per entry and whether moves between cabinets owned by the same user are allowed. |
-| Deletion and media cleanup | The scope requires deletion, and the ERD leaves the behavior for populated cabinets open. Decide whether users must empty a cabinet or shelf first or can delete its contents after confirmation. Confirm what happens to stored images after an entry or cabinet cover is deleted or replaced. |
+| Media cleanup | Trashed cabinets and entries retain their media for restore. Permanent deletion removes the associated media. The Images spec needs to define cleanup and retry behavior for permanent deletion and cover replacement. |
 | Entry fields and classification | Confirm required fields and allowed values per entry type, including watch status, condition, and quantity. The ERD diagram shows a category for each entry and the written ERD leaves category ownership open. Confirm whether uncategorized entries are allowed, who can create categories, and whether users can create tags during entry editing. |
-| Image limits and cabinet covers | Confirm supported formats, the maximum size, and the number of images allowed per entry. The scope requires cabinet covers and the ERD lists a cover field, while the attachment relationship covers entry images only. Decide whether covers use the same rules and how their media is associated with the cabinet. |
+| Entry image limits | Confirm supported formats, the maximum size, and the number of images allowed per entry. The cabinet photo limits are in the Module 2 spec. |
 | Accepted AI suggestions | The scope includes extracted text and a summary, and the ERD has no dedicated fields for either. Decide whether accepted values go in the description, are stored separately, or appear only during review. Confirm whether suggestions can be accepted individually. |
 | Search and recent entries | Confirm case and partial-match rules, how multiple filters combine, and the recent-entry limit. The roadmap includes pagination and sorting, while the scope leaves those details open. Confirm page size, default order, and any user-facing sort options. |
 | Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |

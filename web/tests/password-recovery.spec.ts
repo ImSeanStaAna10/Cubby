@@ -13,6 +13,9 @@ test("requests and completes a password reset with a PKCE recovery link", async 
   await page.goto("/");
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(
+    page.getByRole("heading", { name: "Forgot your password?" }),
+  ).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(fixtureEmail);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status")).toContainText("If an account exists");

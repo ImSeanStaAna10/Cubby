@@ -27,10 +27,18 @@ export function AppShell() {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    document.title =
-      pathname === "/settings" ? "Settings · Cubby" : "Dashboard · Cubby";
+    const title =
+      pathname === "/settings"
+        ? "Settings"
+        : pathname === "/trash"
+          ? "Trash"
+          : pathname.startsWith("/cabinets/")
+            ? "Cabinet"
+            : "Dashboard";
+    document.title = `${title} · Cubby`;
     if (previousPath.current !== pathname) {
       previousPath.current = pathname;
+      window.scrollTo(0, 0);
       main.current?.focus();
     }
   }, [pathname]);
@@ -47,7 +55,9 @@ export function AppShell() {
         <nav className="main-navigation" aria-label="Main navigation">
           {navigation.map(({ label, to, icon: Icon }) => (
             <NavLink key={to} to={to} end className="nav-link">
-              <Icon aria-hidden="true" size={21} strokeWidth={2} />
+              <span className="nav-link-icon" aria-hidden="true">
+                <Icon size={19} strokeWidth={2.25} />
+              </span>
               <span>{label}</span>
             </NavLink>
           ))}

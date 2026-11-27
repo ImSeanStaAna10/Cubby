@@ -62,13 +62,11 @@ export function SettingsPage() {
                       className={"theme-preview preview-" + value}
                       aria-hidden="true"
                     >
-                      <span className="preview-rail">
-                        <span />
-                        <span />
-                      </span>
-                      <span className="preview-content">
-                        <span />
-                        <span />
+                      <Icon className="theme-preview-sky" size={22} />
+                      <span className="theme-preview-cabinet">
+                        <span className="theme-preview-door" />
+                        <span className="theme-preview-door" />
+                        <span className="theme-preview-drawer" />
                       </span>
                     </span>
                     <span className="theme-label">

@@ -76,8 +76,9 @@ test("supports a visible keyboard focus and skip link", async ({ page }) => {
   await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
-  await page.keyboard.press("Tab");
   const toggle = page.getByRole("button", { name: "Switch to dark mode" });
+  await expect(toggle).toBeVisible();
+  await page.keyboard.press("Tab");
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveCSS("outline-style", "solid");
   await expect(toggle).toHaveCSS("outline-width", "3px");

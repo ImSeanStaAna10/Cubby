@@ -21,13 +21,29 @@
 - The hosted database has the migration and all three avatar owner policies. A Postman upload exposed Prisma's default transaction wait on a fresh pooled connection. The rebuilt upload route returned HTTP 200 using the hosted database with a rolled-back test write and simulated Storage. All 23 API tests passed again.
 - The user confirmed a live Postman avatar upload after the timeout fix.
 - Settings now supports display name editing and avatar preview, upload, replacement, and removal. Dashboard greets the user by name, and Cubby's cartoon friend uses the avatar or initials as its head.
+- The user confirmed that the saved name and avatar still appear on Dashboard after reloading the app with the hosted project.
+- The user confirmed that two signed-in accounts returned distinct profiles from `GET /api/profile` in Postman against the hosted project. Module 1A is complete.
 - The updated landing page lets visitors explore the items in a sample cabinet. Dashboard adds a profile shortcut and a wave from the Cubby characters that respects reduced motion. Settings gives separate space to the photo editor, theme choice, and account controls.
 - All 20 Chromium tests passed with fixtures, including profile editing, interactive previews, keyboard navigation, and reduced motion. Landing, Dashboard, and Settings were checked at 320, 390, 768, 1024, and 1440 pixels.
 
+## Module 2 Cabinets and Shelves
+
+- The backend implements owner-scoped cabinet and shelf operations, shelf ordering, and cabinet Trash, restore, and permanent deletion. The existing AppUser migration is unchanged. The new migration creates both tables with row-level security enabled. [API contract](api-overview.md#cabinets-shelves-and-trash)
+- Both migrations applied to disposable PostgreSQL 17 with no schema drift. All 27 Vitest API tests passed, including cross-account access checks, invalid shelf ordering, and concurrent restore and permanent deletion.
+- The Cabinet and Shelf migration applied to hosted Supabase. Both tables have row-level security enabled. The updated local API returned `200` from health against Supabase and `401` from the cabinet and Trash lists without a token.
+- The user confirmed that the hosted Postman endpoints worked during backend review.
+- Dashboard now lists and creates personalized cabinets. The cabinet screen supports editing and shelf creation, renaming, ordering, and deletion. Trash supports restore and confirmed permanent deletion. The frontend scopes TanStack Query data to the current account and session.
+- All 24 Chromium tests passed with fixtures. The Module 2 flows ran at 1440px in light mode and 320px in dark mode, including reload, keyboard controls, and error recovery. The Vite proxy reached the hosted database through the local API.
+- Cabinet customization now includes illustrated cabinet doors and drawers, three finishes, four sticker positions, and an optional framed photo. Both the hosted decoration migration and the private Storage bucket with owner policies were applied. All 30 Vitest API tests passed on disposable PostgreSQL with no schema drift. [Photo API](api-overview.md#cabinets-shelves-and-trash)
+- All 25 Chromium tests passed. The decoration test covers 320px editing, reloading the saved finish and stickers, restoring the framed photo from Trash, and removing it. The updated photo route requires authentication through both local API ports and the Vite proxy.
+- The frontend now opens the illustrated cabinet doors to reveal the saved shelves and their controls. Decorative props preview where future entries will sit. Dashboard, navigation, Settings, Trash, and the public cabinet preview share tactile controls and light and dark styling. Motion honors the reduced-motion setting.
+- Dashboard, Cabinet, Trash, and Settings load in separate route chunks. The initial application JavaScript went from 134.60 kB to 123.52 kB gzip in the local production build. Cabinet data stays fresh in memory for 30 seconds and unused queries expire after two minutes. The frontend drops old account and session caches, and shelf requests start when the cabinet opens.
+- The final checks passed with 25 Chromium tests and 30 API tests. The browser suite verifies keyboard opening and closing, saved shelf order, light and dark layouts, 320px mobile, and a single shelf request across close and reopen.
+
 ## Next
 
-1. Review Profile in the browser with the hosted project. Verify the saved photo and name appear on Dashboard after reload and complete the two-account Postman privacy check.
-2. Draft the Module 2 Cabinets and Shelves spec after Profile. Resolve cabinet ownership and the related MVP and ERD decisions before implementation.
+1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
+2. Draft the Module 3 Entries spec, including per-item Trash and restore to the original shelf.
 
 ## Carried forward
 
@@ -35,4 +51,4 @@
 
 ## Decision log
 
-[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md)
+[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md) · [Cabinet Trash](architecture/decisions/ADR-005-cabinet-trash.md) · [Cabinet decoration](architecture/decisions/ADR-006-cabinet-decoration.md)

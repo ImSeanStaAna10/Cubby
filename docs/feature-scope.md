@@ -8,8 +8,8 @@
 - Enforce ownership for reads, updates, and deletes.
 
 ### Personalized cabinets and shelves
-- Create, read, update, and delete cabinets.
-- Set cabinet name, color, icon, and optional cover image.
+- Create, view, and edit cabinets. Move them to Trash with their contents, restore them, or permanently delete them from Trash.
+- Decorate cabinets with a name, color, icon, finish, stickers, and an optional framed photo.
 - Create, rename, reorder, and delete shelves.
 - Move an entry to another shelf.
 
@@ -17,7 +17,7 @@
 - Support image/screenshot, bookmark, movie/series, note, and physical-item entry types.
 - Common fields: title, description, timestamps, category, tags, and shelf.
 - Type-specific details: bookmark URL; movie watch status; physical-item condition and quantity.
-- Create, read, update, and delete entries.
+- Create, view, and edit entries. Move individual entries to the same Trash view, restore them to their original shelf, or permanently delete them.
 
 ### Media
 - Capture/select a picture on mobile; upload a file on desktop.

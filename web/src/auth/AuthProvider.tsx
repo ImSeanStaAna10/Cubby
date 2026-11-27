@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -8,12 +9,24 @@ import { supabase } from "./supabase";
 const recoveryStorageKey = "cubby:password-recovery";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({
     ready: !supabase,
     session: null,
     recoveringPassword: false,
     revision: 0,
   });
+  const accountId = state.session?.user.id;
+
+  useEffect(() => {
+    queryClient.removeQueries({
+      queryKey: ["cabinets"],
+      predicate: ({ queryKey }) =>
+        !accountId ||
+        queryKey[1] !== accountId ||
+        queryKey[2] !== state.revision,
+    });
+  }, [accountId, queryClient, state.revision]);
 
   useEffect(() => {
     if (!supabase) return;

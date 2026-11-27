@@ -196,6 +196,14 @@ export async function mockAuth(page: Page) {
     await route.fulfill({ json: { displayName: null, avatarUrl: null } });
   });
 
+  await page.route(/\/api\/cabinets\?/, async (route) => {
+    if (route.request().headers().authorization !== "Bearer " + jwt) {
+      await route.fulfill({ status: 401 });
+      return;
+    }
+    await route.fulfill({ json: { items: [], nextOffset: null } });
+  });
+
   return {
     jwt,
     accountHeaders,

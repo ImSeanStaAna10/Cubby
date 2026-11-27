@@ -19,8 +19,14 @@ import {
 export function AuthPage({ mode }: { mode: AccountMode }) {
   const { ready, session, recoveringPassword } = useAuth();
   const location = useLocation();
+  const from = location.state?.from;
   const returnPath =
-    location.state?.from === "/settings" ? "/settings" : "/dashboard";
+    typeof from === "string" &&
+    (from === "/settings" ||
+      from === "/trash" ||
+      /^\/cabinets\/[0-9a-f-]+$/i.test(from))
+      ? from
+      : "/dashboard";
 
   if (!supabase) return <AuthSetupMessage />;
   if (!ready)

@@ -1,4 +1,6 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Component, lazy, Suspense } from "react";
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AuthCallback, AuthPage } from "./auth/AuthPage";
 import {
@@ -12,8 +14,65 @@ import {
   resetPasswordPath,
 } from "./auth/supabase";
 import { AppShell } from "./components/AppShell";
-import { DashboardPage } from "./pages/DashboardPage";
-import { SettingsPage } from "./pages/SettingsPage";
+
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then(({ DashboardPage }) => ({
+    default: DashboardPage,
+  })),
+);
+const CabinetPage = lazy(() =>
+  import("./cabinets/CabinetPage").then(({ CabinetPage }) => ({
+    default: CabinetPage,
+  })),
+);
+const TrashPage = lazy(() =>
+  import("./cabinets/TrashPage").then(({ TrashPage }) => ({
+    default: TrashPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then(({ SettingsPage }) => ({
+    default: SettingsPage,
+  })),
+);
+
+class WorkspaceErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="content-panel">
+        <p role="alert">Cubby couldn’t open this screen.</p>
+        <button
+          className="auth-secondary"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Reload page
+        </button>
+      </div>
+    );
+  }
+}
+
+function WorkspaceScreen({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <WorkspaceErrorBoundary key={pathname}>
+      <Suspense fallback={<p role="status">Loading your workspace…</p>}>
+        {children}
+      </Suspense>
+    </WorkspaceErrorBoundary>
+  );
+}
 
 export function App() {
   return (
@@ -26,8 +85,38 @@ export function App() {
       <Route path={resetPasswordPath} element={<ResetPasswordPage />} />
       <Route element={<RequireAccount />}>
         <Route element={<AppShell />}>
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="settings" element={<SettingsPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <WorkspaceScreen>
+                <DashboardPage />
+              </WorkspaceScreen>
+            }
+          />
+          <Route
+            path="cabinets/:cabinetId"
+            element={
+              <WorkspaceScreen>
+                <CabinetPage />
+              </WorkspaceScreen>
+            }
+          />
+          <Route
+            path="trash"
+            element={
+              <WorkspaceScreen>
+                <TrashPage />
+              </WorkspaceScreen>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <WorkspaceScreen>
+                <SettingsPage />
+              </WorkspaceScreen>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

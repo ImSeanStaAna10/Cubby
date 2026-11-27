@@ -5,7 +5,9 @@
 
 .settings-profile {
   border-color: var(--cabinet-border);
-  background: color-mix(in srgb, var(--cabinet-bg) 28%, var(--surface));
+  background:
+    radial-gradient(ellipse at 91% 1%, var(--cabinet-bg), transparent 29rem),
+    var(--surface);
 }
 
 .settings-profile > .panel-heading .section-icon {
@@ -17,14 +19,18 @@
   padding: clamp(0.95rem, 3vw, 1.5rem);
   border: 1px solid var(--border);
   border-radius: 1.1rem;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 93%, var(--cabinet-bg));
+  box-shadow:
+    inset 0 1px 0 var(--panel-highlight),
+    0 2px 0 var(--panel-depth);
 }
 
 .settings-profile .profile-photo-preview {
   width: clamp(4.3rem, 7vw, 5.25rem);
   padding: 0.25rem;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--cabinet-border);
+  background: var(--cabinet-bg);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .settings-profile .profile-name-form {
@@ -44,13 +50,13 @@
 }
 
 .settings-theme-icon {
-  background: var(--cabinet-bg);
-  color: var(--cabinet-ink);
+  background: var(--sky-bg);
+  color: var(--sky-ink);
 }
 
 .settings-security-icon {
-  background: var(--sky-bg);
-  color: var(--sky-ink);
+  background: var(--cabinet-bg);
+  color: var(--cabinet-ink);
 }
 
 .settings-security .settings-account-summary {
@@ -62,7 +68,19 @@
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 0.8rem;
-  background: var(--canvas);
+  background: color-mix(in srgb, var(--canvas) 75%, var(--room-sky));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-page .theme-preview-cabinet {
+    transition: transform 185ms ease-out;
+  }
+
+  .settings-page
+    .theme-option:is(:hover, :focus-within)
+    .theme-preview-cabinet {
+    transform: translateY(-2px) rotate(-3deg);
+  }
 }
 
 .settings-verified-email > span {

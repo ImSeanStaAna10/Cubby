@@ -11,6 +11,7 @@ import { Link, useOutletContext } from "react-router-dom";
 
 import cabinetMascot from "../assets/cubby-cabinet.webp";
 import type { VerifiedAccount } from "../auth/account-api";
+import { DashboardCabinets } from "../cabinets/DashboardCabinets";
 import { PageHeader } from "../components/PageHeader";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
@@ -67,13 +68,16 @@ export function DashboardPage() {
 
       <section className="dashboard-welcome" aria-labelledby="welcome-heading">
         <div className="dashboard-welcome-copy">
-          <h2 id="welcome-heading">Make Cubby yours.</h2>
+          <h2 id="welcome-heading">Your cabinet room</h2>
           <p>
             {displayName || avatarUrl
-              ? "Update your display name or photo anytime."
+              ? "Open a cabinet to see the shelves you’ve arranged."
               : "Add your name and a photo to personalize your Dashboard."}
           </p>
           <div className="dashboard-welcome-actions">
+            <a className="dashboard-browse-link" href="#cabinet-heading">
+              <Archive size={17} aria-hidden="true" /> Browse cabinets
+            </a>
             <Link className="dashboard-profile-link" to="/settings">
               Edit profile <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
@@ -91,6 +95,11 @@ export function DashboardPage() {
         </div>
 
         <div className="dashboard-scene">
+          <div className="dashboard-scene-stars" aria-hidden="true">
+            <Sparkle size={20} />
+            <Sparkle size={13} />
+            <Sparkle size={25} />
+          </div>
           <div className="dashboard-scene-cubby mascot-frame" ref={mascot}>
             <img
               src={cabinetMascot}
@@ -131,44 +140,24 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <div className="dashboard-panels">
-        <section
-          className="content-panel dashboard-empty-card"
-          aria-labelledby="cabinet-heading"
-        >
-          <div className="panel-heading">
-            <span
-              className="section-icon dashboard-cabinet-icon"
-              aria-hidden="true"
-            >
-              <Archive size={22} />
-            </span>
-            <h2 id="cabinet-heading">Your cabinets</h2>
-          </div>
-          <div className="dashboard-empty-content">
-            <strong>No cabinets yet</strong>
-            <p>Cabinets give your photos, bookmarks, and notes a home.</p>
-          </div>
-        </section>
-
-        <section
-          className="content-panel dashboard-empty-card"
-          aria-labelledby="recent-heading"
-        >
-          <div className="panel-heading">
-            <span className="section-icon" aria-hidden="true">
-              <Clock3 size={22} />
-            </span>
-            <h2 id="recent-heading">Recent entries</h2>
-          </div>
-          <div className="dashboard-empty-content">
-            <strong>
-              <Bookmark size={16} aria-hidden="true" /> Nothing saved yet
-            </strong>
-            <p>Your saved items will appear here.</p>
-          </div>
-        </section>
-      </div>
+      <DashboardCabinets />
+      <section
+        className="content-panel dashboard-empty-card"
+        aria-labelledby="recent-heading"
+      >
+        <div className="panel-heading">
+          <span className="section-icon" aria-hidden="true">
+            <Clock3 size={22} />
+          </span>
+          <h2 id="recent-heading">Recent entries</h2>
+        </div>
+        <div className="dashboard-empty-content">
+          <strong>
+            <Bookmark size={16} aria-hidden="true" /> Nothing saved yet
+          </strong>
+          <p>Your saved items will appear here.</p>
+        </div>
+      </section>
     </div>
   );
 }

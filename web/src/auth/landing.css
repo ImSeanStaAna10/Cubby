@@ -196,8 +196,15 @@
 .landing-preview {
   min-width: 0;
   padding: clamp(0.7rem, 1.7vw, 1.15rem);
+  border: 1px solid var(--cabinet-border);
   border-radius: 1.12rem;
-  background: var(--surface);
+  background: linear-gradient(
+    150deg,
+    var(--surface) 52%,
+    color-mix(in srgb, var(--cabinet-bg) 55%, var(--surface))
+  );
+  box-shadow: 0 3px 0
+    color-mix(in srgb, var(--cabinet-border) 75%, var(--outline));
 }
 
 .landing-preview-header {
@@ -258,8 +265,20 @@
 }
 
 .landing-preview-items [aria-pressed="true"] {
-  border-color: var(--border);
-  background: var(--canvas);
+  border-color: var(--cabinet-border);
+  background: var(--cabinet-bg);
+  box-shadow: inset 0 -2px 0
+    color-mix(in srgb, var(--cabinet-border) 85%, var(--surface));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-item-icon {
+    transition: transform 170ms ease-out;
+  }
+
+  .landing-preview-items button:is(:hover, :focus-visible) .landing-item-icon {
+    transform: translateY(-2px) rotate(-6deg);
+  }
 }
 
 .landing-item-copy {
