@@ -1,12 +1,15 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useContext } from "react";
 import { useAuth } from "../auth/session-context";
 import {
   bookmarksApi,
+  entryOrganizationApi,
   moviesApi,
   notesApi,
   physicalItemsApi,
 } from "./entries-api";
 import type { EntryList, EntryPage, EntryType } from "./entries-api";
+import { ShelfEntryContext } from "./shelf-entry-context";
 
 function useEntryAccess<Client>(
   type: EntryType,
@@ -58,13 +61,45 @@ function useEntryList<Item>(
   target: EntryList,
   { client, shelfKey, trashKey }: EntryListAccess<Item>,
 ) {
+  const filters = useContext(ShelfEntryContext)?.filters;
+  const request = "shelfId" in target ? { ...target, ...filters } : target;
+  const queryKey =
+    "shelfId" in target
+      ? [
+          ...shelfKey(target.shelfId),
+          filters?.categoryId ?? null,
+          filters?.tagId ?? null,
+        ]
+      : trashKey;
   return useInfiniteQuery({
-    queryKey: "shelfId" in target ? shelfKey(target.shelfId) : trashKey,
-    queryFn: ({ pageParam, signal }) => client.list(target, pageParam, signal),
+    queryKey,
+    queryFn: ({ pageParam, signal }) => client.list(request, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: ({ nextOffset }) => nextOffset,
     staleTime: 30_000,
     gcTime: 120_000,
+    retry: false,
+  });
+}
+
+export function useEntryOrganization() {
+  const { session, revision } = useAuth();
+  if (!session)
+    throw new Error("Entry organization requires a verified session.");
+  const scopeKey = ["entries", session.user.id, revision] as const;
+  return {
+    scopeKey,
+    client: entryOrganizationApi(session.access_token),
+    labelsKey: [...scopeKey, "labels"] as const,
+  };
+}
+
+export function useEntryLabels() {
+  const { client, labelsKey } = useEntryOrganization();
+  return useQuery({
+    queryKey: labelsKey,
+    queryFn: ({ signal }) => client.labels(signal),
+    staleTime: 30_000,
     retry: false,
   });
 }

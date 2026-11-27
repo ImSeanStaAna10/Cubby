@@ -5,6 +5,8 @@ import { readId } from "../cabinets/cabinets.validation.js";
 import type { EntryService } from "./entries.service.js";
 import {
   readEntryList,
+  readEntryClassification,
+  readEntryDestination,
   readEntryPage,
   readEntryUpdate,
   readMoviePreview,
@@ -22,9 +24,41 @@ type EntryHandler = RequestHandler<
 
 export function entryController(service: EntryService) {
   const list: EntryHandler = async (request, response) => {
-    const { shelfId, type, page } = readEntryList(request.query);
+    const { shelfId, type, page, filters } = readEntryList(request.query);
     response.json(
-      await service.list(response.locals.authUser.id, shelfId, type, page),
+      await service.list(
+        response.locals.authUser.id,
+        shelfId,
+        type,
+        page,
+        filters,
+      ),
+    );
+  };
+
+  const listLabels: EntryHandler = async (_request, response) => {
+    response.json(await service.listLabels(response.locals.authUser.id));
+  };
+
+  const classify: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    response.json(
+      await service.classify(
+        response.locals.authUser.id,
+        id,
+        readEntryClassification(request.body),
+      ),
+    );
+  };
+
+  const move: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    response.json(
+      await service.move(
+        response.locals.authUser.id,
+        id,
+        readEntryDestination(request.body),
+      ),
     );
   };
 
@@ -89,6 +123,9 @@ export function entryController(service: EntryService) {
 
   return {
     list,
+    listLabels,
+    classify,
+    move,
     listTrash,
     create,
     moviePreview,

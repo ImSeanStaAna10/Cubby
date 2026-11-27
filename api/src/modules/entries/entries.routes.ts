@@ -24,10 +24,13 @@ export function entryRoutes(
   router.get("/", controller.list);
   router.post("/", ...jsonFields, controller.create);
   router.post("/movie-preview", ...jsonFields, controller.moviePreview);
+  router.get("/classification", controller.listLabels);
   router.get("/trash", controller.listTrash);
   router.post("/trash/:entryId/restore", controller.restore);
   router.delete("/trash/:entryId", controller.removePermanently);
   router.get("/:entryId", controller.read);
+  router.patch("/:entryId/classification", ...jsonFields, controller.classify);
+  router.post("/:entryId/move", ...jsonFields, controller.move);
   router.patch("/:entryId", ...jsonFields, controller.update);
   router.delete("/:entryId", controller.trash);
   return router;

@@ -13,7 +13,13 @@ type EntryMetadata = {
   trashedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  category?: EntryLabel | null;
+  tags?: EntryLabel[];
 };
+
+export type EntryLabel = { id: string; name: string };
+export type EntryLabels = { categories: EntryLabel[]; tags: EntryLabel[] };
+export type EntryFilters = { categoryId?: string; tagId?: string };
 
 export type Bookmark = EntryMetadata &
   BookmarkFields & {
@@ -46,11 +52,16 @@ export type PhysicalItem = EntryMetadata &
   PhysicalItemFields & { type: "physical_item" };
 export type Entry = Bookmark | Note | Movie | PhysicalItem;
 export type EntryType = Entry["type"];
-export type EntryList = { shelfId: string } | { trash: true };
+export type EntryList = ({ shelfId: string } & EntryFilters) | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
 type FieldError = {
   message: string;
-  field?: keyof BookmarkFields | keyof MovieFields | keyof PhysicalItemFields;
+  field?:
+    | keyof BookmarkFields
+    | keyof MovieFields
+    | keyof PhysicalItemFields
+    | "category"
+    | "tags";
 };
 
 export const maxItemQuantity = 2_147_483_647;
@@ -182,6 +193,8 @@ function entryApi<Fields, Item extends Entry>(
             offset,
             type: type === "bookmark" ? undefined : type,
             shelfId: "shelfId" in target ? target.shelfId : undefined,
+            categoryId: "shelfId" in target ? target.categoryId : undefined,
+            tagId: "shelfId" in target ? target.tagId : undefined,
           },
         },
       );
@@ -258,6 +271,28 @@ export function physicalItemsApi(accessToken: string) {
   );
 }
 
+export function entryOrganizationApi(accessToken: string) {
+  const config = entryConfig(accessToken);
+  const path = (id: string) => `/entries/${encodeURIComponent(id)}`;
+  return {
+    async labels(signal: AbortSignal) {
+      const { data } = await api.get<EntryLabels>("/entries/classification", {
+        ...config,
+        signal,
+      });
+      if (!Array.isArray(data?.categories) || !Array.isArray(data?.tags))
+        throw new Error("Invalid entry labels.");
+      return data;
+    },
+    async classify(id: string, category: string | null, tags: string[]) {
+      await api.patch(`${path(id)}/classification`, { category, tags }, config);
+    },
+    async move(id: string, shelfId: string) {
+      await api.post(`${path(id)}/move`, { shelfId }, config);
+    },
+  };
+}
+
 export function entryError(error: unknown, fallback: string): FieldError {
   if (
     !isAxiosError<{ error?: { message?: unknown; field?: unknown } }>(error)
@@ -283,7 +318,9 @@ export function entryError(error: unknown, fallback: string): FieldError {
       field === "sourceUrl" ||
       field === "posterUrl" ||
       field === "quantity" ||
-      field === "condition"
+      field === "condition" ||
+      field === "category" ||
+      field === "tags"
         ? field
         : undefined,
   };

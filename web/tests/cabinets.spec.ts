@@ -11,6 +11,7 @@ import { readShelfLink } from "../src/cabinets/shelf-link";
 import type {
   Bookmark,
   Entry,
+  EntryLabel,
   Movie,
   Note,
   PhysicalItem,
@@ -41,6 +42,14 @@ async function cabinetFixture(
   const shelves = new Map<string, Shelf>();
   const photos = new Map<string, string>();
   const entries = new Map<string, Entry>();
+  const categories = new Map<string, EntryLabel>();
+  const tags = new Map<string, EntryLabel>();
+  function labelFor(name: string, labels: Map<string, EntryLabel>) {
+    const key = name.trim().toLowerCase();
+    const label = labels.get(key) ?? { id: randomUUID(), name: name.trim() };
+    labels.set(key, label);
+    return label;
+  }
   const timestamps = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -66,6 +75,14 @@ async function cabinetFixture(
         json: { error: { message: "Not found." } },
       });
 
+    if (id === "classification" && method === "GET") {
+      return route.fulfill({
+        json: {
+          categories: [...categories.values()],
+          tags: [...tags.values()],
+        },
+      });
+    }
     if (id === "movie-preview" && method === "POST") {
       const { sourceUrl } = request.postDataJSON();
       return route.fulfill({
@@ -162,11 +179,15 @@ async function cabinetFixture(
       const shelfId = url.searchParams.get("shelfId") ?? "";
       if (!id && !isActiveShelf(shelfId)) return notFound();
       const type = url.searchParams.get("type") ?? "bookmark";
+      const categoryId = url.searchParams.get("categoryId");
+      const tagId = url.searchParams.get("tagId");
       expect(["bookmark", "note", "movie", "physical_item"]).toContain(type);
       const items = [...entries.values()]
         .filter(
           (item) =>
             item.type === type &&
+            (!categoryId || item.category?.id === categoryId) &&
+            (!tagId || item.tags?.some(({ id }) => id === tagId)) &&
             (id === "trash"
               ? item.trashedAt !== null && isActiveShelf(item.shelfId)
               : item.trashedAt === null && item.shelfId === shelfId),
@@ -198,6 +219,21 @@ async function cabinetFixture(
       expect(url.searchParams.get("confirm")).toBe("true");
       entries.delete(record.id);
       return route.fulfill({ status: 204 });
+    }
+    if (trashId === "classification" && method === "PATCH") {
+      const data: { category: string | null; tags: string[] } =
+        request.postDataJSON();
+      record.category = data.category
+        ? labelFor(data.category, categories)
+        : null;
+      record.tags = data.tags.map((name) => labelFor(name, tags));
+      return route.fulfill({ json: record });
+    }
+    if (trashId === "move" && method === "POST") {
+      const { shelfId } = request.postDataJSON();
+      if (!isActiveShelf(shelfId)) return notFound();
+      record.shelfId = shelfId;
+      return route.fulfill({ json: record });
     }
     if (method === "DELETE") {
       record.trashedAt = new Date().toISOString();
@@ -1462,4 +1498,133 @@ test("keeps physical item quantity, condition and Trash state on mobile", async 
   await expect(
     trash.getByText("USB adapters was permanently deleted."),
   ).toBeVisible();
+});
+
+test("adds, classifies, filters, and moves an entry from the shelf menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await cabinetFixture(page);
+  await login(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = (name: string) =>
+    page.getByRole("dialog", { name, exact: true });
+  async function createCabinet(cabinet: string, ...shelves: string[]) {
+    await button("Create cabinet").click();
+    await dialog("Create cabinet")
+      .getByRole("textbox", { name: "Cabinet name" })
+      .fill(cabinet);
+    await dialog("Create cabinet")
+      .getByRole("button", { name: "Create cabinet" })
+      .click();
+    await page.getByRole("link", { name: cabinet, exact: true }).click();
+    await button("Open cabinet").click();
+    for (const shelf of shelves) {
+      await button("Add shelf").click();
+      await dialog("Add shelf")
+        .getByRole("textbox", { name: "Shelf name" })
+        .fill(shelf);
+      await dialog("Add shelf")
+        .getByRole("button", { name: "Add shelf" })
+        .click();
+      await expect(dialog("Add shelf")).toHaveCount(0);
+    }
+  }
+  const chooseShelf = (name: string) =>
+    page
+      .locator('.cabinet-scene[data-variant="showcase"]')
+      .getByRole("button", { name: `View shelf ${name}`, exact: true })
+      .click();
+  await createCabinet("Archive", "Ideas");
+  await page.getByRole("link", { name: "Your cabinets", exact: true }).click();
+  await createCabinet("Workshop", "Inbox");
+  await chooseShelf("Inbox");
+  await dialog("Inbox").getByText("Add Anything", { exact: true }).click();
+  await dialog("Inbox")
+    .getByRole("button", { name: "Note", exact: true })
+    .click();
+  const add = dialog("Add note");
+  await add.getByRole("textbox", { name: "Title" }).fill("Cabinet sketch");
+  await add
+    .getByRole("textbox", { name: "Note body" })
+    .fill("Keep the second sketch.");
+  await add.getByRole("button", { name: "Save note" }).click();
+  await expect(
+    dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
+  ).toBeVisible();
+
+  await button("Organize Cabinet sketch").click();
+  const organizer = dialog("Organize Cabinet sketch");
+  await organizer.getByLabel("Category", { exact: true }).fill("Projects");
+  await organizer
+    .getByLabel("Tags", { exact: true })
+    .fill("Furniture, Sketches");
+  await organizer.getByRole("button", { name: "Save labels" }).click();
+  await expect(
+    dialog("Inbox").getByRole("list", { name: "Category and tags" }),
+  ).toContainText("Projects");
+
+  await dialog("Inbox").getByText("Filters", { exact: true }).click();
+  await dialog("Inbox").getByLabel("Entry type").selectOption("bookmark");
+  await expect(
+    dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
+  ).toHaveCount(0);
+  await dialog("Inbox").getByLabel("Entry type").selectOption("note");
+  await dialog("Inbox")
+    .getByLabel("Category filter")
+    .selectOption({ label: "Projects" });
+  await dialog("Inbox")
+    .getByLabel("Tag filter")
+    .selectOption({ label: "Sketches" });
+  await expect(
+    dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
+  ).toBeVisible();
+
+  await button("Organize Cabinet sketch").click();
+  await organizer
+    .getByRole("button", { name: "Move to another shelf" })
+    .click();
+  await organizer
+    .getByLabel("Destination cabinet")
+    .selectOption({ label: "Archive" });
+  await organizer
+    .getByLabel("Destination shelf")
+    .selectOption({ label: "Ideas" });
+  await organizer.getByRole("button", { name: "Move entry" }).click();
+  await expect(
+    dialog("Inbox").getByText("Cabinet sketch moved to the selected shelf."),
+  ).toBeVisible();
+  await expect(
+    dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
+  ).toHaveCount(0);
+  await expect(
+    dialog("Inbox").getByText("No notes match these filters"),
+  ).toBeVisible();
+  await dialog("Inbox")
+    .getByRole("button", { name: "Back to cabinet" })
+    .click();
+  await page.getByRole("link", { name: "Your cabinets", exact: true }).click();
+  await page.getByRole("link", { name: "Archive", exact: true }).click();
+  await button("Open cabinet").click();
+  await chooseShelf("Ideas");
+  await expect(
+    dialog("Ideas").getByRole("heading", { name: "Cabinet sketch" }),
+  ).toBeVisible();
+  await expect(
+    dialog("Ideas").getByRole("list", { name: "Category and tags" }),
+  ).toContainText("Sketches");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(
+    page.getByRole("heading", { name: "Cabinet sketch" }),
+  ).toBeVisible();
+  await button("Organize Cabinet sketch").click();
+  await expect(organizer.getByLabel("Category", { exact: true })).toHaveValue(
+    "Projects",
+  );
+  await expect(organizer.locator("time")).toHaveCount(2);
 });

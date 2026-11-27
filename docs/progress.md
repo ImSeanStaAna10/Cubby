@@ -78,12 +78,24 @@
 - The hosted Supabase migration applied successfully. The refreshed local API returned `200` for health and `401` for signed-out Physical Items requests through Vite.
 - The shelf editor saves and edits quantity and condition, and shared Trash restores an item to its original shelf or permanently deletes it after confirmation. All 33 Playwright tests passed. The new 320px dark-mode test covers validation recovery, persistence after reload, restore, and permanent deletion. The web build, lint, and formatting checks passed.
 
+## Module 3 Entries · Organization
+
+- Module 3 implementation is complete across the four manual entry types. The additional signed-in checks against hosted Supabase are listed below.
+- **Add Anything** opens the link, note, movie or series, or physical-item editor. Owners can assign an optional category and up to 12 tags, combine type and label filters within the selected shelf, and move an entry to another active shelf they own. Entries retain their details and labels when moved or restored. [Spec](entry-organization-spec.md) · [API and Postman examples](api-overview.md#entry-organization)
+- The eighth migration adds account-private labels. It applied on disposable PostgreSQL 17 with no schema drift and on hosted Supabase. Prisma reports the hosted schema is up to date, and row-level security was verified on all three new tables. Both local API ports and the Vite proxy returned `200` for health and `401` for the signed-out labels endpoint.
+- The API build, lint, formatting, and all 47 Vitest tests passed. The new tests cover label reuse and ownership, combined filters, cross-cabinet moves, and restore to the new shelf.
+- All 34 Playwright tests passed with fixtures. The organizer flow covers adding a note from **Add Anything**, saving and filtering labels, the no-match state, and moving the note from one cabinet to another. It checks the 320px dark layout and the desktop shelf panel.
+
 ## Next
+
+1. Draft the Module 4 Images spec for picture and screenshot uploads, validation, storage, and previews. [Module roadmap](module-roadmap.md)
+
+## Pending signed-in checks
 
 1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
 2. Review the [Movies & Series workflow](entry-movies-spec.md) with a signed-in account against hosted Supabase.
 3. Verify the [Physical Items workflow](entry-physical-items-spec.md) with a signed-in hosted account.
-4. Review categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
+4. Verify [entry organization](entry-organization-spec.md) with a signed-in hosted account.
 
 ## Carried forward
 
@@ -92,3 +104,5 @@
 ## Decision log
 
 [Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md) · [Cabinet Trash](architecture/decisions/ADR-005-cabinet-trash.md) · [Cabinet decoration](architecture/decisions/ADR-006-cabinet-decoration.md) · [Bookmark entries](architecture/decisions/ADR-007-bookmark-entries.md)
+
+[Movie posters](architecture/decisions/ADR-008-movie-posters.md) · [Entry organization](architecture/decisions/ADR-009-entry-organization.md)

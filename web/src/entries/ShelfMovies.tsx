@@ -4,6 +4,11 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { MovieEditor } from "./MovieEditor";
+import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import {
+  useEntryEmptyMessage,
+  useShelfEntryDialog,
+} from "./shelf-entry-context";
 import { entryError, watchStatuses } from "./entries-api";
 import type { Movie, MovieFields } from "./entries-api";
 import { useMovieAccess, useMovieList } from "./use-entries";
@@ -20,13 +25,20 @@ type Action =
   | { kind: "trash"; entry: Movie };
 
 export function ShelfMovies({ shelfId }: { shelfId: string }) {
+  const emptyMessage = useEntryEmptyMessage(
+    "No movies or series yet",
+    "No movies or series match these filters",
+  );
   const id = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const { client, shelfKey, trashKey } = useMovieAccess();
   const list = useMovieList({ shelfId });
   const cache = useQueryClient();
-  const [dialog, setDialog] = useState<Dialog>();
+  const { dialog, setDialog } = useShelfEntryDialog<Dialog | undefined>(
+    "movie",
+    undefined,
+  );
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (action: Action) => {
@@ -112,7 +124,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
       )}
       {list.isSuccess && items.length === 0 && (
         <p className="cabinet-empty bookmark-empty">
-          <Film size={20} aria-hidden="true" /> No movies or series yet
+          <Film size={20} aria-hidden="true" /> {emptyMessage}
         </p>
       )}
       {items.length > 0 && (
@@ -148,6 +160,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
               {entry.description && (
                 <p className="bookmark-card-description">{entry.description}</p>
               )}
+              <EntryLabelsDisplay entry={entry} />
               <div className="cabinet-actions bookmark-card-actions">
                 {entry.sourceUrl && (
                   <a
@@ -159,6 +172,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
                     Open page <ExternalLink size={15} aria-hidden="true" />
                   </a>
                 )}
+                <OrganizeEntryButton entry={entry} />
                 <button
                   type="button"
                   className="cabinet-icon-button"

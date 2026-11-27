@@ -1,14 +1,12 @@
 import { ExternalLink, Link2, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ShelfBookmarks } from "../entries/ShelfBookmarks";
-import { ShelfNotes } from "../entries/ShelfNotes";
-import { ShelfPhysicalItems } from "../entries/ShelfPhysicalItems";
-import { ShelfMovies } from "../entries/ShelfMovies";
+import { ShelfEntries } from "../entries/ShelfEntries";
 import { CabinetDialog } from "./CabinetDialog";
 import { readShelfLink } from "./shelf-link";
 
 type ShelfPreviewProps = {
+  cabinetId: string;
   shelfId: string;
   name: string;
   onClose: () => void;
@@ -22,7 +20,12 @@ function subscribeToShelfPanelWidth(onChange: () => void) {
   return () => media.removeEventListener("change", onChange);
 }
 
-export function ShelfPreview({ shelfId, name, onClose }: ShelfPreviewProps) {
+export function ShelfPreview({
+  cabinetId,
+  shelfId,
+  name,
+  onClose,
+}: ShelfPreviewProps) {
   const showPanel = useSyncExternalStore(
     subscribeToShelfPanelWidth,
     () => window.matchMedia(shelfPanelMedia).matches,
@@ -32,18 +35,12 @@ export function ShelfPreview({ shelfId, name, onClose }: ShelfPreviewProps) {
 
   return showPanel ? (
     <ShelfPreviewPanel title={title} link={link} onClose={onClose}>
-      <ShelfBookmarks shelfId={shelfId} />
-      <ShelfNotes shelfId={shelfId} />
-      <ShelfMovies shelfId={shelfId} />
-      <ShelfPhysicalItems shelfId={shelfId} />
+      <ShelfEntries cabinetId={cabinetId} shelfId={shelfId} />
     </ShelfPreviewPanel>
   ) : (
     <CabinetDialog title={title} pending={false} onClose={onClose} sheet>
       <ShelfPreviewLink link={link} />
-      <ShelfBookmarks shelfId={shelfId} />
-      <ShelfNotes shelfId={shelfId} />
-      <ShelfMovies shelfId={shelfId} />
-      <ShelfPhysicalItems shelfId={shelfId} />
+      <ShelfEntries cabinetId={cabinetId} shelfId={shelfId} />
       <button
         type="button"
         className="cabinet-button cabinet-shelf-back"

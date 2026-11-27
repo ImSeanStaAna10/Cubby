@@ -1,0 +1,55 @@
+.shelf-entry-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-block: 0.7rem;
+}
+
+.shelf-entry-tools details[open] {
+  grid-column: 1 / -1;
+}
+
+.entry-add-options,
+.entry-filter-fields {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  padding: 0.65rem;
+  background: var(--canvas);
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.55rem;
+}
+
+.entry-add-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.entry-filter-fields select,
+.cabinet-dialog .cabinet-field select {
+  min-width: 0;
+  padding: 0.55rem;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.4rem;
+}
+
+.entry-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.entry-labels li {
+  max-width: 100%;
+  padding: 0.18rem 0.48rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.entry-labels .entry-category {
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}

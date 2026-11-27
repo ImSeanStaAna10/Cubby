@@ -1,10 +1,21 @@
-import { withActiveCabinet } from "../../database/active-cabinet.js";
+import {
+  transactionOptions,
+  withActiveCabinet,
+} from "../../database/active-cabinet.js";
 import type {
   EntryType,
   Prisma,
   PrismaClient,
 } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
+import {
+  classificationUpdate,
+  listEntryLabels,
+} from "./entries.organization.js";
+import type {
+  EntryClassification,
+  EntryFilters,
+} from "./entries.organization.js";
 
 type EntryFields = {
   title: string;
@@ -47,6 +58,11 @@ const entryFields = {
     select: { kind: true, watchStatus: true, sourceUrl: true, posterUrl: true },
   },
   physicalItem: { select: { quantity: true, condition: true } },
+  category: { select: { id: true, name: true } },
+  tags: {
+    select: { tag: { select: { id: true, name: true } } },
+    orderBy: { tag: { normalizedName: "asc" } },
+  },
 } as const satisfies Prisma.EntrySelect;
 
 type EntryRow = Prisma.EntryGetPayload<{ select: typeof entryFields }>;
@@ -59,9 +75,11 @@ function presentEntry({
   bookmark,
   movie,
   physicalItem,
+  tags,
   type,
-  ...entry
+  ...base
 }: EntryRow) {
+  const entry = { ...base, tags: tags.map(({ tag }) => tag) };
   if (type === "physical_item") {
     if (!physicalItem) throw new Error("Physical item detail is missing.");
     return { ...entry, type, ...physicalItem };
@@ -129,6 +147,7 @@ export function createEntryService(prisma: PrismaClient) {
       shelfId: string,
       type: EntryType,
       page: EntryPage,
+      filters: EntryFilters = {},
     ) {
       const cabinet = { ownerId, trashedAt: null };
       const shelf = await prisma.shelf.findFirst({
@@ -137,10 +156,71 @@ export function createEntryService(prisma: PrismaClient) {
       });
       if (!shelf) throw new RequestError(404, "Shelf not found.");
       return listEntries(
-        { shelfId, type, shelf: { cabinet }, trashedAt: null },
+        {
+          shelfId,
+          type,
+          shelf: { cabinet },
+          trashedAt: null,
+          categoryId: filters.categoryId,
+          ...(filters.tagId
+            ? { tags: { some: { tagId: filters.tagId } } }
+            : {}),
+        },
         page,
         [{ createdAt: "desc" }, { id: "desc" }],
       );
+    },
+
+    listLabels(ownerId: string) {
+      return listEntryLabels(prisma, ownerId);
+    },
+
+    classify(ownerId: string, id: string, classification: EntryClassification) {
+      return withEntry(ownerId, id, false, async (tx) => {
+        const data = await classificationUpdate(tx, ownerId, classification);
+        return presentEntry(
+          await tx.entry.update({ where: { id }, data, select: entryFields }),
+        );
+      });
+    },
+
+    move(ownerId: string, id: string, shelfId: string) {
+      return prisma.$transaction(async (tx) => {
+        // Moves acquire both cabinet locks in a consistent order.
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM cabinets
+          WHERE owner_id = ${ownerId}::uuid AND trashed_at IS NULL AND id IN (
+            SELECT shelves.cabinet_id FROM entries JOIN shelves ON shelves.id = entries.shelf_id
+            WHERE entries.id = ${id}::uuid
+            UNION
+            SELECT cabinet_id FROM shelves WHERE id = ${shelfId}::uuid
+          )
+          ORDER BY id FOR UPDATE
+        `;
+        const cabinets = locked.map((cabinet) => cabinet.id);
+        const entry = await tx.entry.findFirst({
+          where: {
+            id,
+            trashedAt: null,
+            shelf: { cabinetId: { in: cabinets } },
+          },
+          select: entryFields,
+        });
+        if (!entry) throw entryNotFound();
+        const destination = await tx.shelf.findFirst({
+          where: { id: shelfId, cabinetId: { in: cabinets } },
+          select: { id: true },
+        });
+        if (!destination) throw new RequestError(404, "Shelf not found.");
+        if (entry.shelfId === destination.id) return presentEntry(entry);
+        return presentEntry(
+          await tx.entry.update({
+            where: { id },
+            data: { shelfId: destination.id },
+            select: entryFields,
+          }),
+        );
+      }, transactionOptions);
     },
 
     listTrash(ownerId: string, type: EntryType, page: EntryPage) {

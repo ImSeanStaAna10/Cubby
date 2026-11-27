@@ -4,6 +4,11 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CabinetDialog, ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { NoteEditor } from "./NoteEditor";
+import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import {
+  useEntryEmptyMessage,
+  useShelfEntryDialog,
+} from "./shelf-entry-context";
 import { entryError } from "./entries-api";
 import type { Note, NoteFields } from "./entries-api";
 import { useNoteAccess, useNoteList } from "./use-entries";
@@ -22,13 +27,20 @@ type NoteAction =
   | { kind: "trash"; note: Note };
 
 export function ShelfNotes({ shelfId }: { shelfId: string }) {
+  const emptyMessage = useEntryEmptyMessage(
+    "No notes yet",
+    "No notes match these filters",
+  );
   const headingId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
   const { client, shelfKey, trashKey } = useNoteAccess();
   const list = useNoteList({ shelfId });
-  const [dialog, setDialog] = useState<NoteDialog | null>(null);
+  const { dialog, setDialog } = useShelfEntryDialog<NoteDialog | null>(
+    "note",
+    null,
+  );
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const action = useMutation({
     mutationFn: async (change: NoteAction) => {
@@ -41,7 +53,6 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),
-          exact: true,
         }),
         queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
       ]);
@@ -127,7 +138,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
       {list.isSuccess && notes.length === 0 && (
         <div className="cabinet-empty bookmark-empty">
           <StickyNote size={22} aria-hidden="true" />{" "}
-          <strong>No notes yet</strong>
+          <strong>{emptyMessage}</strong>
         </div>
       )}
       {notes.length > 0 && (
@@ -141,6 +152,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
                 <h4>{note.title}</h4>
               </div>
               <p className="note-body note-preview">{note.description}</p>
+              <EntryLabelsDisplay entry={note} />
               <div className="cabinet-actions bookmark-card-actions">
                 <button
                   type="button"
@@ -150,6 +162,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
                 >
                   Read note
                 </button>
+                <OrganizeEntryButton entry={note} />
                 <button
                   type="button"
                   className="cabinet-icon-button"

@@ -2,6 +2,7 @@ import type { EntryType } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import { readId, readPage } from "../cabinets/cabinets.validation.js";
 import type { EntryUpdate, NewEntryFields } from "./entries.service.js";
+import type { EntryClassification } from "./entries.organization.js";
 import { movieHttpsUrl } from "./movie-url.js";
 
 const entryFields = ["title", "description"];
@@ -166,8 +167,43 @@ function readBookmarkUrl(value: unknown) {
 }
 
 export function readEntryList(query: Record<string, unknown>) {
-  const { shelfId, ...options } = query;
-  return { shelfId: readId(shelfId), ...readEntryPage(options) };
+  const { shelfId, categoryId, tagId, ...options } = query;
+  return {
+    shelfId: readId(shelfId),
+    filters: {
+      categoryId: categoryId === undefined ? undefined : readId(categoryId),
+      tagId: tagId === undefined ? undefined : readId(tagId),
+    },
+    ...readEntryPage(options),
+  };
+}
+
+function readEntryLabel(value: unknown, field: "category" | "tags") {
+  if (typeof value === "string") {
+    const label = value.trim().normalize("NFC");
+    if (label && [...label].length <= 40 && !/[\p{Cc},]/u.test(label))
+      return label;
+  }
+  throw new RequestError(
+    400,
+    "Enter a label of 1 to 40 characters without commas.",
+    field,
+  );
+}
+
+export function readEntryClassification(body: unknown): EntryClassification {
+  const { category, tags } = readBody(body, ["category", "tags"]);
+  if (!Array.isArray(tags) || tags.length > 12) {
+    throw new RequestError(400, "Choose up to 12 tags.", "tags");
+  }
+  return {
+    category: category === null ? null : readEntryLabel(category, "category"),
+    tags: tags.map((tag) => readEntryLabel(tag, "tags")),
+  };
+}
+
+export function readEntryDestination(body: unknown) {
+  return readId(readBody(body, ["shelfId"]).shelfId);
 }
 
 export function readEntryPage({

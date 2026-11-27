@@ -16,7 +16,9 @@ model AppUser {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  cabinets Cabinet[]
+  cabinets   Cabinet[]
+  categories EntryCategory[]
+  tags       Tag[]
 
   @@map("app_users")
 }
@@ -67,6 +69,7 @@ model Shelf {
 model Entry {
   id          String    @id @default(uuid()) @db.Uuid
   shelfId     String    @map("shelf_id") @db.Uuid
+  categoryId  String?   @map("category_id") @db.Uuid
   type        EntryType
   title       String    @db.VarChar(160)
   description String?   @db.VarChar(2000)
@@ -78,8 +81,11 @@ model Entry {
   bookmark     BookmarkDetail?
   movie        MovieDetail?
   physicalItem PhysicalItemDetail?
+  category     EntryCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags         EntryTag[]
 
   @@index([shelfId, trashedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([categoryId])
   @@map("entries")
 }
 
@@ -136,4 +142,39 @@ model PhysicalItemDetail {
   entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
   @@map("physical_item_details")
+}
+
+model EntryCategory {
+  id             String  @id @default(uuid()) @db.Uuid
+  ownerId        String  @map("owner_id") @db.Uuid
+  name           String  @db.VarChar(40)
+  normalizedName String  @map("normalized_name")
+  owner          AppUser @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  entries        Entry[]
+
+  @@unique([ownerId, normalizedName])
+  @@map("entry_categories")
+}
+
+model Tag {
+  id             String     @id @default(uuid()) @db.Uuid
+  ownerId        String     @map("owner_id") @db.Uuid
+  name           String     @db.VarChar(40)
+  normalizedName String     @map("normalized_name")
+  owner          AppUser    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  entries        EntryTag[]
+
+  @@unique([ownerId, normalizedName])
+  @@map("tags")
+}
+
+model EntryTag {
+  entryId String @map("entry_id") @db.Uuid
+  tagId   String @map("tag_id") @db.Uuid
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, tagId])
+  @@index([tagId])
+  @@map("entry_tags")
 }

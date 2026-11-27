@@ -29,12 +29,13 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 ## Entries
 
-- From **Add Anything**, a user can create, list, and reopen each supported entry type — image or screenshot, bookmark, movie or series, note, and physical item.
+- From **Add Anything**, a user can create, list, and reopen a bookmark, movie or series, note, or physical item. Image and screenshot entries follow the Images module.
 - On reopening an entry, the user can see its saved title, description, category, tags, shelf, and timestamps as applicable. A bookmark retains its URL, a movie or series retains its watch status, and a physical item retains its condition and quantity.
 - An edit persists after reload. A rejected edit shows which input needs correction and leaves the stored entry intact.
 - Moving an individual entry to Trash hides it from its shelf, search results, and recent entries. Its owner can restore it to the original shelf with its details intact or confirm permanent deletion from the same Trash view used for cabinets.
 - While the parent cabinet is in Trash, the cabinet represents its contents as one group. Restoring the cabinet makes individually trashed entries available in Trash again. Permanently deleting the cabinet removes those entries too.
-- A user can move an entry to another eligible shelf. After reload, the destination shows the entry once and the source shelf omits it. Moving an entry to another account's shelf is denied.
+- Each entry occupies one shelf. A user can move it to any active shelf they own, including in another cabinet. After reload, the destination shows the entry once and the source shelf omits it. Moving an entry to another account's shelf is denied.
+- An entry can have one optional category and up to 12 tags. Names are private to the account and are reused case-insensitively. On a selected shelf, type, category, and tag filters can narrow the list together.
 
 ## Images
 
@@ -63,9 +64,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 | Decision | What needs confirmation |
 | --- | --- |
-| Entry placement and moves | The product journey asks for a cabinet and shelf, and the ERD and Mermaid diagram model one shelf per entry. The ERD also asks whether direct-to-cabinet or multi-shelf placement is allowed. Confirm exactly one shelf per entry and whether moves between cabinets owned by the same user are allowed. |
 | Media cleanup | Trashed cabinets and entries retain their media for restore. Permanent deletion removes the associated media. The Images spec needs to define cleanup and retry behavior for permanent deletion and cover replacement. |
-| Entry fields and classification | Confirm required fields and allowed values per entry type, including watch status, condition, and quantity. The ERD diagram shows a category for each entry and the written ERD leaves category ownership open. Confirm whether uncategorized entries are allowed, who can create categories, and whether users can create tags during entry editing. |
 | Entry image limits | Confirm supported formats, the maximum size, and the number of images allowed per entry. The cabinet photo limits are in the Module 2 spec. |
 | Accepted AI suggestions | The scope includes extracted text and a summary, and the ERD has no dedicated fields for either. Decide whether accepted values go in the description, are stored separately, or appear only during review. Confirm whether suggestions can be accepted individually. |
 | Search and recent entries | Confirm case and partial-match rules, how multiple filters combine, and the recent-entry limit. The roadmap includes pagination and sorting, while the scope leaves those details open. Confirm page size, default order, and any user-facing sort options. |

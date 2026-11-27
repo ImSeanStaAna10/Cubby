@@ -4,6 +4,11 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { PhysicalItemEditor } from "./PhysicalItemEditor";
+import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import {
+  useEntryEmptyMessage,
+  useShelfEntryDialog,
+} from "./shelf-entry-context";
 import { entryError } from "./entries-api";
 import type { PhysicalItem, PhysicalItemFields } from "./entries-api";
 import { usePhysicalItemAccess, usePhysicalItemList } from "./use-entries";
@@ -19,13 +24,20 @@ type Change =
   | { kind: "trash"; item: PhysicalItem };
 
 export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
+  const emptyMessage = useEntryEmptyMessage(
+    "No physical items yet",
+    "No physical items match these filters",
+  );
   const id = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const { client, shelfKey, trashKey } = usePhysicalItemAccess();
   const list = usePhysicalItemList({ shelfId });
   const cache = useQueryClient();
-  const [dialog, setDialog] = useState<Dialog>();
+  const { dialog, setDialog } = useShelfEntryDialog<Dialog | undefined>(
+    "physical_item",
+    undefined,
+  );
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (change: Change) => {
@@ -35,7 +47,7 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
-        cache.invalidateQueries({ queryKey: shelfKey(shelfId), exact: true }),
+        cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({ queryKey: trashKey, exact: true }),
       ]);
       if (change.kind === "trash") {
@@ -111,7 +123,7 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
       )}
       {list.isSuccess && items.length === 0 && (
         <p className="cabinet-empty bookmark-empty">
-          <Package size={20} aria-hidden="true" /> No physical items yet
+          <Package size={20} aria-hidden="true" /> {emptyMessage}
         </p>
       )}
       {items.length > 0 && (
@@ -130,7 +142,9 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
               {item.description && (
                 <p className="bookmark-card-description">{item.description}</p>
               )}
+              <EntryLabelsDisplay entry={item} />
               <div className="cabinet-actions bookmark-card-actions">
+                <OrganizeEntryButton entry={item} />
                 <button
                   type="button"
                   className="cabinet-icon-button"

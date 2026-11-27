@@ -129,11 +129,26 @@ Send a bearer token and raw JSON to `POST /api/entries`. Use the UUID of an acti
 
 Quantity accepts whole numbers from 1 to 2,147,483,647. Condition accepts 1 to 80 characters after trimming. Description is optional. To edit, send any of `title`, `description`, `quantity`, or `condition` to `PATCH /api/entries/:entryId`. Use `type=physical_item` in the active shelf and Trash lists. Restore returns the physical item to its original shelf.
 
+### Entry organization
+
+Send the same bearer token to `GET /api/entries/classification` to list the account's categories and tags. Each label has an `id` and `name`. Entry responses include a nullable `category` and a `tags` array.
+
+To save labels on an active entry, send raw JSON to `PATCH /api/entries/:entryId/classification`:
+
+```json
+{"category":"Travel","tags":["Pack first","Weekend"]}
+```
+
+This replaces the previous category and tags. Missing labels are created and matching names from the same account are reused case-insensitively. Labels have 1–40 characters after trimming, and each entry can have up to 12 tags. Send `{"category":null,"tags":[]}` to clear them.
+
+List matching entries on a shelf with `GET /api/entries?shelfId=<shelf-uuid>&type=note&categoryId=<category-uuid>&tagId=<tag-uuid>`. Each optional label filter narrows the results along with the entry type.
+
+Send `{"shelfId":"<destination-shelf-uuid>"}` to `POST /api/entries/:entryId/move` to move an active entry to an active shelf you own. The response retains the entry ID, labels, and type-specific fields. If you trash the entry later, restore uses the new shelf.
+
 ## Planned endpoints
 
 | Area | Draft endpoints |
 |---|---|
-| Entries | Additional entry types and classification |
 | Media | POST /api/media |
 | AI | POST /api/ai/image-suggestions; Express forwards request to FastAPI |
 | Analytics | GET /api/analytics/summary, /by-type, /by-category |

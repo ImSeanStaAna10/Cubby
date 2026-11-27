@@ -11,6 +11,11 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { BookmarkEditor } from "./BookmarkEditor";
+import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import {
+  useEntryEmptyMessage,
+  useShelfEntryDialog,
+} from "./shelf-entry-context";
 import { entryError } from "./entries-api";
 import type { Bookmark, BookmarkFields } from "./entries-api";
 import { useBookmarkAccess, useBookmarkList } from "./use-entries";
@@ -47,6 +52,7 @@ function BookmarkCard({
       {bookmark.description && (
         <p className="bookmark-card-description">{bookmark.description}</p>
       )}
+      <EntryLabelsDisplay entry={bookmark} />
       <div className="cabinet-actions bookmark-card-actions">
         <a
           className="cabinet-button"
@@ -57,6 +63,7 @@ function BookmarkCard({
         >
           Open link <ExternalLink size={16} aria-hidden="true" />
         </a>
+        <OrganizeEntryButton entry={bookmark} />
         <button
           type="button"
           className="cabinet-icon-button"
@@ -81,13 +88,20 @@ function BookmarkCard({
 }
 
 export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
+  const emptyMessage = useEntryEmptyMessage(
+    "No links yet",
+    "No links match these filters",
+  );
   const headingId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
   const { client, shelfKey, trashKey } = useBookmarkAccess();
   const list = useBookmarkList({ shelfId });
-  const [dialog, setDialog] = useState<BookmarkDialog | null>(null);
+  const { dialog, setDialog } = useShelfEntryDialog<BookmarkDialog | null>(
+    "bookmark",
+    null,
+  );
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const action = useMutation({
     mutationFn: async (change: BookmarkAction) => {
@@ -100,7 +114,6 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),
-          exact: true,
         }),
         queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
       ]);
@@ -182,7 +195,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
       )}
       {list.isSuccess && bookmarks.length === 0 && (
         <div className="cabinet-empty bookmark-empty">
-          <Link2 size={22} aria-hidden="true" /> <strong>No links yet</strong>
+          <Link2 size={22} aria-hidden="true" /> <strong>{emptyMessage}</strong>
         </div>
       )}
       {bookmarks.length > 0 && (

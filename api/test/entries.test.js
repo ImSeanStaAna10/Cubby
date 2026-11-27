@@ -465,6 +465,8 @@ test("notes keep their text and appear only in the requested entry type and shel
   const first = await createNote(shelf.id, { title: "  Design notes  " });
   expect(first).toEqual({
     ...note,
+    category: null,
+    tags: [],
     id: expect.any(String),
     shelfId: shelf.id,
     trashedAt: null,
@@ -948,4 +950,170 @@ test("physical items respect ownership and preserve their shelf through Trash", 
       where: { entryId: saved.id },
     }),
   ).toBeNull();
+});
+
+test("classifies entries with private reusable labels and combines shelf filters", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createNote, createBookmark } =
+    await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const first = await createNote(shelf.id, { title: "First note" });
+  const second = await createNote(shelf.id, { title: "Second note" });
+  const bookmark = await createBookmark(shelf.id);
+  expect(first).toMatchObject({ category: null, tags: [] });
+  const classification = (id) => `/entries/${id}/classification`;
+  const organized = await expectJson(
+    await request("PATCH", classification(first.id), {
+      category: " Ideas ",
+      tags: ["Home", "home", "urgent"],
+    }),
+    200,
+  );
+  expect(organized.category.name).toBe("Ideas");
+  expect(organized.tags.map(({ name }) => name)).toEqual(["Home", "urgent"]);
+  const secondOrganized = await expectJson(
+    await request("PATCH", classification(second.id), {
+      category: "ideas",
+      tags: ["home"],
+    }),
+    200,
+  );
+  expect(secondOrganized.category).toEqual(organized.category);
+  expect(secondOrganized.tags).toEqual([organized.tags[0]]);
+  await expectJson(
+    await request("PATCH", classification(bookmark.id), {
+      category: "Ideas",
+      tags: ["urgent"],
+    }),
+    200,
+  );
+  const filter = `/entries?shelfId=${shelf.id}&type=note&categoryId=${organized.category.id}&tagId=${organized.tags[1].id}`;
+  expect(await expectJson(await request("GET", filter), 200)).toEqual({
+    items: [organized],
+    nextOffset: null,
+  });
+  expect(
+    await expectJson(
+      await request("GET", "/entries/classification", undefined, otherToken),
+      200,
+    ),
+  ).toEqual({ categories: [], tags: [] });
+  expect(
+    (
+      await request(
+        "PATCH",
+        classification(first.id),
+        { category: null, tags: [] },
+        otherToken,
+      )
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await request("PATCH", classification(first.id), {
+        category: "Invalid, category",
+        tags: [],
+      })
+    ).status,
+  ).toBe(400);
+  const cleared = await expectJson(
+    await request("PATCH", classification(first.id), {
+      category: null,
+      tags: [],
+    }),
+    200,
+  );
+  expect(cleared).toMatchObject({ category: null, tags: [] });
+  expect(await expectJson(await request("GET", filter), 200)).toEqual({
+    items: [],
+    nextOffset: null,
+  });
+});
+
+test("moves an entry across owned cabinets and restores it to the new shelf", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createNote } =
+    await startFixture(onTestFinished);
+  const source = await createCabinet();
+  const target = await createCabinet();
+  const foreign = await createCabinet(otherToken);
+  const note = await createNote(source.shelf.id);
+  const base = `/entries/${note.id}`;
+  const organized = await expectJson(
+    await request("PATCH", base + "/classification", {
+      category: "Ideas",
+      tags: ["Home"],
+    }),
+    200,
+  );
+  expect(
+    (await request("POST", base + "/move", { shelfId: foreign.shelf.id }))
+      .status,
+  ).toBe(404);
+  expect(
+    (
+      await request(
+        "POST",
+        base + "/move",
+        { shelfId: foreign.shelf.id },
+        otherToken,
+      )
+    ).status,
+  ).toBe(404);
+  expect(
+    (await request("DELETE", `/cabinets/${target.cabinet.id}`)).status,
+  ).toBe(204);
+  expect(
+    (await request("POST", base + "/move", { shelfId: target.shelf.id }))
+      .status,
+  ).toBe(404);
+  expect(
+    (await request("POST", `/cabinets/trash/${target.cabinet.id}/restore`))
+      .status,
+  ).toBe(200);
+  const moved = await expectJson(
+    await request("POST", base + "/move", { shelfId: target.shelf.id }),
+    200,
+  );
+  expect(moved).toMatchObject({
+    shelfId: target.shelf.id,
+    description: note.description,
+    category: organized.category,
+    tags: organized.tags,
+  });
+  expect(
+    await expectJson(
+      await request("GET", `/entries?shelfId=${source.shelf.id}&type=note`),
+      200,
+    ),
+  ).toEqual({ items: [], nextOffset: null });
+  expect(
+    await expectJson(
+      await request("GET", `/entries?shelfId=${target.shelf.id}&type=note`),
+      200,
+    ),
+  ).toEqual({ items: [moved], nextOffset: null });
+  expect(
+    await expectJson(
+      await request("POST", base + "/move", { shelfId: target.shelf.id }),
+      200,
+    ),
+  ).toEqual(moved);
+  expect((await request("DELETE", base)).status).toBe(204);
+  expect(
+    (await request("POST", base + "/move", { shelfId: source.shelf.id }))
+      .status,
+  ).toBe(404);
+  expect(
+    await expectJson(
+      await request("POST", `/entries/trash/${note.id}/restore`),
+      200,
+    ),
+  ).toMatchObject({
+    shelfId: target.shelf.id,
+    category: organized.category,
+    tags: organized.tags,
+  });
 });

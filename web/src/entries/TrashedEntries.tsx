@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
+import { EntryLabelsDisplay } from "./EntryOrganization";
 import { entryError } from "./entries-api";
 import type { Entry } from "./entries-api";
 import type {
@@ -72,7 +73,6 @@ export function TrashedEntries({
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: shelfKey(entry.shelfId),
-          exact: true,
         }),
         queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
       ]);
@@ -171,6 +171,7 @@ export function TrashedEntries({
               </span>
               <div className="cabinet-trash-name">
                 <h3>{entry.title}</h3>
+                <EntryLabelsDisplay entry={entry} />
                 {entry.type === "bookmark" && <p>{entry.hostname}</p>}
                 {entry.type === "physical_item" && (
                   <p>

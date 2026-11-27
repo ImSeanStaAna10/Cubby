@@ -230,6 +230,7 @@ function CabinetDetails({ id }: { id: string }) {
               </div>
               {previewShelf && isOpen && (
                 <ShelfPreview
+                  cabinetId={id}
                   key={previewShelf.id}
                   shelfId={previewShelf.id}
                   name={previewShelf.name}
