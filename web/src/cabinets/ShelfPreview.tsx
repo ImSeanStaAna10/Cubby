@@ -1,4 +1,4 @@
-import { ExternalLink, Link2, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Layers3, Link2, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ShelfEntries } from "../entries/ShelfEntries";
@@ -32,21 +32,27 @@ export function ShelfPreview({
   );
   const link = readShelfLink(name);
   const title = link?.title ?? name;
+  const entries = (
+    <ShelfEntries
+      cabinetId={cabinetId}
+      shelfId={shelfId}
+      shelfLink={link && <ShelfPreviewLink link={link} />}
+    />
+  );
 
   return showPanel ? (
-    <ShelfPreviewPanel title={title} link={link} onClose={onClose}>
-      <ShelfEntries cabinetId={cabinetId} shelfId={shelfId} />
+    <ShelfPreviewPanel title={title} onClose={onClose}>
+      {entries}
     </ShelfPreviewPanel>
   ) : (
     <CabinetDialog title={title} pending={false} onClose={onClose} sheet>
-      <ShelfPreviewLink link={link} />
-      <ShelfEntries cabinetId={cabinetId} shelfId={shelfId} />
+      {entries}
       <button
         type="button"
         className="cabinet-button cabinet-shelf-back"
         onClick={onClose}
       >
-        Back to cabinet
+        <ArrowLeft size={16} aria-hidden="true" /> Back to cabinet
       </button>
     </CabinetDialog>
   );
@@ -54,12 +60,10 @@ export function ShelfPreview({
 
 function ShelfPreviewPanel({
   title,
-  link,
   onClose,
   children,
 }: {
   title: string;
-  link: ReturnType<typeof readShelfLink>;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -84,6 +88,9 @@ function ShelfPreviewPanel({
       }}
     >
       <header className="cabinet-dialog-header">
+        <span className="cabinet-shelf-heading-icon" aria-hidden="true">
+          <Layers3 size={20} />
+        </span>
         <h2 ref={heading} id={titleId} tabIndex={-1}>
           {title}
         </h2>
@@ -96,7 +103,6 @@ function ShelfPreviewPanel({
           <X size={20} aria-hidden="true" />
         </button>
       </header>
-      <ShelfPreviewLink link={link} />
       {children}
     </aside>
   );

@@ -1,17 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Bookmark as BookmarkIcon,
-  ExternalLink,
-  Link2,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Bookmark as BookmarkIcon, ExternalLink, Link2 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { BookmarkEditor } from "./BookmarkEditor";
-import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import { EntryCardActions } from "./EntryCardActions";
+import { EntryLabelsDisplay } from "./EntryOrganization";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -63,25 +57,7 @@ function BookmarkCard({
         >
           Open link <ExternalLink size={16} aria-hidden="true" />
         </a>
-        <OrganizeEntryButton entry={bookmark} />
-        <button
-          type="button"
-          className="cabinet-icon-button"
-          aria-label={`Edit ${bookmark.title}`}
-          title="Edit link"
-          onClick={onEdit}
-        >
-          <Pencil size={17} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="cabinet-icon-button"
-          aria-label={`Move ${bookmark.title} to Trash`}
-          title="Move to Trash"
-          onClick={onTrash}
-        >
-          <Trash2 size={17} aria-hidden="true" />
-        </button>
+        <EntryCardActions entry={bookmark} onEdit={onEdit} onTrash={onTrash} />
       </div>
     </li>
   );
@@ -93,15 +69,12 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     "No links match these filters",
   );
   const headingId = useId();
-  const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
   const { client, shelfKey, trashKey } = useBookmarkAccess();
   const list = useBookmarkList({ shelfId });
-  const { dialog, setDialog } = useShelfEntryDialog<BookmarkDialog | null>(
-    "bookmark",
-    null,
-  );
+  const { dialog, setDialog, focusAdd } =
+    useShelfEntryDialog<BookmarkDialog | null>("bookmark", null);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const action = useMutation({
     mutationFn: async (change: BookmarkAction) => {
@@ -134,9 +107,9 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
   useLayoutEffect(() => {
     if (!dialog && restoreFocusToAdd.current) {
       restoreFocusToAdd.current = false;
-      addButton.current?.focus({ preventScroll: true });
+      focusAdd?.();
     }
-  }, [dialog]);
+  }, [dialog, focusAdd]);
 
   function openDialog(next: BookmarkDialog | null) {
     action.reset();
@@ -150,18 +123,14 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section className="shelf-bookmarks" aria-labelledby={headingId}>
-      <div className="shelf-bookmarks-header">
-        <h3 id={headingId}>Saved links</h3>
-        <button
-          ref={addButton}
-          type="button"
-          className="cabinet-button cabinet-button-primary"
-          onClick={() => openDialog({ kind: "add" })}
-        >
-          <Plus size={17} aria-hidden="true" /> Add link
-        </button>
-      </div>
+    <section
+      className="shelf-bookmarks"
+      aria-labelledby={headingId}
+      data-empty={
+        list.isSuccess && bookmarks.length === 0 && !dialog && !notice
+      }
+    >
+      <h3 id={headingId}>Saved links</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message}

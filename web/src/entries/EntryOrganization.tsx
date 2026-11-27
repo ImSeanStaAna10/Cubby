@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Tags } from "lucide-react";
-import { useContext, useId, useState } from "react";
+import { ArrowRightLeft, Tags } from "lucide-react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { CabinetDialog } from "../cabinets/CabinetDialog";
 import { cabinetErrorMessage } from "../cabinets/cabinets-api";
 import { useCabinetAccess, useCabinetList } from "../cabinets/use-cabinets";
 import { entryError } from "./entries-api";
 import type { Entry, EntryLabels } from "./entries-api";
-import { ShelfEntryContext } from "./shelf-entry-context";
 import { useEntryOrganization } from "./use-entries";
 
 const entryDate = new Intl.DateTimeFormat(undefined, {
@@ -26,22 +25,6 @@ export function EntryLabelsDisplay({ entry }: { entry: Entry }) {
       ))}
     </ul>
   ) : null;
-}
-
-export function OrganizeEntryButton({ entry }: { entry: Entry }) {
-  const context = useContext(ShelfEntryContext);
-  if (!context) return null;
-  return (
-    <button
-      type="button"
-      className="cabinet-icon-button"
-      aria-label={`Organize ${entry.title}`}
-      title="Category, tags, and shelf"
-      onClick={() => context.organize(entry)}
-    >
-      <Tags size={17} aria-hidden="true" />
-    </button>
-  );
 }
 
 export function EntryOrganizer({
@@ -113,6 +96,36 @@ export function EntryOrganizer({
           {entryDate.format(new Date(entry.updatedAt))}
         </time>
       </p>
+      <div
+        className="entry-organizer-views"
+        role="group"
+        aria-label="Organize entry"
+      >
+        <button
+          type="button"
+          className="cabinet-button"
+          aria-pressed={!moving}
+          disabled={action.isPending}
+          onClick={() => {
+            setMoving(false);
+            action.reset();
+          }}
+        >
+          <Tags size={16} aria-hidden="true" /> Labels
+        </button>
+        <button
+          type="button"
+          className="cabinet-button"
+          aria-pressed={moving}
+          disabled={action.isPending}
+          onClick={() => {
+            setMoving(true);
+            action.reset();
+          }}
+        >
+          <ArrowRightLeft size={16} aria-hidden="true" /> Move to another shelf
+        </button>
+      </div>
       {moving ? (
         <MoveForm
           entry={entry}
@@ -179,28 +192,6 @@ export function EntryOrganizer({
           {error.message}
         </p>
       )}
-      <div className="cabinet-actions cabinet-dialog-actions">
-        <button
-          type="button"
-          className="cabinet-button"
-          data-dialog-cancel
-          disabled={action.isPending}
-          onClick={onClose}
-        >
-          Close
-        </button>
-        <button
-          type="button"
-          className="cabinet-button"
-          disabled={action.isPending}
-          onClick={() => {
-            setMoving(!moving);
-            action.reset();
-          }}
-        >
-          {moving ? "Back to labels" : "Move to another shelf"}
-        </button>
-      </div>
     </CabinetDialog>
   );
 }

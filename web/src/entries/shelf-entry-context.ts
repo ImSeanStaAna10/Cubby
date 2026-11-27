@@ -5,6 +5,7 @@ export const ShelfEntryContext = createContext<{
   filters: EntryFilters;
   addType?: EntryType;
   finishAdd: () => void;
+  focusAdd: () => void;
   organize: (entry: Entry) => void;
 } | null>(null);
 
@@ -24,6 +25,7 @@ export function useShelfEntryDialog<Dialog>(type: EntryType, initial: Dialog) {
   const requested = context?.addType === type;
   return {
     dialog: requested ? { kind: "add" as const } : dialog,
+    focusAdd: context?.focusAdd,
     setDialog(next: Dialog) {
       setDialog(next);
       if (requested) context?.finishAdd();

@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { Package } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { PhysicalItemEditor } from "./PhysicalItemEditor";
-import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import { EntryCardActions } from "./EntryCardActions";
+import { EntryLabelsDisplay } from "./EntryOrganization";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -29,15 +30,13 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
     "No physical items match these filters",
   );
   const id = useId();
-  const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const { client, shelfKey, trashKey } = usePhysicalItemAccess();
   const list = usePhysicalItemList({ shelfId });
   const cache = useQueryClient();
-  const { dialog, setDialog } = useShelfEntryDialog<Dialog | undefined>(
-    "physical_item",
-    undefined,
-  );
+  const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
+    Dialog | undefined
+  >("physical_item", undefined);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (change: Change) => {
@@ -66,9 +65,9 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
   useLayoutEffect(() => {
     if (!dialog && restoreFocus.current) {
       restoreFocus.current = false;
-      addButton.current?.focus({ preventScroll: true });
+      focusAdd?.();
     }
-  }, [dialog]);
+  }, [dialog, focusAdd]);
 
   function open(next?: Dialog) {
     mutation.reset();
@@ -84,18 +83,10 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
     <section
       className="shelf-bookmarks shelf-physical-items"
       aria-labelledby={id}
+
+      data-empty={list.isSuccess && items.length === 0 && !dialog && !notice}
     >
-      <div className="shelf-bookmarks-header">
-        <h3 id={id}>Physical items</h3>
-        <button
-          ref={addButton}
-          type="button"
-          className="cabinet-button cabinet-button-primary"
-          onClick={() => open({ kind: "add" })}
-        >
-          <Plus size={16} aria-hidden="true" /> Add item
-        </button>
-      </div>
+      <h3 id={id}>Physical items</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message} {notice.moved && <Link to="/trash">Open Trash</Link>}
@@ -144,23 +135,11 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
               )}
               <EntryLabelsDisplay entry={item} />
               <div className="cabinet-actions bookmark-card-actions">
-                <OrganizeEntryButton entry={item} />
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Edit ${item.title}`}
-                  onClick={() => open({ kind: "edit", item })}
-                >
-                  <Pencil size={17} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Move ${item.title} to Trash`}
-                  onClick={() => open({ kind: "trash", item })}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
+                <EntryCardActions
+                  entry={item}
+                  onEdit={() => open({ kind: "edit", item })}
+                  onTrash={() => open({ kind: "trash", item })}
+                />
               </div>
             </li>
           ))}

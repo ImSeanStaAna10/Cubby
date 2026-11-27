@@ -4,20 +4,15 @@
   gap: 0.7rem;
 }
 
-.shelf-bookmarks-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+.shelf-bookmarks + .shelf-bookmarks {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
 }
 
-.shelf-bookmarks-header h3 {
-  color: var(--ink);
-  font: 850 1.1rem/1.2 var(--display-font);
-}
-
-.shelf-bookmarks-header button {
-  flex: none;
+.shelf-bookmarks h3 {
+  color: var(--muted);
+  font: 850 0.95rem/1.2 var(--display-font);
+  overflow-wrap: anywhere;
 }
 
 .shelf-bookmarks-list {
@@ -30,11 +25,11 @@
   min-inline-size: 0;
   gap: 0.54rem;
   padding: 0.65rem;
-  border: 1px solid var(--workshop-line);
+  border: 1px solid var(--border);
   border-inline-start: 0.22rem solid var(--workshop-wood);
   border-radius: 0.45rem;
   background: var(--workshop-paper);
-  box-shadow: 0 2px 0 var(--workshop-ledge);
+  box-shadow: 0 2px 0 var(--workshop-depth);
   overflow-wrap: anywhere;
 }
 
@@ -75,11 +70,6 @@
 
 .bookmark-card-actions a {
   margin-inline-end: auto;
-}
-
-.bookmark-card-actions button:last-child:hover {
-  background: var(--cabinet-danger-bg, #fff0ea);
-  color: var(--cabinet-danger-ink, #852d22);
 }
 
 .bookmark-empty {

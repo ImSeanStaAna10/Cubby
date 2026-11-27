@@ -1,9 +1,3 @@
-.shelf-notes {
-  margin-block-start: 1rem;
-  padding-block-start: 0.85rem;
-  border-block-start: 1px solid var(--workshop-line);
-}
-
 .note-card .bookmark-card-heading {
   align-items: center;
 }

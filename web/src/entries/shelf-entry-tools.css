@@ -1,27 +1,191 @@
-.shelf-entry-tools {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-  margin-block: 0.7rem;
+.entry-shelf-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-block-size: 0;
+  min-inline-size: 0;
 }
 
-.shelf-entry-tools details[open] {
-  grid-column: 1 / -1;
+.entry-shelf-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 0.15rem 0.2rem 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.entry-shelf-results > * {
+  flex: none;
+}
+
+.entry-shelf-results[data-view="all"] > .shelf-bookmarks[data-empty="true"],
+.entry-shelf-results:has(> .shelf-bookmarks:not([data-empty="true"]))
+  > .entry-shelf-empty {
+  display: none;
+}
+
+.shelf-entry-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.48rem;
+}
+
+.entry-card-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.entry-card-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.entry-add-trigger {
+  justify-content: flex-start;
+}
+
+.entry-disclosure-chevron {
+  margin-inline-start: auto;
+}
+
+.entry-add-trigger[aria-expanded="true"] .entry-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.entry-filter-trigger[aria-expanded="true"] {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.entry-filter-count {
+  display: grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  font-size: 0.72rem;
 }
 
 .entry-add-options,
 .entry-filter-fields {
   display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
   gap: 0.5rem;
-  margin-top: 0.55rem;
-  padding: 0.65rem;
+  padding: 0.55rem;
   background: var(--canvas);
   border: 1px solid var(--workshop-line);
   border-radius: 0.55rem;
 }
 
+.entry-add-options[hidden],
+.entry-filter-fields[hidden] {
+  display: none;
+}
+
 .entry-add-options {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.entry-add-options button {
+  display: flex;
+  min-height: 2.85rem;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.32rem 0.4rem;
+  border-radius: 0.42rem;
+  text-align: start;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.entry-type-icon {
+  display: grid;
+  flex: 0 0 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border-radius: 0.35rem;
+  background: var(--entry-type-bg, var(--active-bg));
+  color: var(--entry-type-ink, var(--active-ink));
+}
+
+[data-entry-type="bookmark"] {
+  --entry-type-bg: var(--sky-bg);
+  --entry-type-ink: var(--sky-ink);
+}
+
+[data-entry-type="note"],
+[data-entry-type="physical_item"] {
+  --entry-type-bg: var(--sun-bg);
+  --entry-type-ink: var(--sun-ink);
+}
+
+.entry-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.22rem;
+  min-inline-size: 0;
+  padding: 0.24rem;
+  border: 1px solid var(--border);
+  border-block-end: 0.24rem solid var(--workshop-wood);
+  border-radius: 0.57rem;
+  background: var(--workshop-wall);
+}
+
+.entry-view-tabs label > span {
+  display: grid;
+  min-height: 2.75rem;
+  align-content: center;
+  justify-items: center;
+  gap: 0.08rem;
+  padding: 0.12rem;
+  border: 1px solid transparent;
+  border-radius: 0.34rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: clamp(0.67rem, 2.55vw, 0.76rem);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.entry-view-tabs input:checked + span {
+  border-color: var(--entry-type-ink, var(--active-ink));
+  background: var(--entry-type-bg, var(--active-bg));
+  color: var(--entry-type-ink, var(--active-ink));
+  box-shadow: 0 2px 0 var(--workshop-depth);
+}
+
+.entry-view-tabs input:focus-visible + span {
+  outline: 2px solid var(--active-ink);
+  outline-offset: 1px;
+}
+
+.entry-view-tabs label:hover > span,
+.entry-add-options button:hover,
+.entry-card-options button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.entry-filter-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.entry-filter-fields > :not(label) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.entry-filter-fields .cabinet-field {
+  min-width: 0;
+  font-size: 0.83rem;
 }
 
 .entry-filter-fields select,
@@ -32,6 +196,95 @@
   background: var(--canvas);
   border: 1px solid var(--workshop-line);
   border-radius: 0.4rem;
+}
+
+.entry-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.entry-active-filters li {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.entry-active-filters button {
+  display: flex;
+  min-height: 1.9rem;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.45rem;
+  border: 1px solid var(--active-ink);
+  border-radius: 0.5rem;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.entry-active-filters button svg {
+  flex: none;
+}
+
+.entry-card-menu {
+  margin-inline-start: auto;
+}
+
+.entry-card-menu[open] {
+  flex-basis: 100%;
+}
+
+.entry-card-menu summary {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.entry-card-options {
+  display: grid;
+  gap: 0.12rem;
+  margin-block-start: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+}
+
+.entry-card-options button {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.32rem;
+  font-size: 0.85rem;
+  font-weight: 750;
+  text-align: start;
+}
+
+.entry-card-options .entry-card-trash:hover {
+  background: var(--cabinet-danger-bg);
+  color: var(--cabinet-danger-ink);
+}
+
+.entry-shelf-results .cabinet-preview-actions {
+  margin-block-start: 0;
+}
+
+.entry-organizer-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.75rem;
+  padding-block-end: 0.7rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.entry-organizer-views button[aria-pressed="true"] {
+  border-color: var(--active-ink);
+  background: var(--active-bg);
+  color: var(--active-ink);
 }
 
 .entry-labels {

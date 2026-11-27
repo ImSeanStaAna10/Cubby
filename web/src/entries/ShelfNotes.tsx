@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
+import { StickyNote } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CabinetDialog, ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { NoteEditor } from "./NoteEditor";
-import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import { EntryCardActions } from "./EntryCardActions";
+import { EntryLabelsDisplay } from "./EntryOrganization";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -32,15 +33,12 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     "No notes match these filters",
   );
   const headingId = useId();
-  const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
   const { client, shelfKey, trashKey } = useNoteAccess();
   const list = useNoteList({ shelfId });
-  const { dialog, setDialog } = useShelfEntryDialog<NoteDialog | null>(
-    "note",
-    null,
-  );
+  const { dialog, setDialog, focusAdd } =
+    useShelfEntryDialog<NoteDialog | null>("note", null);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const action = useMutation({
     mutationFn: async (change: NoteAction) => {
@@ -73,9 +71,9 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
   useLayoutEffect(() => {
     if (!dialog && restoreFocusToAdd.current) {
       restoreFocusToAdd.current = false;
-      addButton.current?.focus({ preventScroll: true });
+      focusAdd?.();
     }
-  }, [dialog]);
+  }, [dialog, focusAdd]);
 
   function openDialog(next: NoteDialog | null) {
     action.reset();
@@ -92,18 +90,10 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     <section
       className="shelf-bookmarks shelf-notes"
       aria-labelledby={headingId}
+
+      data-empty={list.isSuccess && notes.length === 0 && !dialog && !notice}
     >
-      <div className="shelf-bookmarks-header">
-        <h3 id={headingId}>Notes</h3>
-        <button
-          ref={addButton}
-          type="button"
-          className="cabinet-button cabinet-button-primary"
-          onClick={() => openDialog({ kind: "add" })}
-        >
-          <Plus size={17} aria-hidden="true" /> Add note
-        </button>
-      </div>
+      <h3 id={headingId}>Notes</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message}
@@ -162,25 +152,11 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
                 >
                   Read note
                 </button>
-                <OrganizeEntryButton entry={note} />
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Edit ${note.title}`}
-                  title="Edit note"
-                  onClick={() => openDialog({ kind: "edit", note })}
-                >
-                  <Pencil size={17} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Move ${note.title} to Trash`}
-                  title="Move to Trash"
-                  onClick={() => openDialog({ kind: "trash", note })}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
+                <EntryCardActions
+                  entry={note}
+                  onEdit={() => openDialog({ kind: "edit", note })}
+                  onTrash={() => openDialog({ kind: "trash", note })}
+                />
               </div>
             </li>
           ))}

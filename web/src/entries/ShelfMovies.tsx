@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Film, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Film } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { MovieEditor } from "./MovieEditor";
-import { EntryLabelsDisplay, OrganizeEntryButton } from "./EntryOrganization";
+import { EntryCardActions } from "./EntryCardActions";
+import { EntryLabelsDisplay } from "./EntryOrganization";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -30,15 +31,13 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     "No movies or series match these filters",
   );
   const id = useId();
-  const addButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const { client, shelfKey, trashKey } = useMovieAccess();
   const list = useMovieList({ shelfId });
   const cache = useQueryClient();
-  const { dialog, setDialog } = useShelfEntryDialog<Dialog | undefined>(
-    "movie",
-    undefined,
-  );
+  const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
+    Dialog | undefined
+  >("movie", undefined);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (action: Action) => {
@@ -68,9 +67,9 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
   useLayoutEffect(() => {
     if (!dialog && restoreFocus.current) {
       restoreFocus.current = false;
-      addButton.current?.focus({ preventScroll: true });
+      focusAdd?.();
     }
-  }, [dialog]);
+  }, [dialog, focusAdd]);
   function open(next?: Dialog) {
     mutation.reset();
     setDialog(next);
@@ -82,18 +81,12 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section className="shelf-bookmarks shelf-movies" aria-labelledby={id}>
-      <div className="shelf-bookmarks-header">
-        <h3 id={id}>Movies &amp; Series</h3>
-        <button
-          ref={addButton}
-          type="button"
-          className="cabinet-button cabinet-button-primary"
-          onClick={() => open({ kind: "add" })}
-        >
-          <Plus size={16} aria-hidden="true" /> Add movie or series
-        </button>
-      </div>
+    <section
+      className="shelf-bookmarks shelf-movies"
+      aria-labelledby={id}
+      data-empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+    >
+      <h3 id={id}>Movies &amp; Series</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message} {notice.moved && <Link to="/trash">Open Trash</Link>}
@@ -172,23 +165,11 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
                     Open page <ExternalLink size={15} aria-hidden="true" />
                   </a>
                 )}
-                <OrganizeEntryButton entry={entry} />
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Edit ${entry.title}`}
-                  onClick={() => open({ kind: "edit", entry })}
-                >
-                  <Pencil size={17} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="cabinet-icon-button"
-                  aria-label={`Move ${entry.title} to Trash`}
-                  onClick={() => open({ kind: "trash", entry })}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
+                <EntryCardActions
+                  entry={entry}
+                  onEdit={() => open({ kind: "edit", entry })}
+                  onTrash={() => open({ kind: "trash", entry })}
+                />
               </div>
             </li>
           ))}

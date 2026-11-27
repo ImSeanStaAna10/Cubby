@@ -359,7 +359,7 @@
 
 .cabinet-stage-layout:has(> .cabinet-shelf-panel) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 0.48fr);
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.59fr);
   align-items: start;
   gap: clamp(0.65rem, 1.8vw, 1.3rem);
 }
@@ -653,9 +653,12 @@
 }
 
 .cabinet-shelf-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.72rem;
   min-width: 0;
-  max-height: min(42rem, 75dvh);
-  padding: clamp(0.85rem, 1.6vw, 1.2rem);
+  max-height: min(44rem, 80dvh);
+  padding: clamp(0.7rem, 1.2vw, 1rem);
   overflow: auto;
   border: 1px solid var(--workshop-line);
   border-block-start: 0.28rem solid var(--workshop-wood);
@@ -667,7 +670,23 @@
 }
 
 .cabinet-shelf-panel .cabinet-dialog-header h2 {
+  flex: 1;
   font-size: clamp(1.25rem, 1.7vw, 1.55rem);
+}
+
+.cabinet-shelf-panel .cabinet-dialog-header,
+.cabinet-shelf-sheet .cabinet-dialog-header {
+  margin: 0;
+}
+
+.cabinet-shelf-heading-icon {
+  display: grid;
+  flex: 0 0 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  background: var(--sun-bg);
+  color: var(--sun-ink);
 }
 
 .cabinet-shelf {
@@ -703,13 +722,19 @@
 .cabinet-shelf-sheet {
   inset: auto 0 0;
   width: min(100%, 34rem);
-  max-height: 72dvh;
+  max-height: 88dvh;
   margin: 0 auto;
-  padding-block-end: max(1.1rem, env(safe-area-inset-bottom));
+  padding: 0.75rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
   border-block-end: 0;
   border-radius: 0.95rem 0.95rem 0 0;
   box-shadow: 0 -4px 0 var(--workshop-depth);
   animation: cabinet-shelf-sheet-arrive 210ms ease-out both;
+}
+
+.cabinet-shelf-sheet[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
 }
 
 .cabinet-shelf-sheet::backdrop {
@@ -717,7 +742,14 @@
 }
 
 .cabinet-shelf-back {
-  margin-block-start: 1rem;
+  justify-self: start;
+}
+
+@media (max-height: 35rem) {
+  .cabinet-shelf-panel,
+  .cabinet-shelf-sheet[open] {
+    grid-template-rows: auto auto;
+  }
 }
 
 @keyframes cabinet-shelf-sheet-arrive {

@@ -85,6 +85,8 @@
 - The eighth migration adds account-private labels. It applied on disposable PostgreSQL 17 with no schema drift and on hosted Supabase. Prisma reports the hosted schema is up to date, and row-level security was verified on all three new tables. Both local API ports and the Vite proxy returned `200` for health and `401` for the signed-out labels endpoint.
 - The API build, lint, formatting, and all 47 Vitest tests passed. The new tests cover label reuse and ownership, combined filters, cross-cabinet moves, and restore to the new shelf.
 - All 34 Playwright tests passed with fixtures. The organizer flow covers adding a note from **Add Anything**, saving and filtering labels, the no-match state, and moving the note from one cabinet to another. It checks the 320px dark layout and the desktop shelf panel.
+- The shelf panel now keeps **Add Anything**, entry types, and filters in reach as results scroll. All groups saved items by type, applied category and tag filters can be removed individually, and each card groups editing, labels and moving, and Trash behind a single action menu. [Shelf browsing criteria](entry-organization-spec.md#shelf-browsing)
+- The production build, type check, lint, and formatting checks passed. All 35 Playwright cases passed across the full suite and a focused organizer rerun. The shelf checks cover scrolling at 1440px and 320px, keyboard navigation, dismissing menus, and removable filters.
 
 ## Next
 

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type {
   Cabinet,
   CabinetFields,
@@ -35,6 +35,7 @@ async function cabinetFixture(
     failBookmarkSaveOnce?: boolean;
     failNoteSaveOnce?: boolean;
     failPhysicalItemSaveOnce?: boolean;
+    seedShelf?: (shelf: Shelf) => Entry[];
   } = {},
 ) {
   const { jwt } = await mockAuth(page);
@@ -388,6 +389,9 @@ async function cabinetFixture(
           ...timestamps,
         };
         shelves.set(shelf.id, shelf);
+        for (const entry of options.seedShelf?.(shelf) ?? []) {
+          entries.set(entry.id, entry);
+        }
         return route.fulfill({ status: 201, json: shelf });
       }
       expect(method).toBe("PUT");
@@ -460,6 +464,75 @@ async function createShelfForEntry(
   await shelfTrigger.click();
   return { cabinetLink, openCabinet, shelfTrigger };
 }
+
+async function addShelfEntry(shelf: Locator, type: string) {
+  await shelf.getByText("Add Anything", { exact: true }).click();
+  await shelf.getByRole("button", { name: type, exact: true }).click();
+}
+
+async function openEntryActions(page: Page, title: string) {
+  await page.getByLabel(`Actions for ${title}`, { exact: true }).click();
+}
+
+async function pickEntryView(shelf: Locator, name: string) {
+  await shelf
+    .getByRole("group", { name: "Entry type", exact: true })
+    .getByText(name, { exact: true })
+    .click();
+}
+
+test("keeps shelf tools reachable while browsing a long collection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page, {
+    seedShelf: ({ id, createdAt, updatedAt }) =>
+      Array.from({ length: 9 }, (_, index) => ({
+        id: randomUUID(),
+        shelfId: id,
+        createdAt,
+        updatedAt,
+        trashedAt: null,
+        type: "bookmark",
+        title: `Studio reference ${index + 1}`,
+        description: "A reference for the next cabinet design.",
+        url: `https://example.org/studio/${index + 1}`,
+        hostname: "example.org",
+      })),
+  });
+  await login(page);
+  await createShelfForEntry(page, "Design studio", "Reference links");
+
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+    const panel = page.getByRole(width === 320 ? "dialog" : "complementary", {
+      name: "Reference links",
+      exact: true,
+    });
+    const toolbar = panel.getByText("Add Anything", { exact: true });
+    const collection = panel.locator(".entry-shelf-results");
+    await expect(panel.getByRole("list", { name: "Bookmarks" })).toBeVisible();
+    await expect(panel.getByText("No notes yet")).toBeHidden();
+    const toolTop = (await toolbar.boundingBox())?.y;
+    expect(toolTop).toBeGreaterThanOrEqual(0);
+    await collection.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(
+      await collection.evaluate((element) => element.scrollTop),
+    ).toBeGreaterThan(0);
+    expect((await toolbar.boundingBox())?.y).toBe(toolTop);
+    await expect(toolbar).toBeInViewport();
+    await pickEntryView(panel, "Notes");
+    await expect(panel.getByText("No notes yet")).toBeVisible();
+    expect(await collection.evaluate((element) => element.scrollTop)).toBe(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
 
 for (const { width, theme } of [
   { width: 1440, theme: "light" },
@@ -960,11 +1033,13 @@ for (const { width, theme } of [
       name: shelfName,
       exact: true,
     });
+    await expect(panel.getByText("This shelf is empty")).toBeVisible();
+    await pickEntryView(panel, "Links");
     await expect(
       panel.getByText("No links yet", { exact: true }),
     ).toBeVisible();
 
-    await panel.getByRole("button", { name: "Add link", exact: true }).click();
+    await addShelfEntry(panel, "Link");
     const addLink = page.getByRole("dialog", { name: "Add link", exact: true });
     const addUrl = addLink.getByRole("textbox", { name: "URL", exact: true });
     const addTitle = addLink.getByRole("textbox", {
@@ -1006,6 +1081,9 @@ for (const { width, theme } of [
       name: `Edit ${title}`,
       exact: true,
     });
+    const actions = panel.getByLabel(`Actions for ${title}`, { exact: true });
+    await expect(editButton).toBeHidden();
+    await actions.click();
     await editButton.click();
     const editLink = page.getByRole("dialog", {
       name: "Edit link",
@@ -1017,7 +1095,8 @@ for (const { width, theme } of [
     });
     await editTitle.press("Escape");
     await expect(editLink).toHaveCount(0);
-    await expect(editButton).toBeFocused();
+    await expect(actions).toBeFocused();
+    await actions.click();
     await editButton.click();
     await expect(
       editLink.getByRole("textbox", { name: "Description", exact: true }),
@@ -1066,6 +1145,7 @@ for (const { width, theme } of [
 
     if (isMobile) {
       const moveToTrash = async () => {
+        await openEntryActions(page, editedTitle);
         await panel
           .getByRole("button", {
             name: `Move ${editedTitle} to Trash`,
@@ -1180,12 +1260,10 @@ for (const { width, theme } of [
       .getByRole("button", { name: "Add shelf", exact: true })
       .click();
     await shelfTrigger.click();
+    await pickEntryView(shelf, "Notes");
     await expect(noteSection.getByText("No notes yet")).toBeVisible();
-    await expect(
-      shelf.getByRole("button", { name: "Add link", exact: true }),
-    ).toBeVisible();
 
-    await button("Add note").click();
+    await addShelfEntry(shelf, "Note");
     const add = dialog("Add note");
     const bodyField = (name: string) =>
       dialog(name).getByRole("textbox", { name: "Note body" });
@@ -1219,6 +1297,7 @@ for (const { width, theme } of [
     expect(await dialog(title).locator(".note-body").textContent()).toBe(body);
     await page.keyboard.press("Escape");
     await expect(button(`Read ${title}`)).toBeFocused();
+    await openEntryActions(page, title);
     await button(`Edit ${title}`).click();
     await expect(bodyField("Edit note")).toHaveValue(body);
     await dialog("Edit note")
@@ -1244,6 +1323,7 @@ for (const { width, theme } of [
 
     if (mobile) {
       const moveToTrash = async () => {
+        await openEntryActions(page, editedTitle);
         await button(`Move ${editedTitle} to Trash`).click();
         await dialog(`Move ${editedTitle} to Trash?`)
           .getByRole("button", { name: "Move to Trash", exact: true })
@@ -1320,10 +1400,12 @@ test("finds a movie-page poster and supports a manual poster on a narrow shelf",
     .locator('.cabinet-scene[data-variant="showcase"]')
     .getByRole("button", { name: "View shelf Weekend Watchlist" });
   await shelf.click();
+  const shelfPanel = dialog("Weekend Watchlist");
+  await pickEntryView(shelfPanel, "Watchlist");
   const group = page.getByRole("region", { name: "Movies & Series" });
   await expect(group.getByText("No movies or series yet")).toBeVisible();
 
-  await group.getByRole("button", { name: "Add movie or series" }).click();
+  await addShelfEntry(shelfPanel, "Movie or series");
   const add = dialog("Add movie or series");
   await add.getByRole("textbox", { name: "Title" }).fill("Weekend Show");
   await add
@@ -1347,6 +1429,7 @@ test("finds a movie-page poster and supports a manual poster on a narrow shelf",
   const card = group.getByRole("listitem");
   await expect(card.locator("img")).toHaveAttribute("src", automaticPoster);
 
+  await openEntryActions(page, "Weekend Show");
   await button("Edit Weekend Show").click();
   const edit = dialog("Edit movie or series");
   await edit.getByRole("textbox", { name: "Poster URL" }).fill(manualPoster);
@@ -1371,6 +1454,7 @@ test("finds a movie-page poster and supports a manual poster on a narrow shelf",
     320,
   );
 
+  await openEntryActions(page, "Weekend Show");
   await button("Move Weekend Show to Trash").click();
   await dialog("Move Weekend Show to Trash?")
     .getByRole("button", { name: "Move to Trash" })
@@ -1415,12 +1499,14 @@ test("keeps physical item quantity, condition and Trash state on mobile", async 
     .locator('.cabinet-scene[data-variant="showcase"]')
     .getByRole("button", { name: "View shelf Adapters" });
   await shelf.click();
+  const shelfPanel = dialog("Adapters");
+  await pickEntryView(shelfPanel, "Items");
   const group = page.getByRole("region", {
     name: "Physical items",
     exact: true,
   });
   await expect(group.getByText("No physical items yet")).toBeVisible();
-  await group.getByRole("button", { name: "Add item" }).click();
+  await addShelfEntry(shelfPanel, "Physical item");
   const add = dialog("Add item");
   const title = add.getByRole("textbox", { name: "Title" });
   const quantity = add.getByRole("textbox", { name: "Quantity" });
@@ -1443,6 +1529,7 @@ test("keeps physical item quantity, condition and Trash state on mobile", async 
 
   const card = group.getByRole("listitem");
   await expect(card.getByText("Quantity 3 \u00b7 Good")).toBeVisible();
+  await openEntryActions(page, "USB adapters");
   await button("Edit USB adapters").click();
   const edit = dialog("Edit item");
   await edit.getByRole("textbox", { name: "Quantity" }).fill("2");
@@ -1464,6 +1551,7 @@ test("keeps physical item quantity, condition and Trash state on mobile", async 
   );
 
   async function moveToTrash() {
+    await openEntryActions(page, "USB adapters");
     await button("Move USB adapters to Trash").click();
     await dialog("Move USB adapters to Trash?")
       .getByRole("button", { name: "Move to Trash" })
@@ -1541,10 +1629,7 @@ test("adds, classifies, filters, and moves an entry from the shelf menu", async 
   await page.getByRole("link", { name: "Your cabinets", exact: true }).click();
   await createCabinet("Workshop", "Inbox");
   await chooseShelf("Inbox");
-  await dialog("Inbox").getByText("Add Anything", { exact: true }).click();
-  await dialog("Inbox")
-    .getByRole("button", { name: "Note", exact: true })
-    .click();
+  await addShelfEntry(dialog("Inbox"), "Note");
   const add = dialog("Add note");
   await add.getByRole("textbox", { name: "Title" }).fill("Cabinet sketch");
   await add
@@ -1555,6 +1640,7 @@ test("adds, classifies, filters, and moves an entry from the shelf menu", async 
     dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
   ).toBeVisible();
 
+  await openEntryActions(page, "Cabinet sketch");
   await button("Organize Cabinet sketch").click();
   const organizer = dialog("Organize Cabinet sketch");
   await organizer.getByLabel("Category", { exact: true }).fill("Projects");
@@ -1566,22 +1652,52 @@ test("adds, classifies, filters, and moves an entry from the shelf menu", async 
     dialog("Inbox").getByRole("list", { name: "Category and tags" }),
   ).toContainText("Projects");
 
-  await dialog("Inbox").getByText("Filters", { exact: true }).click();
-  await dialog("Inbox").getByLabel("Entry type").selectOption("bookmark");
+  const notesTab = dialog("Inbox").getByRole("radio", { name: "Notes" });
+  const linksTab = dialog("Inbox").getByRole("radio", { name: "Links" });
+  await expect(notesTab).toBeChecked();
+  await notesTab.press("ArrowLeft");
+  await expect(linksTab).toBeChecked();
   await expect(
     dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
   ).toHaveCount(0);
-  await dialog("Inbox").getByLabel("Entry type").selectOption("note");
-  await dialog("Inbox")
-    .getByLabel("Category filter")
-    .selectOption({ label: "Projects" });
-  await dialog("Inbox")
-    .getByLabel("Tag filter")
-    .selectOption({ label: "Sketches" });
+  await linksTab.press("ArrowRight");
+  await expect(notesTab).toBeChecked();
+  const filters = dialog("Inbox").getByLabel("Filters", { exact: true });
+  await filters.click();
+  const categoryField = dialog("Inbox").getByRole("combobox", {
+    name: "Category filter",
+    exact: true,
+  });
+  const tagField = dialog("Inbox").getByRole("combobox", {
+    name: "Tag filter",
+    exact: true,
+  });
+  await categoryField.selectOption({ label: "Projects" });
+  await tagField.selectOption({ label: "Sketches" });
+  expect((await tagField.boundingBox())?.x).toBeGreaterThan(
+    (await categoryField.boundingBox())?.x ?? 0,
+  );
+  const removeTag = button("Remove tag filter Sketches");
+  await expect(removeTag).toBeVisible();
+  await removeTag.click();
+  await expect(removeTag).toHaveCount(0);
+  await expect(filters).toBeFocused();
+  await tagField.selectOption({ label: "Sketches" });
+  await tagField.press("Escape");
+  await expect(filters).toBeFocused();
+  await expect(tagField).toBeHidden();
+  await expect(button("Remove category filter Projects")).toBeVisible();
+  await expect(removeTag).toBeVisible();
   await expect(
     dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
   ).toBeVisible();
 
+  const actions = page.getByLabel("Actions for Cabinet sketch");
+  await openEntryActions(page, "Cabinet sketch");
+  await actions.press("Escape");
+  await expect(actions).toBeFocused();
+  await expect(button("Organize Cabinet sketch")).toBeHidden();
+  await openEntryActions(page, "Cabinet sketch");
   await button("Organize Cabinet sketch").click();
   await organizer
     .getByRole("button", { name: "Move to another shelf" })
@@ -1622,6 +1738,7 @@ test("adds, classifies, filters, and moves an entry from the shelf menu", async 
   await expect(
     page.getByRole("heading", { name: "Cabinet sketch" }),
   ).toBeVisible();
+  await openEntryActions(page, "Cabinet sketch");
   await button("Organize Cabinet sketch").click();
   await expect(organizer.getByLabel("Category", { exact: true })).toHaveValue(
     "Projects",
