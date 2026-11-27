@@ -1,0 +1,109 @@
+.shelf-bookmarks {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.7rem;
+}
+
+.shelf-bookmarks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.shelf-bookmarks-header h3 {
+  color: var(--ink);
+  font: 850 1.1rem/1.2 var(--display-font);
+}
+
+.shelf-bookmarks-header button {
+  flex: none;
+}
+
+.shelf-bookmarks-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.bookmark-card {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.54rem;
+  padding: 0.65rem;
+  border: 1px solid var(--workshop-line);
+  border-inline-start: 0.22rem solid var(--workshop-wood);
+  border-radius: 0.45rem;
+  background: var(--workshop-paper);
+  box-shadow: 0 2px 0 var(--workshop-ledge);
+  overflow-wrap: anywhere;
+}
+
+.bookmark-card-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.bookmark-card-badge {
+  display: grid;
+  inline-size: 2rem;
+  block-size: 2rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+}
+
+.bookmark-card-heading h4 {
+  font: 850 1rem/1.23 var(--display-font);
+}
+
+.bookmark-card-heading p,
+.bookmark-field-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.bookmark-card-description {
+  white-space: pre-wrap;
+}
+
+.bookmark-card-actions {
+  justify-content: flex-end;
+}
+
+.bookmark-card-actions a {
+  margin-inline-end: auto;
+}
+
+.bookmark-card-actions button:last-child:hover {
+  background: var(--cabinet-danger-bg, #fff0ea);
+  color: var(--cabinet-danger-ink, #852d22);
+}
+
+.bookmark-empty {
+  min-block-size: 0;
+  padding: 0.65rem;
+}
+
+.bookmark-notice a {
+  text-underline-offset: 0.16em;
+  text-decoration: underline;
+}
+
+.bookmark-load-more {
+  justify-self: start;
+}
+
+.cabinet-field .bookmark-description-field {
+  inline-size: 100%;
+  min-block-size: 5rem;
+  resize: vertical;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+}

@@ -53,7 +53,7 @@ Use **Bearer Token** with a Supabase access token for each request. The API deri
 | GET | `/api/cabinets/:cabinetId/shelves` | UUID in the path | `200` with all shelves in saved order. |
 | POST | `/api/cabinets/:cabinetId/shelves` | `{"name":"Favorites"}` | `201` with the new shelf at the end of the list. |
 | PATCH | `/api/shelves/:shelfId` | `{"name":"Read next"}` | `200` with the renamed shelf. |
-| DELETE | `/api/shelves/:shelfId` | UUID in the path | `204` after deleting the empty shelf. |
+| DELETE | `/api/shelves/:shelfId` | UUID in the path | `204` after deleting an empty shelf. `409` if it contains an active or trashed entry. |
 | PUT | `/api/cabinets/:cabinetId/shelves/order` | `{"shelfIds":["<second-shelf-uuid>","<first-shelf-uuid>"]}` | `200` with shelves in saved order. |
 
 Use raw JSON for requests with a body. Cabinet and shelf names are trimmed and must have 1–80 characters. Cabinet colors use `#RRGGBB` and icon names use lowercase letters, digits, and hyphens, starting with a letter. Cabinet lists default to 30 items per page and accept up to 100. `nextOffset: null` means the list is complete. Shelf ordering takes every shelf ID in the cabinet exactly once. A duplicate ID returns `400`. A missing or foreign ID returns `409` and preserves the saved order.
@@ -62,11 +62,32 @@ Create and update accept a finish of `painted`, `woodgrain`, or `checker` and an
 
 For a hosted Postman smoke test, apply the reviewed migration through the session pooler as described above. As Account A, create a cabinet, add two shelves, reorder them, move the cabinet to Trash, and restore it. Check the shelf order after restore. As Account B, check that the cabinet is absent from both lists and direct access returns `404`. Use a disposable cabinet for the permanent-delete test.
 
+## Bookmarks and entry Trash
+
+Use **Bearer Token** with the Supabase access token. Requests with a body use raw JSON. The API checks ownership through the shelf and cabinet and returns `404` for a valid ID unavailable to the caller. [OpenAPI contract](openapi.yaml)
+
+| Method | Path | Input | Success |
+| --- | --- | --- | --- |
+| GET | `/api/entries` | `shelfId` and optional `limit` and `offset` | `200` with `{items, nextOffset}` for active bookmarks in the shelf. |
+| POST | `/api/entries` | `{"shelfId":"<shelf-uuid>","type":"bookmark","title":"Reading list","url":"https://example.com/reading","description":"Links to revisit"}` | `201` with the saved bookmark. |
+| GET | `/api/entries/:entryId` | UUID in the path | `200` with the active bookmark. |
+| PATCH | `/api/entries/:entryId` | At least one of `title`, `url`, or `description` | `200` with the updated bookmark. |
+| DELETE | `/api/entries/:entryId` | UUID in the path | `204` after moving the bookmark to Trash. |
+| GET | `/api/entries/trash` | Optional `limit` and `offset` | `200` with `{items, nextOffset}` for individually trashed bookmarks in active cabinets. |
+| POST | `/api/entries/trash/:entryId/restore` | UUID in the path | `200` with the bookmark restored to its original shelf. |
+| DELETE | `/api/entries/trash/:entryId?confirm=true` | Explicit confirmation in the query | `204` after permanently deleting the trashed bookmark. |
+
+The saved bookmark includes `id`, `shelfId`, `type`, `title`, `description`, `url`, `hostname`, `trashedAt`, `createdAt`, and `updatedAt`. Titles are trimmed and require 1 to 160 characters. The optional description is trimmed and can have up to 2,000 characters. Send `null` or a blank description to clear it. URLs must use HTTP or HTTPS and fit within 2,048 characters. Raw whitespace, credentials, control characters, and backslashes are rejected. The API normalizes the URL and derives the hostname locally. A bookmark field error returns `400` with `error.message` and, when applicable, `error.field`.
+
+Active bookmarks are newest first by creation time. The Trash list is newest first by the time the bookmark was moved to Trash. Lists default to 30 items and accept up to 100. `nextOffset: null` means the list is complete. Trashing a cabinet hides its bookmarks from both lists. Restoring the cabinet reveals its previously active bookmarks and any independently trashed bookmarks in their respective lists.
+
+For a Postman smoke test, use `GET /api/cabinets/:cabinetId/shelves` to get an owned shelf ID. Create a bookmark, read it by ID, edit its description, and verify the shelf list. Try an invalid URL and check for `error.field` set to `url`. Move the bookmark to Trash, check the active and Trash lists, then restore it. With a second account, verify the original shelf and bookmark IDs return `404`. Use a disposable bookmark for the permanent-delete check.
+
 ## Planned endpoints
 
 | Area | Draft endpoints |
 |---|---|
-| Entries | GET/POST /api/entries, GET/PATCH/DELETE /api/entries/:entryId |
+| Entries | Additional entry types and classification |
 | Media | POST /api/media |
 | AI | POST /api/ai/image-suggestions; Express forwards request to FastAPI |
 | Analytics | GET /api/analytics/summary, /by-type, /by-category |

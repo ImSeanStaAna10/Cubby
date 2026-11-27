@@ -7,6 +7,8 @@ import type {
   CabinetFields,
   Shelf,
 } from "../src/cabinets/cabinets-api";
+import { readShelfLink } from "../src/cabinets/shelf-link";
+import type { Bookmark } from "../src/entries/bookmarks-api";
 import { mockAuth, submitLogin } from "./auth-fixture";
 
 const fixturePhoto = new URL(
@@ -17,12 +19,18 @@ const fixturePhotoOrigin = "https://cubby-cabinet-photos.test";
 
 async function cabinetFixture(
   page: Page,
-  options: { failListOnce?: boolean; failCreateOnce?: boolean } = {},
+  options: {
+    failListOnce?: boolean;
+    failCreateOnce?: boolean;
+    failRestoreOnce?: boolean;
+    failBookmarkSaveOnce?: boolean;
+  } = {},
 ) {
   const { jwt } = await mockAuth(page);
   const cabinets = new Map<string, Cabinet>();
   const shelves = new Map<string, Shelf>();
   const photos = new Map<string, string>();
+  const bookmarks = new Map<string, Bookmark>();
   const timestamps = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -31,6 +39,106 @@ async function cabinetFixture(
     [...shelves.values()]
       .filter((shelf) => shelf.cabinetId === cabinetId)
       .sort((first, second) => first.position - second.position);
+  const isActiveShelf = (id: string) => {
+    const shelf = shelves.get(id);
+    return Boolean(shelf && cabinets.get(shelf.cabinetId)?.trashedAt === null);
+  };
+
+  await page.route(/\/api\/entries(?:[/?]|$)/, async (route) => {
+    const request = route.request();
+    expect(request.headers().authorization).toBe(`Bearer ${jwt}`);
+    const url = new URL(request.url());
+    const [, , , id, trashId, action] = url.pathname.split("/");
+    const method = request.method();
+    const notFound = () =>
+      route.fulfill({
+        status: 404,
+        json: { error: { message: "Not found." } },
+      });
+
+    if (!id && method === "POST") {
+      const fields = request.postDataJSON();
+      expect(fields.type).toBe("bookmark");
+      if (!isActiveShelf(fields.shelfId)) return notFound();
+      if (options.failBookmarkSaveOnce) {
+        options.failBookmarkSaveOnce = false;
+        return route.fulfill({
+          status: 400,
+          json: { error: { field: "url", message: "Choose another URL." } },
+        });
+      }
+      const target = new URL(fields.url);
+      const record: Bookmark = {
+        id: randomUUID(),
+        shelfId: fields.shelfId,
+        type: "bookmark",
+        title: fields.title.trim(),
+        description: fields.description?.trim() || null,
+        url: target.href,
+        hostname: target.hostname,
+        trashedAt: null,
+        ...timestamps,
+      };
+      bookmarks.set(record.id, record);
+      return route.fulfill({ status: 201, json: record });
+    }
+
+    if (!id || (id === "trash" && !trashId)) {
+      expect(method).toBe("GET");
+      const shelfId = url.searchParams.get("shelfId") ?? "";
+      if (!id && !isActiveShelf(shelfId)) return notFound();
+      const items = [...bookmarks.values()]
+        .filter((item) =>
+          id === "trash"
+            ? item.trashedAt !== null && isActiveShelf(item.shelfId)
+            : item.trashedAt === null && item.shelfId === shelfId,
+        )
+        .reverse();
+      const offset = Number(url.searchParams.get("offset") ?? "0");
+      const limit = Number(url.searchParams.get("limit") ?? "30");
+      return route.fulfill({
+        json: {
+          items: items.slice(offset, offset + limit),
+          nextOffset: items.length > offset + limit ? offset + limit : null,
+        },
+      });
+    }
+
+    const record = bookmarks.get(id === "trash" ? (trashId ?? "") : id);
+    if (
+      !record ||
+      !isActiveShelf(record.shelfId) ||
+      (record.trashedAt !== null) !== (id === "trash")
+    )
+      return notFound();
+    if (id === "trash") {
+      if (method === "POST" && action === "restore") {
+        record.trashedAt = null;
+        return route.fulfill({ json: record });
+      }
+      expect(method).toBe("DELETE");
+      expect(url.searchParams.get("confirm")).toBe("true");
+      bookmarks.delete(record.id);
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "DELETE") {
+      record.trashedAt = new Date().toISOString();
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "PATCH") {
+      const { title, description, url: nextUrl } = request.postDataJSON();
+      if (title !== undefined) record.title = title.trim();
+      if (description !== undefined)
+        record.description = description?.trim() || null;
+      if (nextUrl !== undefined) {
+        const target = new URL(nextUrl);
+        record.url = target.href;
+        record.hostname = target.hostname;
+      }
+      record.updatedAt = new Date().toISOString();
+    }
+    return route.fulfill({ json: record });
+  });
 
   await page.route(`${fixturePhotoOrigin}/**`, async (route) =>
     route.fulfill({
@@ -58,6 +166,12 @@ async function cabinetFixture(
       if (method === "PATCH") {
         shelf.name = request.postDataJSON().name;
         return route.fulfill({ json: shelf });
+      }
+      if ([...bookmarks.values()].some(({ shelfId }) => shelfId === shelf.id)) {
+        return route.fulfill({
+          status: 409,
+          json: { error: { message: "Only empty shelves can be deleted." } },
+        });
       }
       shelves.delete(shelf.id);
       return route.fulfill({ status: 204 });
@@ -101,6 +215,10 @@ async function cabinetFixture(
       const cabinet = cabinets.get(action ?? "");
       if (!cabinet?.trashedAt) return fail(404);
       if (method === "POST" && subAction === "restore") {
+        if (options.failRestoreOnce) {
+          options.failRestoreOnce = false;
+          return fail(500);
+        }
         cabinet.trashedAt = null;
         return route.fulfill({ json: cabinet });
       }
@@ -108,7 +226,12 @@ async function cabinetFixture(
       expect(url.searchParams.get("confirm")).toBe("true");
       cabinets.delete(cabinet.id);
       photos.delete(cabinet.id);
-      listShelves(cabinet.id).forEach((shelf) => shelves.delete(shelf.id));
+      for (const shelf of listShelves(cabinet.id)) {
+        for (const bookmark of bookmarks.values()) {
+          if (bookmark.shelfId === shelf.id) bookmarks.delete(bookmark.id);
+        }
+        shelves.delete(shelf.id);
+      }
       return route.fulfill({ status: 204 });
     }
 
@@ -196,7 +319,7 @@ for (const { width, theme } of [
       )
         shelfReads++;
     });
-    await cabinetFixture(page);
+    await cabinetFixture(page, { failRestoreOnce: width === 320 });
     await login(page);
     await expect(page.getByText("No cabinets yet")).toBeVisible();
     const create = page.getByRole("button", {
@@ -226,6 +349,7 @@ for (const { width, theme } of [
       page.getByRole("heading", { name: "Reading room" }),
     ).toBeVisible();
     const cabinetUrl = page.url();
+    await page.getByRole("button", { name: "Customize", exact: true }).click();
     await page.getByRole("button", { name: "Edit cabinet" }).click();
     await expect(dialog.getByRole("radio", { name: "Sage" })).toBeChecked();
     await expect(
@@ -294,6 +418,26 @@ for (const { width, theme } of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
+
+    await page.getByRole("button", { name: "Move to Trash" }).click();
+    await dialog.getByRole("button", { name: "Move to Trash" }).click();
+    await expect(page.getByText("Library moved to Trash.")).toBeVisible();
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    await undo.click();
+    if (width === 320) {
+      await expect(page.getByRole("alert")).toHaveText(
+        "Could not complete that change. Try again.",
+      );
+      await undo.click();
+    }
+    await expect(
+      page.getByText("Library was restored to Dashboard."),
+    ).toBeVisible();
+    await expect(undo).toHaveCount(0);
+    await page.getByRole("link", { name: "Your cabinets" }).click();
+    await page.getByRole("link", { name: "Library" }).click();
+    await openCabinet.click();
+    await expect(shelfNames).toHaveText(["Read next", "Favorites"]);
 
     await page.getByRole("button", { name: "Move to Trash" }).click();
     await dialog.getByRole("button", { name: "Move to Trash" }).click();
@@ -393,8 +537,23 @@ test("keeps the cabinet finish, stickers, and framed photo after reload and rest
   await dialog.getByRole("button", { name: "Create cabinet" }).click();
   await page.getByRole("link", { name: "Keepsakes" }).click();
 
-  const edit = page.getByRole("button", { name: "Edit cabinet" });
-  await edit.click();
+  const customize = page.getByRole("button", {
+    name: "Customize",
+    exact: true,
+  });
+  const edit = page.getByRole("button", { name: "Edit cabinet", exact: true });
+  await expect(customize).toHaveAttribute("aria-expanded", "false");
+  await customize.press("Enter");
+  await expect(customize).toHaveAttribute("aria-expanded", "true");
+  await expect(edit).toHaveAccessibleDescription("Color, finish, and stickers");
+  await page.keyboard.press("Tab");
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(edit).toHaveCount(0);
+  await expect(customize).toBeFocused();
+  await customize.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   const finish = dialog.getByRole("radio", { name: "Woodgrain" });
   const sticker = dialog.getByRole("combobox", {
     name: "Upper left",
@@ -405,12 +564,14 @@ test("keeps the cabinet finish, stickers, and framed photo after reload and rest
   await sticker.selectOption({ label: "Star" });
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(customize).toBeFocused();
   const showcase = page.locator('.cabinet-scene[data-variant="showcase"]');
   await expect(showcase).toHaveAttribute("data-finish", "woodgrain");
   await expect(
     showcase.locator('[data-slot="top-left"][data-sticker="star"]'),
   ).toBeVisible();
 
+  await customize.click();
   await page.getByRole("button", { name: "Frame photo" }).click();
   await expect(dialog).toHaveAccessibleName("Cabinet photo");
   await dialog.getByLabel("Photo", { exact: true }).setInputFiles({
@@ -430,6 +591,7 @@ test("keeps the cabinet finish, stickers, and framed photo after reload and rest
 
   await page.reload();
   await expect(framedPhoto).toBeVisible();
+  await customize.click();
   await edit.click();
   await expect(finish).toBeChecked();
   await expect(sticker).toHaveValue("star");
@@ -445,10 +607,391 @@ test("keeps the cabinet finish, stickers, and framed photo after reload and rest
   await page.getByRole("link", { name: "Keepsakes" }).click();
   await expect(framedPhoto).toBeVisible();
 
+  await customize.click();
   await page.getByRole("button", { name: "Change photo" }).click();
   await dialog.getByRole("button", { name: "Remove photo" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(framedPhoto).toHaveCount(0);
   await page.reload();
+  await customize.click();
   await expect(page.getByRole("button", { name: "Frame photo" })).toBeVisible();
 });
+
+test("recognizes complete web addresses and falls back when a path cannot be read", () => {
+  expect(
+    readShelfLink("https://example.com/notes/cabinet-ideas?view=full#tips"),
+  ).toEqual({
+    href: "https://example.com/notes/cabinet-ideas?view=full#tips",
+    hostname: "example.com",
+    title: "Cabinet ideas",
+  });
+  expect(readShelfLink("HTTP://example.com/")?.href).toBe(
+    "http://example.com/",
+  );
+  expect(readShelfLink("https://example.com/123")?.title).toBe("example.com");
+  expect(readShelfLink("https://example.com/%E0%A4%A")?.title).toBe(
+    "example.com",
+  );
+
+  for (const name of [
+    "Reading notes",
+    "javascript:alert(1)",
+    "data:text/plain,note",
+    "//example.com/notes",
+    "https:///example.com/notes",
+    "https://example.com/note with space",
+    "https://example.com/\nnotes",
+    "https://example.com/\u0000notes",
+    "https://example.com/\\notes",
+    "https://reader@example.com/notes",
+    "https://reader:pass@example.com/notes",
+    "https://@example.com/notes",
+  ]) {
+    expect(readShelfLink(name), JSON.stringify(name)).toBeNull();
+  }
+});
+
+test("opens a saved shelf link in an adjacent desktop panel and a mobile bottom sheet", async ({
+  page,
+}) => {
+  const href = "https://example.com/notes/cabinet-ideas?view=full#tips";
+  const unsafeName = "javascript:alert(1)";
+  const dialog = page.getByRole("dialog");
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page);
+  await login(page);
+
+  await page
+    .getByRole("button", { name: "Create cabinet", exact: true })
+    .click();
+  await dialog.getByRole("textbox", { name: "Cabinet name" }).fill("Research");
+  await dialog.getByRole("button", { name: "Create cabinet" }).click();
+  await page.getByRole("link", { name: "Research" }).click();
+
+  const openCabinet = page.getByRole("button", {
+    name: "Open cabinet",
+    exact: true,
+  });
+  await openCabinet.click();
+  for (const name of [href, "Reading notes", unsafeName]) {
+    await page.getByRole("button", { name: "Add shelf", exact: true }).click();
+    await dialog.getByRole("textbox", { name: "Shelf name" }).fill(name);
+    await dialog
+      .getByRole("button", { name: "Add shelf", exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+  }
+
+  await page.reload();
+  await openCabinet.click();
+
+  const shelfList = page.getByRole("list", { name: "Shelves in order" });
+  const shelfLink = shelfList.getByRole("link", {
+    name: "Cabinet ideas",
+    exact: true,
+  });
+  await expect(shelfLink).toHaveAttribute("href", href);
+  await expect(shelfList.getByRole("link")).toHaveCount(1);
+  await expect(
+    shelfList.getByText("Reading notes", { exact: true }),
+  ).toBeVisible();
+  await expect(shelfList.getByText(unsafeName, { exact: true })).toBeVisible();
+
+  const artwork = page.locator('.cabinet-scene[data-variant="showcase"]');
+  const artLabel = artwork.getByRole("button", {
+    name: "View shelf Cabinet ideas",
+    exact: true,
+  });
+  const panel = page.getByRole("complementary", { name: "Cabinet ideas" });
+  await artLabel.press("Enter");
+  await expect(artLabel).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    panel.getByRole("heading", { name: "Cabinet ideas" }),
+  ).toBeFocused();
+  await expect(panel.getByText("example.com", { exact: true })).toBeVisible();
+  await expect(panel.getByText(href, { exact: true })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  const artworkBox = await artwork.boundingBox();
+  const panelBox = await panel.boundingBox();
+  expect(panelBox?.x).toBeGreaterThan(
+    (artworkBox?.x ?? 0) + (artworkBox?.width ?? 0),
+  );
+
+  const openLink = panel.getByRole("link", { name: "Open link" });
+  await expect(openLink).toHaveAttribute("href", href);
+  await expect(openLink).toHaveAttribute("target", "_blank");
+  await expect(openLink).toHaveAttribute("rel", /\bnoopener\b/);
+  await expect(openLink).toHaveAttribute("rel", /\bnoreferrer\b/);
+  await page
+    .context()
+    .route(
+      /^https:\/\/example\.com\/notes\/cabinet-ideas\?view=full(?:#tips)?$/,
+      (route) =>
+        route.fulfill({
+          body: "Cabinet ideas fixture",
+          contentType: "text/plain",
+        }),
+    );
+  const [newTab] = await Promise.all([
+    page.context().waitForEvent("page"),
+    openLink.click(),
+  ]);
+  await expect(newTab).toHaveURL(href);
+  await newTab.close();
+  await expect(panel).toBeVisible();
+  await panel
+    .getByRole("button", { name: "Close shelf details" })
+    .press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(artLabel).toHaveAttribute("aria-pressed", "false");
+  await expect(artLabel).toBeFocused();
+
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  const listDetails = shelfList.getByRole("button", {
+    name: "Link details for Cabinet ideas",
+  });
+  await listDetails.click();
+  await expect(dialog).toHaveAccessibleName("Cabinet ideas");
+  await expect(dialog.getByRole("link", { name: "Open link" })).toHaveAttribute(
+    "href",
+    href,
+  );
+  await expect(panel).toHaveCount(0);
+  await expect
+    .poll(() =>
+      dialog.evaluate((element) =>
+        Math.round(element.getBoundingClientRect().bottom),
+      ),
+    )
+    .toBe(860);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(listDetails).toBeFocused();
+  await expect(listDetails).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const { width, theme } of [
+  { width: 1440, theme: "light" },
+  { width: 320, theme: "dark" },
+] as const) {
+  test(`saves, edits, and reopens shelf bookmarks at ${width}px`, async ({
+    page,
+  }) => {
+    const isMobile = width === 320;
+    const cabinetName = "Projects";
+    const shelfName = "References";
+    const title = "Design reading";
+    const editedTitle = "Design reading list";
+    const firstUrl = "https://example.com/reading";
+    const savedUrl = "https://example.org/design?topic=layout#notes";
+    const description = "Useful references for our next design review.";
+
+    await page.setViewportSize({ width, height: 860 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await cabinetFixture(page, { failBookmarkSaveOnce: isMobile });
+    await login(page);
+    const dialog = page.getByRole("dialog");
+    await page
+      .getByRole("button", { name: "Create cabinet", exact: true })
+      .click();
+    await dialog
+      .getByRole("textbox", { name: "Cabinet name" })
+      .fill(cabinetName);
+    await dialog
+      .getByRole("button", { name: "Create cabinet", exact: true })
+      .click();
+    const cabinetLink = page.getByRole("link", {
+      name: cabinetName,
+      exact: true,
+    });
+    await cabinetLink.click();
+
+    const openCabinet = page.getByRole("button", {
+      name: "Open cabinet",
+      exact: true,
+    });
+    const shelfTrigger = page
+      .locator('.cabinet-scene[data-variant="showcase"]')
+      .getByRole("button", { name: `View shelf ${shelfName}`, exact: true });
+    const panel = page.getByRole(isMobile ? "dialog" : "complementary", {
+      name: shelfName,
+      exact: true,
+    });
+    await openCabinet.click();
+    await page.getByRole("button", { name: "Add shelf", exact: true }).click();
+    await dialog.getByRole("textbox", { name: "Shelf name" }).fill(shelfName);
+    await dialog
+      .getByRole("button", { name: "Add shelf", exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    await shelfTrigger.click();
+    await expect(
+      panel.getByText("No links yet", { exact: true }),
+    ).toBeVisible();
+
+    await panel.getByRole("button", { name: "Add link", exact: true }).click();
+    const addLink = page.getByRole("dialog", { name: "Add link", exact: true });
+    const addUrl = addLink.getByRole("textbox", { name: "URL", exact: true });
+    const addTitle = addLink.getByRole("textbox", {
+      name: "Title",
+      exact: true,
+    });
+    const addDescription = addLink.getByRole("textbox", {
+      name: "Description",
+      exact: true,
+    });
+    const saveNewLink = addLink.getByRole("button", {
+      name: "Save link",
+      exact: true,
+    });
+    await addTitle.fill(title);
+    await addDescription.fill(description);
+    if (isMobile) {
+      await addUrl.fill("example.com/reading");
+      await saveNewLink.click();
+      await expect(addUrl).toHaveAttribute("aria-invalid", "true");
+      await expect(addUrl).toHaveValue("example.com/reading");
+    }
+    await addUrl.fill(firstUrl);
+    await saveNewLink.click();
+    if (isMobile) {
+      await expect(
+        addLink.getByText("Choose another URL.", { exact: true }),
+      ).toBeVisible();
+      await expect(addTitle).toHaveValue(title);
+      await expect(addDescription).toHaveValue(description);
+      await expect(addUrl).toHaveValue(firstUrl);
+      await saveNewLink.click();
+    }
+    await expect(addLink).toHaveCount(0);
+    await expect(panel.getByText(title, { exact: true })).toBeVisible();
+    await expect(panel.getByText(description, { exact: true })).toBeVisible();
+
+    const editButton = panel.getByRole("button", {
+      name: `Edit ${title}`,
+      exact: true,
+    });
+    await editButton.click();
+    const editLink = page.getByRole("dialog", {
+      name: "Edit link",
+      exact: true,
+    });
+    const editTitle = editLink.getByRole("textbox", {
+      name: "Title",
+      exact: true,
+    });
+    await editTitle.press("Escape");
+    await expect(editLink).toHaveCount(0);
+    await expect(editButton).toBeFocused();
+    await editButton.click();
+    await expect(
+      editLink.getByRole("textbox", { name: "Description", exact: true }),
+    ).toHaveValue(description);
+    await editTitle.fill(editedTitle);
+    await editLink
+      .getByRole("textbox", { name: "URL", exact: true })
+      .fill(savedUrl);
+    await editLink
+      .getByRole("button", { name: "Save link", exact: true })
+      .click();
+    await expect(editLink).toHaveCount(0);
+    await expect(panel.getByText(editedTitle, { exact: true })).toBeVisible();
+
+    await page.reload();
+    await openCabinet.click();
+    await shelfTrigger.click();
+    await expect(panel.getByText(editedTitle, { exact: true })).toBeVisible();
+    await expect(panel.getByText(description, { exact: true })).toBeVisible();
+    await expect(panel.getByText("example.org", { exact: true })).toBeVisible();
+    const openLink = panel.getByRole("link", {
+      name: "Open link",
+      exact: true,
+    });
+    await expect(openLink).toHaveAttribute("href", savedUrl);
+    await expect(openLink).toHaveAttribute("rel", /\bnoopener\b/);
+    await page
+      .context()
+      .route(
+        /^https:\/\/example\.org\/design\?topic=layout(?:#notes)?$/,
+        (route) =>
+          route.fulfill({
+            body: "Design reading fixture",
+            contentType: "text/plain",
+          }),
+      );
+    const [newTab] = await Promise.all([
+      page.context().waitForEvent("page"),
+      openLink.click(),
+    ]);
+    await expect(newTab).toHaveURL(savedUrl);
+    await newTab.close();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+
+    if (isMobile) {
+      const moveToTrash = async () => {
+        await panel
+          .getByRole("button", {
+            name: `Move ${editedTitle} to Trash`,
+            exact: true,
+          })
+          .click();
+        await page
+          .getByRole("dialog", {
+            name: `Move ${editedTitle} to Trash?`,
+            exact: true,
+          })
+          .getByRole("button", { name: "Move to Trash", exact: true })
+          .click();
+        await expect(
+          panel.getByText("No links yet", { exact: true }),
+        ).toBeVisible();
+        await panel
+          .getByRole("link", { name: "Open Trash", exact: true })
+          .click();
+        await expect(page).toHaveURL(/\/trash$/);
+        await expect(
+          page.getByRole("heading", { name: "Trashed bookmarks", exact: true }),
+        ).toBeVisible();
+      };
+
+      await moveToTrash();
+      const restore = page.getByRole("button", {
+        name: `Restore ${editedTitle}`,
+        exact: true,
+      });
+      await restore.click();
+      await expect(restore).toHaveCount(0);
+      await page
+        .getByRole("link", { name: "Your cabinets", exact: true })
+        .click();
+      await cabinetLink.click();
+      await openCabinet.click();
+      await shelfTrigger.click();
+      await expect(panel.getByText(editedTitle, { exact: true })).toBeVisible();
+
+      await moveToTrash();
+      const purge = page.getByRole("button", {
+        name: `Delete ${editedTitle} permanently`,
+        exact: true,
+      });
+      await purge.click();
+      const confirmation = page.getByRole("dialog", {
+        name: `Delete ${editedTitle} permanently?`,
+        exact: true,
+      });
+      await confirmation
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(purge).toBeVisible();
+      await purge.click();
+      await confirmation
+        .getByRole("button", { name: "Delete permanently", exact: true })
+        .click();
+      await expect(purge).toHaveCount(0);
+    }
+  });
+}

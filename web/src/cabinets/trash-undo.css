@@ -1,0 +1,13 @@
+.cabinet-trash-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.cabinet-trash-undo p {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-weight: 750;
+}

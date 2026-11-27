@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
+import { TrashedBookmarks } from "../entries/TrashedBookmarks";
+import { useBookmarkAccess, useBookmarkList } from "../entries/use-bookmarks";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { ConfirmCabinetAction } from "./CabinetDialog";
@@ -10,17 +12,32 @@ import { cabinetErrorMessage } from "./cabinets-api";
 import type { Cabinet } from "./cabinets-api";
 import { useCabinetAccess } from "./use-cabinets";
 import "./cabinets.css";
+import "./trash-undo.css";
 
-type TrashAction = { cabinet: Cabinet; kind: "restore" | "delete" };
+type TrashCabinet = Pick<Cabinet, "id" | "name">;
+type TrashAction = { cabinet: TrashCabinet; kind: "restore" | "delete" };
 
 export function TrashPage() {
-  const { state } = useLocation();
-  const [notice, setNotice] = useState(
-    state?.movedToTrash ? "Cabinet moved to Trash." : "",
+  const { pathname, search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  const arrivingCabinet = (state as { undoCabinet?: TrashCabinet } | null)
+    ?.undoCabinet;
+  const [undoCabinet, setUndoCabinet] = useState<TrashCabinet | null>(
+    arrivingCabinet ?? null,
   );
-  const [confirm, setConfirm] = useState<Cabinet | null>(null);
+  const [notice, setNotice] = useState("");
+  const [confirm, setConfirm] = useState<TrashCabinet | null>(null);
   const { client, listKey, cabinetKey } = useCabinetAccess();
+  const { scopeKey: bookmarkKey } = useBookmarkAccess();
+  const bookmarks = useBookmarkList({ trash: true });
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (arrivingCabinet) {
+      void navigate({ pathname, search, hash }, { replace: true, state: null });
+    }
+  }, [arrivingCabinet, hash, navigate, pathname, search]);
+
   const action = useMutation({
     mutationFn: ({ cabinet, kind }: TrashAction) =>
       kind === "restore"
@@ -28,8 +45,14 @@ export function TrashPage() {
         : client.removePermanently(cabinet.id),
     onSuccess: async (_, { cabinet, kind }) => {
       void queryClient.invalidateQueries({ queryKey: cabinetKey(cabinet.id) });
-      await queryClient.invalidateQueries({ queryKey: listKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: bookmarkKey }),
+      ]);
       setConfirm(null);
+      setUndoCabinet((current) =>
+        current?.id === cabinet.id ? null : current,
+      );
       setNotice(
         kind === "restore"
           ? `${cabinet.name} was restored to Dashboard.`
@@ -38,7 +61,7 @@ export function TrashPage() {
     },
   });
 
-  function begin(cabinet: Cabinet, kind: TrashAction["kind"]) {
+  function begin(cabinet: TrashCabinet, kind: TrashAction["kind"]) {
     setNotice("");
     action.reset();
     if (kind === "delete") setConfirm(cabinet);
@@ -51,6 +74,13 @@ export function TrashPage() {
         "Could not complete that change. Try again.",
       )
     : undefined;
+  const undoPending =
+    action.isPending &&
+    action.variables?.kind === "restore" &&
+    action.variables.cabinet.id === undoCabinet?.id;
+  const noTrashedBookmarks =
+    bookmarks.isSuccess &&
+    bookmarks.data.pages.every(({ items }) => items.length === 0);
 
   return (
     <div className="cabinet-page">
@@ -59,7 +89,7 @@ export function TrashPage() {
       </Link>
       <PageHeader
         title="Trash"
-        description="Restore a cabinet with its shelves, or delete it permanently."
+        description="Restore cabinets or bookmarks, or permanently delete them."
       />
       <section
         className="content-panel cabinet-panel cabinet-recovery-panel"
@@ -74,6 +104,23 @@ export function TrashPage() {
           </span>
           <h2 id="trash-heading">Trashed cabinets</h2>
         </div>
+        {undoCabinet && (
+          <div className="cabinet-notice cabinet-trash-undo">
+            <p id="trash-undo-status" role="status">
+              {undoCabinet.name} moved to Trash.
+            </p>
+            <button
+              className="cabinet-button"
+              type="button"
+              aria-describedby="trash-undo-status"
+              disabled={action.isPending}
+              onClick={() => begin(undoCabinet, "restore")}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              {undoPending ? "Undoing…" : "Undo"}
+            </button>
+          </div>
+        )}
         {notice && (
           <p className="cabinet-notice" role="status">
             {notice}
@@ -90,7 +137,11 @@ export function TrashPage() {
             <div className="cabinet-empty">
               <Trash2 size={26} aria-hidden="true" />
               <div>
-                <strong>Trash is empty</strong>
+                <strong>
+                  {noTrashedBookmarks
+                    ? "Trash is empty"
+                    : "No trashed cabinets"}
+                </strong>
                 <p>Cabinets you move to Trash will appear here.</p>
               </div>
             </div>
@@ -151,10 +202,11 @@ export function TrashPage() {
           )}
         </CabinetCollection>
       </section>
+      <TrashedBookmarks query={bookmarks} />
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}
-          description="This permanently deletes the cabinet, its shelves, and its framed photo. You can’t undo this."
+          description="This permanently deletes the cabinet, its shelves and bookmarks, and its framed photo."
           label="Delete permanently"
           danger
           pending={action.isPending}

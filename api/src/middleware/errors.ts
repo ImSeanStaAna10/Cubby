@@ -4,6 +4,7 @@ export class RequestError extends Error {
   constructor(
     readonly status: 400 | 404 | 409 | 413 | 415 | 503,
     message: string,
+    readonly field?: string,
   ) {
     super(message);
   }
@@ -25,7 +26,12 @@ export const handleError: ErrorRequestHandler = (
   }
 
   if (error instanceof RequestError) {
-    response.status(error.status).json({ error: { message: error.message } });
+    response.status(error.status).json({
+      error: {
+        message: error.message,
+        ...(error.field ? { field: error.field } : {}),
+      },
+    });
     return;
   }
 

@@ -13,16 +13,18 @@ import type { CabinetFields } from "./cabinets-api";
 
 type DialogState = { pending: boolean; error?: string; onClose: () => void };
 
-function CabinetDialog({
+export function CabinetDialog({
   title,
   pending,
   onClose,
   children,
   wide = false,
+  sheet = false,
 }: Omit<DialogState, "error"> & {
   title: string;
   children: ReactNode;
   wide?: boolean;
+  sheet?: boolean;
 }) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -31,26 +33,32 @@ function CabinetDialog({
     const dialog = ref.current;
     const trigger = document.activeElement;
     dialog?.showModal();
-    (
-      dialog?.querySelector<HTMLElement>('input[type="text"]') ??
-      dialog?.querySelector<HTMLElement>("[data-dialog-cancel]")
-    )?.focus();
+    const firstControl = sheet
+      ? dialog?.querySelector<HTMLElement>(".cabinet-dialog-header button")
+      : (dialog?.querySelector<HTMLElement>('input[type="text"]') ??
+        dialog?.querySelector<HTMLElement>("[data-dialog-cancel]"));
+    firstControl?.focus();
     return () => {
       dialog?.close();
       if (trigger instanceof HTMLElement && trigger.isConnected) {
         trigger.focus({ preventScroll: true });
       }
     };
-  }, []);
+  }, [sheet]);
 
   return (
     <dialog
       ref={ref}
-      className={
-        wide ? "cabinet-dialog cabinet-design-dialog" : "cabinet-dialog"
-      }
+      className={[
+        "cabinet-dialog",
+        wide && "cabinet-design-dialog",
+        sheet && "cabinet-shelf-sheet",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (!pending) onClose();
       }}

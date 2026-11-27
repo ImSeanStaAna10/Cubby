@@ -5,6 +5,7 @@ import {
   Camera,
   Cat,
   Cherry,
+  ChevronRight,
   Clapperboard,
   Flower2,
   Gamepad2,
@@ -68,6 +69,7 @@ function FurnitureSticker({ slot, sticker }: CabinetStickerPlacement) {
   return (
     <span
       className="cabinet-furniture-sticker"
+      aria-hidden="true"
       data-slot={slot}
       data-sticker={sticker}
       style={{ "--sticker-paint": option.color } as CSSProperties}
@@ -77,20 +79,49 @@ function FurnitureSticker({ slot, sticker }: CabinetStickerPlacement) {
   );
 }
 
-function FurnitureInterior({ shelfNames }: { shelfNames: readonly string[] }) {
+function FurnitureInterior({
+  shelfNames,
+  selectedShelfIndex,
+  onShelfSelect,
+}: {
+  shelfNames: readonly string[];
+  selectedShelfIndex?: number;
+  onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
+}) {
   const shelves = shelfNames.length ? shelfNames.slice(0, 3) : [null];
   return (
     <span className="cabinet-furniture-interior">
       {shelves.map((name, index) => (
         <span className="cabinet-furniture-shelf" key={index}>
-          <span className="cabinet-furniture-props" data-layout={index % 2}>
+          <span
+            className="cabinet-furniture-props"
+            data-layout={index % 2}
+            aria-hidden="true"
+          >
             <span className="cabinet-furniture-prop-books" />
             <span className="cabinet-furniture-prop-vase" />
             <span className="cabinet-furniture-prop-parcel" />
           </span>
-          {name && (
-            <span className="cabinet-furniture-shelf-label">{name}</span>
-          )}
+          {name &&
+            (onShelfSelect ? (
+              <button
+                type="button"
+                className="cabinet-furniture-shelf-button"
+                aria-label={`View shelf ${name}`}
+                aria-pressed={index === selectedShelfIndex}
+                onClick={(event) => onShelfSelect(index, event.currentTarget)}
+              >
+                <span
+                  className="cabinet-furniture-shelf-label"
+                  aria-hidden="true"
+                >
+                  <span>{name}</span>
+                  <ChevronRight size={13} strokeWidth={2.5} />
+                </span>
+              </button>
+            ) : (
+              <span className="cabinet-furniture-shelf-label">{name}</span>
+            ))}
         </span>
       ))}
     </span>
@@ -106,6 +137,8 @@ export function CabinetArtwork({
   variant = "card",
   open = false,
   shelfNames = [],
+  selectedShelfIndex,
+  onShelfSelect,
 }: {
   color: string;
   icon: string;
@@ -115,11 +148,15 @@ export function CabinetArtwork({
   variant?: "card" | "showcase" | "preview";
   open?: boolean;
   shelfNames?: readonly string[];
+  selectedShelfIndex?: number;
+  onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
 }) {
   const Icon =
     cabinetIcons.find(({ value }) => value === icon)?.Icon ?? Archive;
   const accent = /^#[0-9a-f]{6}$/i.test(color) ? color : "#eb843d";
   const showcase = variant === "showcase";
+  const interactive =
+    showcase && open && !!onShelfSelect && shelfNames.length > 0;
 
   function doorStickers(slot: CabinetStickerSlot) {
     return (
@@ -139,15 +176,24 @@ export function CabinetArtwork({
       data-variant={variant}
       data-open={showcase && open}
       style={{ "--furniture-accent": accent } as CSSProperties}
-      aria-hidden="true"
+      aria-hidden={interactive ? undefined : true}
     >
       <span className="cabinet-furniture">
         <span className="cabinet-furniture-side" />
         <span className="cabinet-furniture-foot cabinet-furniture-foot-left" />
         <span className="cabinet-furniture-foot cabinet-furniture-foot-right" />
         <span className="cabinet-furniture-case">
-          {showcase && <FurnitureInterior shelfNames={shelfNames} />}
-          <span className="cabinet-furniture-hinge cabinet-furniture-hinge-left">
+          {showcase && (
+            <FurnitureInterior
+              shelfNames={shelfNames}
+              selectedShelfIndex={selectedShelfIndex}
+              onShelfSelect={interactive ? onShelfSelect : undefined}
+            />
+          )}
+          <span
+            className="cabinet-furniture-hinge cabinet-furniture-hinge-left"
+            aria-hidden="true"
+          >
             <span className="cabinet-furniture-door cabinet-furniture-door-left">
               <span className="cabinet-furniture-plaque">
                 <Icon strokeWidth={1.9} />
@@ -156,7 +202,10 @@ export function CabinetArtwork({
             </span>
             {showcase && <span className="cabinet-furniture-door-back" />}
           </span>
-          <span className="cabinet-furniture-hinge cabinet-furniture-hinge-right">
+          <span
+            className="cabinet-furniture-hinge cabinet-furniture-hinge-right"
+            aria-hidden="true"
+          >
             <span className="cabinet-furniture-door cabinet-furniture-door-right">
               {photoUrl && (
                 <span className="cabinet-furniture-photo">

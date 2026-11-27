@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
+  transactionOptions,
+  withActiveCabinet,
+} from "../../database/active-cabinet.js";
+import {
   Prisma,
   type CabinetFinish,
   type PrismaClient,
@@ -31,8 +35,6 @@ const cabinetFields = {
   createdAt: true,
   updatedAt: true,
 } as const;
-const transactionOptions = { maxWait: 10000, timeout: 15000 };
-
 function requireFound<T>(value: T | null | undefined, resource: string): T {
   if (value == null) throw new RequestError(404, `${resource} not found.`);
   return value;
@@ -42,28 +44,6 @@ export function createCabinetService(
   prisma: PrismaClient,
   makePhotoStorage?: PrivateImageStorageFactory,
 ) {
-  // Shelf writes share the parent lock with cabinet Trash and restore updates.
-  function withActiveCabinet<T>(
-    ownerId: string,
-    target: { cabinetId: string } | { shelfId: string },
-    write: (tx: Prisma.TransactionClient, cabinetId: string) => Promise<T>,
-  ) {
-    return prisma.$transaction(async (tx) => {
-      const cabinetId =
-        "cabinetId" in target
-          ? Prisma.sql`${target.cabinetId}::uuid`
-          : Prisma.sql`(SELECT cabinet_id FROM shelves WHERE id = ${target.shelfId}::uuid)`;
-      const [cabinet] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM cabinets
-        WHERE id = ${cabinetId} AND owner_id = ${ownerId}::uuid
-          AND trashed_at IS NULL
-        FOR UPDATE
-      `;
-      const resource = "cabinetId" in target ? "Cabinet" : "Shelf";
-      return write(tx, requireFound(cabinet, resource).id);
-    }, transactionOptions);
-  }
-
   function photoStorage(accessToken: string) {
     if (!makePhotoStorage) {
       throw new RequestError(503, "Cabinet photo storage is unavailable.");
@@ -88,7 +68,7 @@ export function createCabinetService(
   }
 
   function setPhotoPath(ownerId: string, id: string, photoPath: string | null) {
-    return withActiveCabinet(ownerId, { cabinetId: id }, async (tx) => {
+    return withActiveCabinet(prisma, ownerId, { cabinetId: id }, async (tx) => {
       const where = { id, ownerId, trashedAt: null };
       const cabinet = await tx.cabinet.findUniqueOrThrow({
         where,
@@ -255,7 +235,7 @@ export function createCabinetService(
     },
 
     createShelf(ownerId: string, cabinetId: string, name: string) {
-      return withActiveCabinet(ownerId, { cabinetId }, async (tx) => {
+      return withActiveCabinet(prisma, ownerId, { cabinetId }, async (tx) => {
         const { _max } = await tx.shelf.aggregate({
           where: { cabinetId },
           _max: { position: true },
@@ -267,26 +247,44 @@ export function createCabinetService(
     },
 
     renameShelf(ownerId: string, shelfId: string, name: string) {
-      return withActiveCabinet(ownerId, { shelfId }, async (tx, cabinetId) => {
-        const [shelf] = await tx.shelf.updateManyAndReturn({
-          where: { id: shelfId, cabinetId },
-          data: { name },
-        });
-        return requireFound(shelf, "Shelf");
-      });
+      return withActiveCabinet(
+        prisma,
+        ownerId,
+        { shelfId },
+        async (tx, cabinetId) => {
+          const [shelf] = await tx.shelf.updateManyAndReturn({
+            where: { id: shelfId, cabinetId },
+            data: { name },
+          });
+          return requireFound(shelf, "Shelf");
+        },
+      );
     },
 
     removeShelf(ownerId: string, shelfId: string) {
-      return withActiveCabinet(ownerId, { shelfId }, async (tx, cabinetId) => {
-        const { count } = await tx.shelf.deleteMany({
-          where: { id: shelfId, cabinetId },
-        });
-        if (!count) throw new RequestError(404, "Shelf not found.");
-      });
+      return withActiveCabinet(
+        prisma,
+        ownerId,
+        { shelfId },
+        async (tx, cabinetId) => {
+          const where = { id: shelfId, cabinetId };
+          const { count } = await tx.shelf.deleteMany({
+            where: { ...where, entries: { none: {} } },
+          });
+          if (!count) {
+            const shelf = await tx.shelf.findFirst({
+              where,
+              select: { id: true },
+            });
+            if (!shelf) throw new RequestError(404, "Shelf not found.");
+            throw new RequestError(409, "Only empty shelves can be deleted.");
+          }
+        },
+      );
     },
 
     reorderShelves(ownerId: string, cabinetId: string, shelfIds: string[]) {
-      return withActiveCabinet(ownerId, { cabinetId }, async (tx) => {
+      return withActiveCabinet(prisma, ownerId, { cabinetId }, async (tx) => {
         const shelves = await tx.shelf.findMany({
           where: { cabinetId },
           orderBy: { position: "asc" },

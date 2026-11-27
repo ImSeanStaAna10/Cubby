@@ -3,18 +3,23 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ChevronRight,
   DoorClosed,
   DoorOpen,
-  ImagePlus,
+  ExternalLink,
+  Info,
   Layers,
+  Link2,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
+import { useBookmarkAccess } from "../entries/use-bookmarks";
 import { CabinetArtwork } from "./CabinetArtwork";
+import { CabinetCustomize } from "./CabinetCustomize";
 import {
   CabinetEditor,
   CabinetPhotoEditor,
@@ -23,11 +28,13 @@ import {
 } from "./CabinetDialog";
 import { cabinetErrorMessage, cabinetErrorStatus } from "./cabinets-api";
 import type { CabinetFields, Shelf } from "./cabinets-api";
+import { ShelfPreview } from "./ShelfPreview";
+import { readShelfLink } from "./shelf-link";
 import { useCabinetDetails } from "./use-cabinets";
 import "./cabinets.css";
 
 type CabinetAction =
-  { kind: "edit"; fields: CabinetFields } | { kind: "trash" };
+  { kind: "edit"; fields: CabinetFields } | { kind: "trash"; name: string };
 type ShelfAction =
   | { kind: "add"; name: string }
   | { kind: "rename"; id: string; name: string }
@@ -46,9 +53,12 @@ function CabinetDetails({ id }: { id: string }) {
   const interiorId = useId();
   const details = useCabinetDetails(id, isOpen);
   const { cabinet, client, detailKey, listKey, photo, photoKey } = details;
+  const { scopeKey: bookmarkScope } = useBookmarkAccess();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"edit" | "trash" | "photo" | null>(null);
+  const [previewShelfId, setPreviewShelfId] = useState<string | null>(null);
+  const shelfTrigger = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState("");
   const action = useMutation({
     mutationFn: async (change: CabinetAction) => {
@@ -58,7 +68,7 @@ function CabinetDetails({ id }: { id: string }) {
       }
       return client.update(id, change.fields);
     },
-    onSuccess: async (updated) => {
+    onSuccess: async (updated, change) => {
       setDialog(null);
       void queryClient.invalidateQueries({ queryKey: listKey });
       if (updated) {
@@ -67,12 +77,18 @@ function CabinetDetails({ id }: { id: string }) {
           cached ? updated : undefined,
         );
         setNotice("Cabinet updated.");
-      } else {
+      } else if (change.kind === "trash") {
         void queryClient.invalidateQueries({
           queryKey: detailKey,
           refetchType: "none",
         });
-        void navigate("/trash", { state: { movedToTrash: true } });
+        void queryClient.invalidateQueries({
+          queryKey: bookmarkScope,
+          refetchType: "none",
+        });
+        void navigate("/trash", {
+          state: { undoCabinet: { id, name: change.name } },
+        });
       }
     },
   });
@@ -100,6 +116,28 @@ function CabinetDetails({ id }: { id: string }) {
   const item = cabinet.data;
   const photoUrl = photo.data?.photoUrl ?? null;
   const shelves = details.shelves.data;
+  const selectedShelfIndex =
+    shelves?.findIndex(({ id }) => id === previewShelfId) ?? -1;
+  const previewShelf = shelves?.[selectedShelfIndex];
+
+  useLayoutEffect(() => {
+    if (previewShelf || !isOpen) return;
+    shelfTrigger.current?.focus();
+    shelfTrigger.current = null;
+  }, [previewShelf, isOpen]);
+
+  function selectShelf(shelfId: string, trigger: HTMLButtonElement) {
+    shelfTrigger.current = trigger;
+    setPreviewShelfId((selected) => (selected === shelfId ? null : shelfId));
+  }
+
+  function toggleCabinet() {
+    if (isOpen) {
+      shelfTrigger.current = null;
+      setPreviewShelfId(null);
+    }
+    setIsOpen(!isOpen);
+  }
   const status = cabinetErrorStatus(cabinet.error);
   const missing = status === 404 || status === 400;
   const modal = {
@@ -154,33 +192,50 @@ function CabinetDetails({ id }: { id: string }) {
       {item && !missing && (
         <>
           <div className="cabinet-detail-banner content-panel">
-            <div className="cabinet-stage">
-              <CabinetArtwork
-                color={item.color}
-                icon={item.icon}
-                finish={item.finish}
-                stickers={item.stickers}
-                photoUrl={photoUrl}
-                variant="showcase"
-                open={isOpen}
-                shelfNames={shelves?.slice(0, 3).map((shelf) => shelf.name)}
-              />
-              <button
-                type="button"
-                className="cabinet-stage-toggle"
-                aria-expanded={isOpen}
-                aria-controls={interiorId}
-                onClick={() => setIsOpen((open) => !open)}
-              >
-                <span className="cabinet-stage-label">
-                  {isOpen ? (
-                    <DoorClosed size={18} aria-hidden="true" />
-                  ) : (
-                    <DoorOpen size={18} aria-hidden="true" />
-                  )}
-                  {isOpen ? "Close cabinet" : "Open cabinet"}
-                </span>
-              </button>
+            <div className="cabinet-stage-layout">
+              <div className="cabinet-stage">
+                <button
+                  type="button"
+                  className="cabinet-stage-toggle"
+                  aria-expanded={isOpen}
+                  aria-controls={interiorId}
+                  onClick={toggleCabinet}
+                >
+                  <span className="cabinet-stage-label">
+                    {isOpen ? (
+                      <DoorClosed size={18} aria-hidden="true" />
+                    ) : (
+                      <DoorOpen size={18} aria-hidden="true" />
+                    )}
+                    {isOpen ? "Close cabinet" : "Open cabinet"}
+                  </span>
+                </button>
+                <CabinetArtwork
+                  color={item.color}
+                  icon={item.icon}
+                  finish={item.finish}
+                  stickers={item.stickers}
+                  photoUrl={photoUrl}
+                  variant="showcase"
+                  open={isOpen}
+                  shelfNames={shelves
+                    ?.slice(0, 3)
+                    .map(({ name }) => readShelfLink(name)?.title ?? name)}
+                  selectedShelfIndex={selectedShelfIndex}
+                  onShelfSelect={(index, trigger) => {
+                    const shelf = shelves?.[index];
+                    if (shelf) selectShelf(shelf.id, trigger);
+                  }}
+                />
+              </div>
+              {previewShelf && isOpen && (
+                <ShelfPreview
+                  key={previewShelf.id}
+                  shelfId={previewShelf.id}
+                  name={previewShelf.name}
+                  onClose={() => setPreviewShelfId(null)}
+                />
+              )}
             </div>
             <div className="cabinet-showcase-controls">
               {isOpen && (
@@ -191,25 +246,17 @@ function CabinetDetails({ id }: { id: string }) {
                       ? `${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`
                       : "Cabinet interior"}
                   </span>
-                  <small>Illustrated props</small>
+                  {shelves && shelves.length > 0 && (
+                    <small>Choose a shelf label to peek inside.</small>
+                  )}
                 </div>
               )}
               <div className="cabinet-actions">
-                <button
-                  className="cabinet-button cabinet-button-primary"
-                  type="button"
-                  onClick={() => openDialog("edit")}
-                >
-                  <Pencil size={16} aria-hidden="true" /> Edit cabinet
-                </button>
-                <button
-                  className="cabinet-button"
-                  type="button"
-                  onClick={() => openDialog("photo")}
-                >
-                  <ImagePlus size={17} aria-hidden="true" />{" "}
-                  {photoUrl ? "Change photo" : "Frame photo"}
-                </button>
+                <CabinetCustomize
+                  hasPhoto={!!photoUrl}
+                  onEdit={() => openDialog("edit")}
+                  onPhoto={() => openDialog("photo")}
+                />
                 <button
                   className="cabinet-button"
                   type="button"
@@ -242,7 +289,14 @@ function CabinetDetails({ id }: { id: string }) {
               className="cabinet-interior-region"
               hidden={!isOpen}
             >
-              {isOpen && <ShelfSection id={id} details={details} />}
+              {isOpen && (
+                <ShelfSection
+                  id={id}
+                  details={details}
+                  selectedShelfId={previewShelf?.id}
+                  onPreview={selectShelf}
+                />
+              )}
             </div>
           </div>
           {notice && (
@@ -278,9 +332,11 @@ function CabinetDetails({ id }: { id: string }) {
             <ConfirmCabinetAction
               {...modal}
               title={`Move ${item.name} to Trash?`}
-              description="Its shelves move with it. You can restore the cabinet from Trash."
+              description="Its shelves and bookmarks move with it. You can restore the cabinet from Trash."
               label="Move to Trash"
-              onConfirm={() => action.mutate({ kind: "trash" })}
+              onConfirm={() =>
+                action.mutate({ kind: "trash", name: item.name })
+              }
             />
           )}
         </>
@@ -292,9 +348,13 @@ function CabinetDetails({ id }: { id: string }) {
 function ShelfSection({
   id,
   details,
+  selectedShelfId,
+  onPreview,
 }: {
   id: string;
   details: ReturnType<typeof useCabinetDetails>;
+  selectedShelfId?: string;
+  onPreview: (shelfId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { shelves, shelvesKey, client } = details;
   const queryClient = useQueryClient();
@@ -437,10 +497,11 @@ function ShelfSection({
         <ul className="cabinet-shelves" aria-label="Shelves in order">
           {list.map((shelf, index) => (
             <li className="cabinet-shelf" key={shelf.id}>
-              <div className="cabinet-shelf-name">
-                <Layers size={19} aria-hidden="true" />
-                <span>{shelf.name}</span>
-              </div>
+              <ShelfName
+                shelf={shelf}
+                selected={selectedShelfId === shelf.id}
+                onPreview={(trigger) => onPreview(shelf.id, trigger)}
+              />
               <div className="cabinet-actions cabinet-shelf-actions">
                 <button
                   className="cabinet-icon-button"
@@ -513,5 +574,60 @@ function ShelfSection({
         />
       )}
     </section>
+  );
+}
+
+function ShelfName({
+  shelf,
+  selected,
+  onPreview,
+}: {
+  shelf: Shelf;
+  selected: boolean;
+  onPreview: (trigger: HTMLButtonElement) => void;
+}) {
+  const link = readShelfLink(shelf.name);
+  if (!link) {
+    return (
+      <button
+        type="button"
+        className="cabinet-shelf-name cabinet-shelf-peek"
+        aria-label={`View shelf ${shelf.name}`}
+        aria-pressed={selected}
+        onClick={(event) => onPreview(event.currentTarget)}
+      >
+        <Layers size={19} aria-hidden="true" />
+        <span>{shelf.name}</span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <div className="cabinet-shelf-shortcut">
+      <Link2 size={19} aria-hidden="true" />
+      <div className="cabinet-shelf-link-copy">
+        <a
+          className="cabinet-shelf-link"
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={link.title}
+          aria-description="Opens in a new tab"
+        >
+          <span>{link.title}</span>
+          <ExternalLink size={15} aria-hidden="true" />
+        </a>
+        <p>{link.hostname}</p>
+      </div>
+      <button
+        type="button"
+        className="cabinet-icon-button"
+        aria-label={`Link details for ${link.title}`}
+        aria-pressed={selected}
+        onClick={(event) => onPreview(event.currentTarget)}
+      >
+        <Info size={17} aria-hidden="true" />
+      </button>
+    </div>
   );
 }

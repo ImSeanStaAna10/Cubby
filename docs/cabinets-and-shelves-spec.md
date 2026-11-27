@@ -4,12 +4,13 @@ Approved. Depends on Supabase Auth, the `AppUser` migration, and PostgreSQL. [Mo
 
 ## Scope and acceptance criteria
 
-- The Cabinet room lists the signed-in user's active cabinets as furniture on a shared display shelf. Users can create, open, and decorate cabinets. The name, color, icon, finish, and up to four stickers persist after reload. Old cabinets open with the painted finish and empty sticker slots.
+- The Cabinet room lists the signed-in user's active cabinets as furniture on a shared display shelf. Users can create, open, and decorate cabinets. **Customize** groups the design and photo controls. The name, color, icon, finish, and up to four stickers persist after reload. Old cabinets open with the painted finish and empty sticker slots.
 - The cabinet opens and closes from its illustrated doors. Opening reveals the saved shelves and their controls. The same actions work with a keyboard and with reduced motion enabled. Props in the illustration preview the space for future entry items.
+- Selecting a visible shelf label highlights the shelf and shows its details beside the cabinet on desktop and in a bottom sheet on mobile. Closing the details returns keyboard focus to the selected shelf control. A shelf named with a complete HTTP(S) URL also shows a shortcut with a readable title, hostname, and the exact destination. The [bookmark slice](entry-bookmarks-spec.md) covers saved links with editable descriptions inside shelves.
 - An owner can frame a JPEG, PNG, or WebP photo up to 5 MiB, preview it before saving, and replace or remove it. An invalid upload preserves the saved photo. Restore keeps the design and photo. Permanent deletion removes the cabinet's saved photo.
 - Users can create, rename, and reorder shelves. They can delete an empty shelf. Keyboard-accessible reorder controls save the order across reloads. An invalid reorder leaves the saved order intact.
 - **Move to Trash** hides a cabinet from Dashboard and blocks direct access through active cabinet and shelf routes. Trash shows the cabinet as one item and preserves its shelves, shelf order, and contents together.
-- **Restore** returns the cabinet, its shelves, and their active contents to Dashboard. Entries already in Trash before the cabinet was moved stay in Trash.
+- **Restore** returns the cabinet, its shelves, and their active contents to Dashboard. Moving a cabinet shows an **Undo** action on arrival in Trash that restores the cabinet with the same behavior. Entries already in Trash before the cabinet was moved stay in Trash.
 - **Delete permanently** requires explicit confirmation in Trash. It removes the cabinet and its descendants. The cabinet disappears from Trash and cannot be restored. An active cabinet cannot be permanently deleted through the Trash endpoint. Trash retention is manual.
 - Signed-out calls return `401`. Requests for another account's cabinet or shelf return `404`. Each account sees only its own active and trashed cabinets.
 

@@ -9,6 +9,8 @@ import {
   shelfRoutes,
 } from "./modules/cabinets/cabinets.routes.js";
 import { createCabinetService } from "./modules/cabinets/cabinets.service.js";
+import { entryRoutes } from "./modules/entries/entries.routes.js";
+import { createEntryService } from "./modules/entries/entries.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { profileRoutes } from "./modules/profile/profile.routes.js";
 
@@ -31,6 +33,10 @@ export function createApp(
   const cabinets = createCabinetService(prisma, cabinetPhotoStorage);
   app.use("/api/cabinets", cabinetRoutes(cabinets, verifyAccessToken));
   app.use("/api/shelves", shelfRoutes(cabinets, verifyAccessToken));
+  app.use(
+    "/api/entries",
+    entryRoutes(createEntryService(prisma), verifyAccessToken),
+  );
   app.use(notFound);
   app.use(handleError);
   return app;

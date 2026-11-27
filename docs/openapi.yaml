@@ -519,7 +519,146 @@ paths:
         "400": *cabinetRequestError
         "401": *cabinetUnauthorized
         "404": *cabinetMissing
+        "409":
+          description: The shelf contains an active or trashed entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
         default: *cabinetRequestError
+  /api/entries:
+    get:
+      operationId: listEntries
+      summary: List active bookmarks in one shelf
+      description: Bookmarks are ordered by creation time, newest first.
+      security: *cabinetSecurity
+      parameters:
+        - name: shelfId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/CabinetLimit"
+        - $ref: "#/components/parameters/CabinetOffset"
+      responses:
+        "200": &entryPageResponse
+          description: A page of bookmarks.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookmarkPage"
+        "400": &entryRequestError
+          $ref: "#/components/responses/EntryError"
+        "401": *cabinetUnauthorized
+        "404": &entryMissing
+          $ref: "#/components/responses/EntryNotFound"
+        default: *entryRequestError
+    post:
+      operationId: createEntry
+      summary: Save a bookmark to an active shelf
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookmark"
+      responses:
+        "201": &entryResponse
+          description: The saved bookmark.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bookmark"
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        "413": *entryRequestError
+        "415": *entryRequestError
+        default: *entryRequestError
+  /api/entries/trash:
+    get:
+      operationId: listEntryTrash
+      summary: List individually trashed bookmarks in active cabinets
+      description: Bookmarks are ordered by the time they were moved to Trash, newest first.
+      security: *cabinetSecurity
+      parameters: *cabinetPageParameters
+      responses:
+        "200": *entryPageResponse
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        default: *entryRequestError
+  /api/entries/trash/{entryId}:
+    parameters: &entryIdParameters
+      - $ref: "#/components/parameters/EntryId"
+    delete:
+      operationId: permanentlyDeleteEntry
+      summary: Permanently delete an individually trashed bookmark
+      security: *cabinetSecurity
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema: { type: string, const: "true" }
+      responses:
+        "204":
+          description: The bookmark was permanently deleted.
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        default: *entryRequestError
+  /api/entries/trash/{entryId}/restore:
+    parameters: *entryIdParameters
+    post:
+      operationId: restoreEntry
+      summary: Restore an individually trashed bookmark to its original shelf
+      security: *cabinetSecurity
+      responses:
+        "200": *entryResponse
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        default: *entryRequestError
+  /api/entries/{entryId}:
+    parameters: *entryIdParameters
+    get:
+      operationId: getEntry
+      summary: Read an active bookmark
+      security: *cabinetSecurity
+      responses:
+        "200": *entryResponse
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        default: *entryRequestError
+    patch:
+      operationId: updateEntry
+      summary: Edit the title, description, or destination of an active bookmark
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBookmark"
+      responses:
+        "200": *entryResponse
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        "413": *entryRequestError
+        "415": *entryRequestError
+        default: *entryRequestError
+    delete:
+      operationId: trashEntry
+      summary: Move an active bookmark to Trash
+      security: *cabinetSecurity
+      responses:
+        "204":
+          description: The bookmark moved to Trash.
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        default: *entryRequestError
 components:
   parameters:
     CabinetId:
@@ -535,6 +674,11 @@ components:
       name: offset
       in: query
       schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -546,6 +690,18 @@ components:
         type: string
         const: no-store
   responses:
+    EntryError:
+      description: The request could not be completed. Field validation errors identify the affected field when applicable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/EntryError"
+    EntryNotFound:
+      description: The bookmark or shelf is unavailable to this owner in the requested state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
     CabinetError:
       description: The request could not be completed. The body describes the error.
       content:
@@ -689,6 +845,81 @@ components:
         position: { type: integer, minimum: 0 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    BookmarkTitle:
+      type: string
+      minLength: 1
+      maxLength: 160
+      description: The title after trimming whitespace.
+    BookmarkDescription:
+      type: [string, "null"]
+      maxLength: 2000
+      description: The optional description after trimming whitespace. Null or blank content clears it.
+    BookmarkUrl:
+      type: string
+      format: uri
+      maxLength: 2048
+      description: An absolute HTTP or HTTPS URL. Raw whitespace, control characters, backslashes, and user credentials are rejected. The response contains the normalized URL.
+    CreateBookmark:
+      type: object
+      required: [shelfId, type, title, url]
+      additionalProperties: false
+      properties:
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: bookmark }
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/BookmarkDescription"
+        url:
+          $ref: "#/components/schemas/BookmarkUrl"
+    UpdateBookmark:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/BookmarkDescription"
+        url:
+          $ref: "#/components/schemas/BookmarkUrl"
+    Bookmark:
+      type: object
+      required: [id, shelfId, type, title, description, url, hostname, trashedAt, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: bookmark }
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/BookmarkDescription"
+        url:
+          $ref: "#/components/schemas/BookmarkUrl"
+        hostname: { type: string, description: The hostname derived from the saved URL. }
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    BookmarkPage:
+      type: object
+      required: [items, nextOffset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bookmark"
+        nextOffset: { type: [integer, "null"], minimum: 0 }
+    EntryError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message]
+          properties:
+            message: { type: string }
+            field: { type: string, enum: [type, title, url, description] }
     DisplayName:
       type: [string, "null"]
       minLength: 1

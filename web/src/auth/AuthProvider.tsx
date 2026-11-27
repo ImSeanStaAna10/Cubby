@@ -20,11 +20,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     queryClient.removeQueries({
-      queryKey: ["cabinets"],
       predicate: ({ queryKey }) =>
-        !accountId ||
-        queryKey[1] !== accountId ||
-        queryKey[2] !== state.revision,
+        (queryKey[0] === "cabinets" || queryKey[0] === "entries") &&
+        (!accountId ||
+          queryKey[1] !== accountId ||
+          queryKey[2] !== state.revision),
     });
   }, [accountId, queryClient, state.revision]);
 

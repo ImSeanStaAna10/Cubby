@@ -41,11 +41,23 @@
 - The final checks passed with 25 Chromium tests and 30 API tests. The browser suite verifies keyboard opening and closing, saved shelf order, light and dark layouts, 320px mobile, and a single shelf request across close and reopen.
 - The Cabinet room now centers the furniture collection on a physical display shelf and sets Cubby and the profile character in a window nook. A compact toolbar replaces the desktop sidebar, and mobile keeps a bottom dock. Room surfaces, sign-in, Settings, and Trash use solid colors and outlines. Patterned CSS is limited to the cabinet materials and illustrated props.
 - The room redesign passed the 25-test Chromium suite, and the final spacing pass passed 12 focused browser tests. Desktop light mode and narrow dark mode were also checked with populated cabinet fixtures.
+- Open cabinet labels now open shelf previews. Complete HTTP(S) shelf labels show a readable title, destination, and new-tab link. All 27 Chromium tests passed, including opening a fixture link from the cabinet after reload. The preview was checked at 320px in dark mode.
+- Shelf selection now highlights the shelf and shows details beside the cabinet on desktop and in a bottom sheet on mobile. **Customize** groups design and framed photo controls. Trash offers **Undo** on arrival through the existing restore endpoint. The production build, lint, formatting, and all 27 Chromium tests passed. The browser suite checks keyboard focus, the 320px dark layout, and retrying a failed Undo.
+
+## Module 3 Entries · Bookmarks
+
+- The bookmark API supports shelf lists, detail, create, edit, and individual Trash, restore, and permanent deletion. It validates HTTP(S) URLs and derives the hostname from the saved URL. The owner is scoped through the shelf and its cabinet. [API contract and Postman example](api-overview.md#bookmarks-and-entry-trash)
+- Bookmark Trash preserves the original shelf and respects cabinet Trash. Standalone shelf deletion requires a shelf with zero entries. Permanent cabinet deletion removes its bookmark records. [Bookmark model and Trash decision](architecture/decisions/ADR-007-bookmark-entries.md)
+- All four migrations applied on disposable PostgreSQL 17 with no Prisma schema drift. Both new tables have row-level security enabled. The API build and all 36 Vitest tests passed, including six bookmark cases for persistence, validation, ownership, Trash, and concurrent writes.
+- The bookmark migration applied to hosted Supabase, and both new tables have row-level security enabled. The updated local API returned `200` for health and `401` for signed-out bookmark requests through the Vite proxy.
+- A selected shelf shows its saved links and Add link controls in the desktop panel or mobile bottom sheet. The shared Trash view can restore and permanently delete individual bookmarks. Bookmark queries use account and session keys, and cabinet Trash actions refresh bookmark visibility.
+- The web build, lint, formatting, and all 29 Chromium tests passed. The fixture tests cover desktop light mode and 320px dark mode, save and edit after validation errors, reload, new-tab navigation, keyboard focus, and bookmark Trash.
+- The signed-in UI smoke test against hosted Supabase verified invalid URL feedback, preservation of the form draft, save, edit persistence after reload, move to Trash, and restore to the original shelf. One cabinet read succeeded after retry. The restored test bookmark is in the disposable `Bookmark smoke test 2042` cabinet.
 
 ## Next
 
 1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
-2. Draft the Module 3 Entries spec, including per-item Trash and restore to the original shelf.
+2. Review the [Notes slice](entry-notes-spec.md) before starting its backend. Later Entries slices cover movies and series, physical items, classification, and moving entries between shelves.
 
 ## Carried forward
 
@@ -53,4 +65,4 @@
 
 ## Decision log
 
-[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md) · [Cabinet Trash](architecture/decisions/ADR-005-cabinet-trash.md) · [Cabinet decoration](architecture/decisions/ADR-006-cabinet-decoration.md)
+[Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md) · [Cabinet Trash](architecture/decisions/ADR-005-cabinet-trash.md) · [Cabinet decoration](architecture/decisions/ADR-006-cabinet-decoration.md) · [Bookmark entries](architecture/decisions/ADR-007-bookmark-entries.md)

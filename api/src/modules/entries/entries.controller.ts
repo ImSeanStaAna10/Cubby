@@ -1,0 +1,93 @@
+import type { RequestHandler } from "express";
+import type { AuthLocals } from "../../middleware/auth.js";
+import { RequestError } from "../../middleware/errors.js";
+import { readId, readPage } from "../cabinets/cabinets.validation.js";
+import type { EntryService } from "./entries.service.js";
+import {
+  readEntryList,
+  readEntryUpdate,
+  readNewEntry,
+} from "./entries.validation.js";
+
+type EntryHandler = RequestHandler<
+  Record<string, string>,
+  unknown,
+  unknown,
+  Record<string, unknown>,
+  AuthLocals
+>;
+
+export function entryController(service: EntryService) {
+  const list: EntryHandler = async (request, response) => {
+    const { shelfId, page } = readEntryList(request.query);
+    response.json(
+      await service.list(response.locals.authUser.id, shelfId, page),
+    );
+  };
+
+  const listTrash: EntryHandler = async (request, response) => {
+    response.json(
+      await service.listTrash(
+        response.locals.authUser.id,
+        readPage(request.query),
+      ),
+    );
+  };
+
+  const create: EntryHandler = async (request, response) => {
+    const { shelfId, fields } = readNewEntry(request.body);
+    response
+      .status(201)
+      .json(await service.create(response.locals.authUser.id, shelfId, fields));
+  };
+
+  const read: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    response.json(await service.read(response.locals.authUser.id, id));
+  };
+
+  const update: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    const fields = readEntryUpdate(request.body);
+    response.json(
+      await service.update(response.locals.authUser.id, id, fields),
+    );
+  };
+
+  const trash: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    await service.trash(response.locals.authUser.id, id);
+    response.status(204).end();
+  };
+
+  const restore: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    response.json(await service.restore(response.locals.authUser.id, id));
+  };
+
+  const removePermanently: EntryHandler = async (request, response) => {
+    const id = readId(request.params.entryId);
+    if (
+      request.query.confirm !== "true" ||
+      Object.keys(request.query).length !== 1
+    ) {
+      throw new RequestError(
+        400,
+        "Set confirm=true to permanently delete this entry.",
+      );
+    }
+    await service.removePermanently(response.locals.authUser.id, id);
+    response.status(204).end();
+  };
+
+  return {
+    list,
+    listTrash,
+    create,
+    read,
+    update,
+    trash,
+    restore,
+    removePermanently,
+  };
+}

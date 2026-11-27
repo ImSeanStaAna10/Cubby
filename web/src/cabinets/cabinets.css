@@ -357,8 +357,16 @@
   min-width: 0;
 }
 
+.cabinet-stage-layout:has(> .cabinet-shelf-panel) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 0.48fr);
+  align-items: start;
+  gap: clamp(0.65rem, 1.8vw, 1.3rem);
+}
+
 .cabinet-stage-toggle {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: flex;
   align-items: flex-end;
@@ -368,8 +376,17 @@
   color: var(--brand-ink);
 }
 
+.cabinet-stage-toggle[aria-expanded="true"] {
+  inset: auto clamp(0.65rem, 2vw, 1.2rem) clamp(0.65rem, 2vw, 1.2rem) auto;
+  padding: 0;
+}
+
 .cabinet-stage-toggle:focus-visible {
   outline-offset: -4px;
+}
+
+.cabinet-stage-toggle[aria-expanded="true"]:focus-visible {
+  outline-offset: 3px;
 }
 
 .cabinet-stage-label {
@@ -424,6 +441,11 @@
   border-radius: 0.36rem;
   background: var(--workshop-paper);
   box-shadow: 0 2px 0 var(--workshop-ledge);
+}
+
+.cabinet-interior-panel .cabinet-shelf:has([aria-pressed="true"]) {
+  border-inline-start: 0.32rem solid var(--sun-line);
+  background: color-mix(in srgb, var(--sun-bg) 55%, var(--workshop-paper));
 }
 
 .cabinet-recovery-panel {
@@ -529,6 +551,125 @@
   color: var(--active-ink);
 }
 
+.cabinet-shelf-peek {
+  min-height: 2.75rem;
+  padding-inline: 0.3rem 0.38rem;
+  border-radius: 0.35rem;
+  text-align: start;
+}
+
+.cabinet-shelf-peek span {
+  flex: 1;
+}
+
+.cabinet-shelf-peek:hover {
+  background: var(--hover);
+}
+
+.cabinet-shelf-shortcut {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding-inline-start: 0.3rem;
+}
+
+.cabinet-shelf-shortcut > svg {
+  color: var(--active-ink);
+}
+
+.cabinet-shelf-link-copy {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.cabinet-shelf-link {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--active-ink);
+  font-size: 0.98rem;
+  font-weight: 850;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.cabinet-shelf-link svg {
+  flex: none;
+}
+
+.cabinet-link-inspector {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.7rem;
+  border: 1px solid var(--workshop-line);
+  border-block-end: 3px solid var(--workshop-ledge);
+  border-radius: 0.5rem;
+  background: var(--workshop-wall);
+}
+
+.cabinet-link-inspector-site {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cabinet-link-inspector-site p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cabinet-link-inspector-site strong,
+.cabinet-link-inspector-site p span {
+  display: block;
+}
+
+.cabinet-link-inspector-site p span,
+.cabinet-link-destination dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.cabinet-link-destination {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--surface);
+}
+
+.cabinet-link-destination dd {
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.cabinet-preview-actions {
+  margin-block-start: 0.9rem;
+}
+
+.cabinet-shelf-panel {
+  min-width: 0;
+  max-height: min(42rem, 75dvh);
+  padding: clamp(0.85rem, 1.6vw, 1.2rem);
+  overflow: auto;
+  border: 1px solid var(--workshop-line);
+  border-block-start: 0.28rem solid var(--workshop-wood);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--workshop-depth);
+  overscroll-behavior: contain;
+  animation: cabinet-interior-arrive 200ms ease-out both;
+}
+
+.cabinet-shelf-panel .cabinet-dialog-header h2 {
+  font-size: clamp(1.25rem, 1.7vw, 1.55rem);
+}
+
 .cabinet-shelf {
   border-inline-start: 0.32rem solid var(--sun-line);
   box-shadow: inset 0 -2px 0
@@ -557,6 +698,32 @@
 
 .cabinet-dialog::backdrop {
   background: rgb(26 19 29 / 58%);
+}
+
+.cabinet-shelf-sheet {
+  inset: auto 0 0;
+  width: min(100%, 34rem);
+  max-height: 72dvh;
+  margin: 0 auto;
+  padding-block-end: max(1.1rem, env(safe-area-inset-bottom));
+  border-block-end: 0;
+  border-radius: 0.95rem 0.95rem 0 0;
+  box-shadow: 0 -4px 0 var(--workshop-depth);
+  animation: cabinet-shelf-sheet-arrive 210ms ease-out both;
+}
+
+.cabinet-shelf-sheet::backdrop {
+  background: rgb(26 19 29 / 39%);
+}
+
+.cabinet-shelf-back {
+  margin-block-start: 1rem;
+}
+
+@keyframes cabinet-shelf-sheet-arrive {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 body:has(.cabinet-dialog[open]) {
@@ -794,6 +961,10 @@ body:has(.cabinet-dialog[open]) {
 }
 
 @media (max-width: 33rem) {
+  .cabinet-page .page-header h1 {
+    font-size: clamp(1.9rem, 8vw, 2.4rem);
+  }
+
   .cabinet-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 1rem;
@@ -816,6 +987,12 @@ body:has(.cabinet-dialog[open]) {
     justify-content: center;
   }
 
+  .cabinet-stage-toggle[aria-expanded="true"] {
+    inset-inline: 0;
+    width: max-content;
+    margin-inline: auto;
+  }
+
   .cabinet-stage-label {
     min-height: 2.5rem;
     padding: 0.45rem 0.65rem;
@@ -828,21 +1005,18 @@ body:has(.cabinet-dialog[open]) {
     margin-inline-start: 0;
   }
 
-  .cabinet-showcase-controls .cabinet-button {
+  .cabinet-showcase-controls > .cabinet-actions > .cabinet-button {
     min-width: 0;
     padding-inline: 0.45rem;
-  }
-
-  .cabinet-showcase-controls .cabinet-button:last-child {
-    grid-column: 1 / -1;
-    justify-self: start;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cabinet-display-slot .cabinet-furniture,
   .cabinet-stage-label,
-  .cabinet-interior-panel {
+  .cabinet-interior-panel,
+  .cabinet-shelf-panel,
+  .cabinet-shelf-sheet {
     animation: none;
     transition: none;
   }

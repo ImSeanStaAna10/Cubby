@@ -264,6 +264,63 @@
   white-space: nowrap;
 }
 
+.cabinet-furniture-shelf-button {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  min-width: 0;
+  place-items: start;
+  padding: clamp(1px, 0.55cqw, 6px) 6%;
+  cursor: pointer;
+}
+
+.cabinet-furniture-shelf-button .cabinet-furniture-shelf-label {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: clamp(2px, 0.42cqw, 5px);
+  margin: 0;
+  padding: clamp(1px, 0.25cqw, 3px) clamp(3px, 0.55cqw, 6px);
+  border-color: #654431;
+  box-shadow: 0 1px 0 #654431;
+}
+
+.cabinet-furniture-shelf-button .cabinet-furniture-shelf-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cabinet-furniture-shelf-button .cabinet-furniture-shelf-label > svg {
+  flex: none;
+  width: clamp(8px, 1.3cqw, 13px);
+  height: auto;
+}
+
+.cabinet-furniture-shelf-button:is(:hover, :focus-visible)
+  .cabinet-furniture-shelf-label {
+  background: #ffe1a7;
+  color: #40261e;
+}
+
+.cabinet-furniture-shelf-button:focus-visible {
+  outline: 2px solid #fff3cb;
+  outline-offset: -2px;
+}
+
+.cabinet-furniture-shelf-button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #ffe1a7;
+  background: rgb(255 225 167 / 16%);
+}
+
+.cabinet-furniture-shelf-button[aria-pressed="true"]
+  .cabinet-furniture-shelf-label {
+  background: #ffe1a7;
+  color: #40261e;
+}
+
 .cabinet-furniture-props {
   position: absolute;
   z-index: 2;
