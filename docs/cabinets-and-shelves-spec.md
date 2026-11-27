@@ -4,7 +4,7 @@ Approved. Depends on Supabase Auth, the `AppUser` migration, and PostgreSQL. [Mo
 
 ## Scope and acceptance criteria
 
-- Dashboard lists the signed-in user's active cabinets. Users can create, open, and decorate illustrated cabinets. The name, color, icon, finish, and up to four stickers persist after reload. Old cabinets open with the painted finish and empty sticker slots.
+- The Cabinet room lists the signed-in user's active cabinets as furniture on a shared display shelf. Users can create, open, and decorate cabinets. The name, color, icon, finish, and up to four stickers persist after reload. Old cabinets open with the painted finish and empty sticker slots.
 - The cabinet opens and closes from its illustrated doors. Opening reveals the saved shelves and their controls. The same actions work with a keyboard and with reduced motion enabled. Props in the illustration preview the space for future entry items.
 - An owner can frame a JPEG, PNG, or WebP photo up to 5 MiB, preview it before saving, and replace or remove it. An invalid upload preserves the saved photo. Restore keeps the design and photo. Permanent deletion removes the cabinet's saved photo.
 - Users can create, rename, and reorder shelves. They can delete an empty shelf. Keyboard-accessible reorder controls save the order across reloads. An invalid reorder leaves the saved order intact.

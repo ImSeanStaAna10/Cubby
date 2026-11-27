@@ -1,34 +1,49 @@
 .settings-page {
+  --settings-frame: #876450;
+  --settings-depth: #c5957b;
+  --settings-board: #f0dbc2;
+  --settings-well: #fff7e9;
+
   display: grid;
   gap: clamp(1.15rem, 3vw, 2rem);
 }
 
-.settings-profile {
-  border-color: var(--cabinet-border);
-  background:
-    radial-gradient(ellipse at 91% 1%, var(--cabinet-bg), transparent 29rem),
-    var(--surface);
+:root[data-theme="dark"] .settings-page {
+  --settings-frame: #887696;
+  --settings-depth: #181329;
+  --settings-board: #38304a;
+  --settings-well: #272239;
+}
+
+.settings-page .content-panel {
+  border: 1px solid var(--settings-frame);
+  border-block-start-width: 3px;
+  border-radius: 0.9rem;
+  box-shadow: 0 4px 0 var(--settings-depth);
+}
+
+.settings-page .settings-profile {
+  background: var(--settings-board);
 }
 
 .settings-profile > .panel-heading .section-icon {
+  border: 1px solid var(--settings-frame);
   background: var(--active-bg);
   color: var(--active-ink);
 }
 
 .settings-profile .profile-photo {
   padding: clamp(0.95rem, 3vw, 1.5rem);
-  border: 1px solid var(--border);
-  border-radius: 1.1rem;
-  background: color-mix(in srgb, var(--surface) 93%, var(--cabinet-bg));
-  box-shadow:
-    inset 0 1px 0 var(--panel-highlight),
-    0 2px 0 var(--panel-depth);
+  border: 1px solid var(--settings-frame);
+  border-radius: 0.75rem;
+  background: var(--settings-well);
+  box-shadow: 0 2px 0 var(--settings-depth);
 }
 
 .settings-profile .profile-photo-preview {
   width: clamp(4.3rem, 7vw, 5.25rem);
   padding: 0.25rem;
-  border: 1px solid var(--cabinet-border);
+  border: 1px solid var(--settings-frame);
   background: var(--cabinet-bg);
   box-shadow: 0 2px 0 var(--panel-depth);
 }
@@ -39,7 +54,13 @@
 }
 
 .settings-profile .profile-name-form input {
-  background: var(--surface);
+  background: var(--settings-well);
+}
+
+.settings-page .auth-primary,
+.settings-page .auth-secondary {
+  border-color: var(--settings-frame);
+  box-shadow: 0 2px 0 var(--settings-depth);
 }
 
 .settings-preferences {
@@ -50,11 +71,13 @@
 }
 
 .settings-theme-icon {
+  border: 1px solid var(--settings-frame);
   background: var(--sky-bg);
   color: var(--sky-ink);
 }
 
 .settings-security-icon {
+  border: 1px solid var(--settings-frame);
   background: var(--cabinet-bg);
   color: var(--cabinet-ink);
 }
@@ -66,9 +89,9 @@
 
 .settings-verified-email {
   padding: 0.65rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--canvas) 75%, var(--room-sky));
+  border: 1px solid var(--settings-frame);
+  border-radius: 0.62rem;
+  background: var(--settings-well);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -101,7 +124,7 @@
   border-top: 1px solid var(--border);
 }
 
-@media (max-width: 65rem) {
+@media (max-width: 53rem) {
   .settings-preferences {
     grid-template-columns: minmax(0, 1fr);
   }

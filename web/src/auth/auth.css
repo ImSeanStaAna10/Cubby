@@ -36,13 +36,7 @@
   display: grid;
   place-items: center;
   border-inline-end: 1px solid var(--cabinet-border);
-  background:
-    radial-gradient(
-      ellipse at 52% 48%,
-      color-mix(in srgb, var(--sun) 46%, transparent),
-      transparent 67%
-    ),
-    var(--cabinet-bg);
+  background: var(--cabinet-bg);
 }
 
 .auth-illustration .mascot-frame {

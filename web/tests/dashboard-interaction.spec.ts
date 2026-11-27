@@ -25,7 +25,7 @@ for (const width of [320, 768]) {
     ).toBe(0);
 
     const editProfile = page.getByRole("link", { name: "Edit profile" });
-    await expect(editProfile).toBeInViewport();
+    await expect(editProfile).toBeVisible();
     await editProfile.click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(
@@ -36,7 +36,7 @@ for (const width of [320, 768]) {
     ).toBe(width);
 
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    await nav.getByRole("link", { name: "Dashboard" }).click();
+    await nav.getByRole("link", { name: "Room" }).click();
     await page.getByRole("link", { name: "Open profile settings" }).click();
     await expect(page).toHaveURL(/\/settings$/);
   });

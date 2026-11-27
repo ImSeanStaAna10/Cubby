@@ -1,18 +1,18 @@
 .cabinet-scene {
-  --furniture-outline: color-mix(in srgb, var(--furniture-accent) 25%, #39281f);
+  --furniture-outline: color-mix(in srgb, var(--furniture-accent) 20%, #463143);
   --furniture-body: color-mix(in srgb, var(--furniture-accent) 68%, #e9b788);
   --furniture-panel: color-mix(in srgb, var(--furniture-accent) 48%, #ffecd4);
   --furniture-highlight: color-mix(in srgb, var(--furniture-body) 70%, #fff4df);
   --furniture-shadow: color-mix(in srgb, var(--furniture-body) 57%, #573422);
   --furniture-wall: color-mix(
     in srgb,
-    var(--furniture-accent) 22%,
-    var(--canvas)
+    var(--furniture-accent) 14%,
+    var(--workshop-wall, var(--canvas))
   );
   --furniture-floor: color-mix(
     in srgb,
-    var(--furniture-accent) 15%,
-    var(--border)
+    var(--furniture-accent) 16%,
+    var(--workshop-wood, var(--border))
   );
 
   position: relative;
@@ -24,22 +24,9 @@
   isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
-  border: 1px solid
-    color-mix(in srgb, var(--furniture-accent) 20%, var(--border));
-  border-radius: 0.9rem;
-  background:
-    radial-gradient(
-      ellipse at 50% 43%,
-      color-mix(in srgb, var(--surface) 75%, transparent),
-      transparent 72%
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 2.55rem,
-      color-mix(in srgb, var(--furniture-accent) 15%, transparent) 2.55rem
-        2.62rem
-    ),
-    var(--furniture-wall);
+  border: 1px solid var(--workshop-line, var(--outline));
+  border-radius: 0.43rem;
+  background: var(--furniture-wall);
 }
 
 .cabinet-scene::before {
@@ -47,13 +34,9 @@
   z-index: -2;
   inset: auto 0 0;
   height: 24%;
-  border-top: 1px solid
-    color-mix(in srgb, var(--furniture-accent) 28%, var(--border));
-  background: linear-gradient(
-    180deg,
-    var(--furniture-floor),
-    color-mix(in srgb, var(--furniture-floor) 45%, var(--canvas))
-  );
+  border-top: 1px solid var(--workshop-line, var(--outline));
+  background: var(--furniture-floor);
+  box-shadow: inset 0 3px 0 var(--workshop-ledge, var(--border));
   content: "";
 }
 
@@ -66,11 +49,7 @@
   height: 12%;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse closest-side,
-    color-mix(in srgb, var(--furniture-outline) 31%, transparent),
-    transparent 100%
-  );
+  background: color-mix(in srgb, var(--furniture-outline) 22%, transparent);
   content: "";
 }
 
@@ -82,27 +61,13 @@
   --furniture-lamp: #ffd694;
 
   min-height: clamp(13rem, 36vw, 22rem);
-  border-radius: 1.1rem;
-}
-
-.cabinet-scene[data-variant="showcase"]::before {
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 3rem,
-      color-mix(in srgb, var(--furniture-outline) 12%, transparent) 3rem 3.05rem
-    ),
-    linear-gradient(
-      180deg,
-      var(--furniture-floor),
-      color-mix(in srgb, var(--furniture-floor) 45%, var(--canvas))
-    );
+  border-radius: 0.58rem;
 }
 
 [data-theme="dark"] .cabinet-scene[data-variant="showcase"] {
   --furniture-lamp: #ffd7a0;
-  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 14%, #201b27);
-  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 16%, #302632);
+  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 14%, #302639);
+  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 16%, #504055);
 }
 
 .cabinet-scene[data-variant="preview"] {
@@ -146,11 +111,7 @@
   transform: skewY(-18deg);
   transform-origin: left;
   border-radius: 0 8% 14% 0;
-  background: linear-gradient(
-    110deg,
-    var(--furniture-shadow) 32%,
-    var(--furniture-body) 180%
-  );
+  background: var(--furniture-shadow);
 }
 
 .cabinet-furniture-case {
@@ -161,11 +122,7 @@
   gap: 5%;
   padding: 5%;
   border-radius: 3% 3% 5% 5% / 5% 5% 7% 7%;
-  background: linear-gradient(
-    145deg,
-    var(--furniture-body),
-    var(--furniture-shadow)
-  );
+  background: var(--furniture-body);
   box-shadow: inset 0 0 0 var(--cabinet-line)
     color-mix(in srgb, var(--furniture-highlight) 80%, transparent);
 }
@@ -174,9 +131,7 @@
 .cabinet-furniture-drawer {
   position: relative;
   border: var(--cabinet-line) solid var(--furniture-outline);
-  background:
-    linear-gradient(134deg, #fff4df45, transparent 43%, #673d2225),
-    var(--furniture-panel);
+  background: var(--furniture-panel);
   box-shadow:
     inset 0 0 0 var(--cabinet-line) var(--furniture-highlight),
     0 calc(var(--cabinet-line) * 1.4)
@@ -234,11 +189,7 @@
   transform: rotateY(180deg);
   border: var(--cabinet-line) solid var(--furniture-outline);
   border-radius: 12% 12% 9% 9%;
-  background: linear-gradient(
-    145deg,
-    var(--furniture-panel),
-    var(--furniture-shadow)
-  );
+  background: var(--furniture-panel);
   box-shadow: inset 0 0 0 var(--cabinet-line) var(--furniture-highlight);
 }
 
@@ -262,13 +213,7 @@
   overflow: hidden;
   border: var(--cabinet-line) solid var(--furniture-outline);
   border-radius: 5% 5% 3% 3%;
-  background:
-    repeating-linear-gradient(93deg, transparent 0 16px, #26191328 17px 19px),
-    linear-gradient(
-      150deg,
-      color-mix(in srgb, var(--furniture-shadow) 50%, #302023),
-      color-mix(in srgb, var(--furniture-body) 70%, #493031)
-    );
+  background: color-mix(in srgb, var(--furniture-shadow) 60%, #352035);
   box-shadow: inset 0 0 0 calc(var(--cabinet-line) * 1.4) #2516225c;
 }
 
@@ -276,11 +221,7 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: radial-gradient(
-    ellipse at 51% 0,
-    color-mix(in srgb, var(--furniture-lamp) 74%, transparent),
-    transparent 76%
-  );
+  background: var(--furniture-lamp);
   content: "";
   opacity: 0;
   pointer-events: none;
@@ -288,7 +229,7 @@
 }
 
 [data-open="true"] .cabinet-furniture-interior::before {
-  opacity: 0.75;
+  opacity: 0.19;
   transition-delay: 90ms;
 }
 
@@ -377,7 +318,10 @@
   width: 16%;
   height: 34%;
   border-radius: 70% 70% 40% 40%;
-  background: linear-gradient(140deg, #c3d9cc, #679585);
+  background: #84b39a;
+  box-shadow:
+    inset -2px -1px 0 #5f8f77,
+    0 1px 1px #2e14244d;
 }
 
 .cabinet-furniture-prop-vase::before {
@@ -427,31 +371,25 @@
     .cabinet-furniture-drawer,
     .cabinet-furniture-side
   ) {
-  background-image:
-    linear-gradient(90deg, #fff1d95c, transparent 25%, #64361633),
-    repeating-linear-gradient(
-      94deg,
-      color-mix(in srgb, var(--furniture-outline) 22%, transparent) 0 1px,
-      transparent 1px 4px,
-      #fff1d944 4px 5px,
-      transparent 5px 9px
-    );
+  background-image: repeating-linear-gradient(
+    94deg,
+    color-mix(in srgb, var(--furniture-outline) 22%, transparent) 0 1px,
+    transparent 1px 4px,
+    #fff1d944 4px 5px,
+    transparent 5px 9px
+  );
 }
 
 [data-finish="checker"]
   :is(.cabinet-furniture-door, .cabinet-furniture-drawer) {
-  background-image:
-    linear-gradient(140deg, #fff4df55, transparent 46%, #623b2420),
-    conic-gradient(
-      from 90deg,
-      #fff8eb80 25%,
-      transparent 0 50%,
-      #fff8eb80 0 75%,
-      transparent 0
-    );
-  background-size:
-    auto,
-    clamp(0.44rem, 5cqw, 1.8rem) clamp(0.44rem, 5cqw, 1.8rem);
+  background-image: conic-gradient(
+    from 90deg,
+    #fff8eb80 25%,
+    transparent 0 50%,
+    #fff8eb80 0 75%,
+    transparent 0
+  );
+  background-size: clamp(0.44rem, 5cqw, 1.8rem) clamp(0.44rem, 5cqw, 1.8rem);
 }
 
 .cabinet-furniture-plaque {
@@ -481,8 +419,10 @@
   position: absolute;
   border: var(--cabinet-line) solid #65422c;
   border-radius: 2rem;
-  background: linear-gradient(150deg, #fff0ba 10%, #e3b460 48%, #9a6541 100%);
-  box-shadow: 0 var(--cabinet-line) #462c204f;
+  background: #e3b460;
+  box-shadow:
+    inset 0 var(--cabinet-line) #ffeab3,
+    0 var(--cabinet-line) #462c204f;
   content: "";
 }
 
@@ -511,13 +451,11 @@
 .cabinet-furniture-base {
   z-index: 1;
   border-radius: 4% / 27%;
-  background: linear-gradient(
-    180deg,
-    var(--furniture-highlight) 0 28%,
-    var(--furniture-body) 30% 63%,
-    var(--furniture-shadow) 100%
-  );
-  box-shadow: 0 calc(var(--cabinet-line) * 1.4) #442d2142;
+  background: var(--furniture-body);
+  box-shadow:
+    inset 0 var(--cabinet-line) var(--furniture-highlight),
+    inset 0 calc(var(--cabinet-line) * -1) var(--furniture-shadow),
+    0 calc(var(--cabinet-line) * 1.4) #442d2142;
 }
 
 .cabinet-furniture-crown {
@@ -536,11 +474,7 @@
   height: 13%;
   transform: rotate(7deg);
   border-radius: 20% 20% 35% 35%;
-  background: linear-gradient(
-    105deg,
-    var(--furniture-body),
-    var(--furniture-shadow)
-  );
+  background: var(--furniture-shadow);
 }
 
 .cabinet-furniture-foot-right {

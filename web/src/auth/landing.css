@@ -1,18 +1,15 @@
 .landing {
-  --landing-edge: rgb(127 101 84 / 19%);
-  --landing-accent: #98502b;
-  --mascot-stage: #dbe7fb;
-  --mascot-line: #9eb7df;
-  --mascot-paper: #eef5ff;
-  --mascot-shadow: rgb(115 66 37 / 28%);
-  --glass-amber: rgb(254 203 154 / 73%);
-  --glass-blue: rgb(166 204 226 / 52%);
-  --glass-shade: rgb(78 59 46 / 14%);
-  --glass-surface: color-mix(in srgb, var(--surface) 64%, transparent);
-  --glass-border: color-mix(in srgb, var(--surface) 89%, var(--outline));
-  --preview-shadow: 0 12px 45px -26px rgb(100 78 58 / 49%);
-  --note-bg: #fff1cf;
-  --note-ink: #634d29;
+  --landing-edge: #b79b86;
+  --landing-accent: #843e28;
+  --landing-frame: #765349;
+  --landing-depth: #b77e64;
+  --landing-board: #f0c7a3;
+  --mascot-stage: #c4dddf;
+  --mascot-line: #577777;
+  --mascot-paper: #e8f2e7;
+  --mascot-shadow: #a7c2bb;
+  --note-bg: #f3dfab;
+  --note-ink: #614827;
 
   position: relative;
   isolation: isolate;
@@ -24,20 +21,17 @@
 }
 
 :root[data-theme="dark"] .landing {
-  --landing-edge: rgb(230 214 199 / 19%);
-  --landing-accent: #f4b68a;
-  --mascot-stage: #293651;
-  --mascot-line: #465a80;
-  --mascot-paper: #1b263a;
-  --mascot-shadow: rgb(0 0 0 / 44%);
-  --glass-amber: rgb(161 102 70 / 65%);
-  --glass-blue: rgb(75 106 148 / 61%);
-  --glass-shade: rgb(0 0 0 / 33%);
-  --glass-surface: color-mix(in srgb, var(--surface) 68%, transparent);
-  --glass-border: color-mix(in srgb, var(--surface) 64%, var(--outline));
-  --preview-shadow: 0 18px 45px -25px rgb(0 0 0 / 60%);
-  --note-bg: #433820;
-  --note-ink: #f2d7a1;
+  --landing-edge: #786d8c;
+  --landing-accent: #ffc09e;
+  --landing-frame: #a78db4;
+  --landing-depth: #151022;
+  --landing-board: #453152;
+  --mascot-stage: #374867;
+  --mascot-line: #9baac8;
+  --mascot-paper: #273550;
+  --mascot-shadow: #252b49;
+  --note-bg: #503d38;
+  --note-ink: #ffdfae;
 }
 
 .landing-header,
@@ -93,9 +87,10 @@
 
 .landing-start {
   padding-inline: 0.9rem;
-  border: 1px solid var(--cabinet-border);
+  border: 1px solid var(--landing-frame);
   background: var(--cabinet-bg);
   color: var(--cabinet-ink);
+  box-shadow: 0 2px 0 var(--landing-depth);
 }
 
 .landing-start:hover {
@@ -144,16 +139,16 @@
 .landing-example {
   display: grid;
   grid-area: example;
-  grid-template-columns: minmax(6.5rem, 0.92fr) minmax(0, 1.32fr);
+  grid-template-columns: minmax(6rem, 0.66fr) minmax(0, 1.55fr);
   align-self: start;
   gap: clamp(0.6rem, 1.5vw, 1rem);
-  width: min(100%, 36rem);
-  padding: 0.52rem;
+  width: min(100%, 38rem);
+  padding: 0.58rem;
   scroll-margin-top: 1.15rem;
-  border: 1px solid var(--border);
-  border-radius: 1.6rem;
-  background: var(--surface);
-  box-shadow: var(--preview-shadow);
+  border: 2px solid var(--landing-frame);
+  border-radius: 1.1rem;
+  background: var(--landing-board);
+  box-shadow: 0 4px 0 var(--landing-depth);
 }
 
 .landing-mascot {
@@ -164,8 +159,8 @@
   min-width: 0;
   overflow: hidden;
   padding: 0.4rem clamp(0.25rem, 1.25vw, 0.85rem) 0.65rem;
-  border: 1px solid var(--mascot-line);
-  border-radius: 1.1rem;
+  border: 1px solid var(--landing-frame);
+  border-radius: 0.74rem;
   background: var(--mascot-stage);
 }
 
@@ -174,14 +169,19 @@
   z-index: -1;
   inset: 13% 8%;
   border: 1px solid var(--mascot-line);
-  border-radius: 50% 50% 0.65rem 0.65rem;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 15px,
-      color-mix(in srgb, var(--mascot-line) 26%, transparent) 15px 16px
-    ),
-    var(--mascot-paper);
+  border-radius: 5rem 5rem 0.4rem 0.4rem;
+  background: var(--mascot-paper);
+  box-shadow: inset 0 -5px 0 var(--mascot-shadow);
+  content: "";
+}
+
+.landing-mascot::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto 10% 12%;
+  height: 11%;
+  border-radius: 50%;
+  background: var(--mascot-shadow);
   content: "";
 }
 
@@ -190,21 +190,14 @@
   width: 100%;
   max-width: 13rem;
   height: auto;
-  filter: drop-shadow(0 0.4rem 0.35rem var(--mascot-shadow));
 }
 
 .landing-preview {
   min-width: 0;
   padding: clamp(0.7rem, 1.7vw, 1.15rem);
-  border: 1px solid var(--cabinet-border);
-  border-radius: 1.12rem;
-  background: linear-gradient(
-    150deg,
-    var(--surface) 52%,
-    color-mix(in srgb, var(--cabinet-bg) 55%, var(--surface))
-  );
-  box-shadow: 0 3px 0
-    color-mix(in srgb, var(--cabinet-border) 75%, var(--outline));
+  border: 1px solid var(--landing-frame);
+  border-radius: 0.74rem;
+  background: var(--surface);
 }
 
 .landing-preview-header {
@@ -212,7 +205,6 @@
   align-items: center;
   gap: 0.8rem;
   padding-bottom: 0.65rem;
-  border-bottom: 1px solid var(--border);
 }
 
 .landing-preview-icon {
@@ -221,7 +213,7 @@
   aspect-ratio: 1;
   flex: none;
   place-items: center;
-  border: 1px solid var(--cabinet-border);
+  border: 1px solid var(--landing-frame);
   border-radius: 0.8rem;
   background: var(--cabinet-bg);
   color: var(--cabinet-ink);
@@ -243,21 +235,25 @@
 
 .landing-preview-items {
   display: grid;
-  gap: 0.12rem;
-  padding-top: 0.42rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
 .landing-preview-items button {
-  display: flex;
+  display: grid;
   width: 100%;
+  height: 100%;
   min-width: 0;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.48rem;
-  padding: 0.22rem 0.3rem;
-  border: 1px solid transparent;
-  border-radius: 0.65rem;
-  text-align: start;
+  min-height: 5rem;
+  align-content: start;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.25rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.52rem;
+  background: var(--canvas);
+  box-shadow: 0 2px 0 var(--panel-depth);
+  text-align: center;
 }
 
 .landing-preview-items button:hover {
@@ -265,10 +261,11 @@
 }
 
 .landing-preview-items [aria-pressed="true"] {
-  border-color: var(--cabinet-border);
+  border-color: var(--active-ink);
   background: var(--cabinet-bg);
-  box-shadow: inset 0 -2px 0
-    color-mix(in srgb, var(--cabinet-border) 85%, var(--surface));
+  box-shadow:
+    0 2px 0 var(--landing-depth),
+    inset 0 0 0 1px var(--active-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -283,11 +280,12 @@
 
 .landing-item-copy {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .landing-item-detail {
-  min-height: 4.2em;
-  margin-top: 0.55rem;
+  min-height: 4.4em;
+  margin-top: 0.75rem;
   padding: 0.5rem 0.65rem;
   border-radius: 0.64rem;
   background: var(--sky-bg);
@@ -348,12 +346,11 @@
 .landing-account-scene::before {
   position: absolute;
   z-index: -1;
-  inset: -3.4rem -4.2rem -3.2rem -3rem;
-  border-radius: 40%;
-  filter: blur(32px);
-  background:
-    radial-gradient(ellipse at 27% 22%, var(--glass-amber), transparent 62%),
-    radial-gradient(ellipse at 82% 78%, var(--glass-blue), transparent 64%);
+  inset: 0.3rem 0.8rem 0.3rem -0.8rem;
+  transform: rotate(-3deg);
+  border: 2px solid var(--landing-frame);
+  border-radius: 1.1rem;
+  background: var(--landing-board);
   content: "";
   pointer-events: none;
 }
@@ -361,20 +358,10 @@
 .landing-account {
   scroll-margin-top: 1.15rem;
   padding: clamp(1.25rem, 3vw, 2.05rem);
-  border: 1px solid var(--glass-border);
-  border-radius: 1.75rem;
+  border: 2px solid var(--landing-frame);
+  border-radius: 1.1rem;
   background: var(--surface);
-  box-shadow:
-    0 24px 62px -33px var(--glass-shade),
-    0 2px 9px -5px var(--glass-shade);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .landing-account {
-    background: var(--glass-surface);
-    -webkit-backdrop-filter: blur(24px) saturate(135%);
-    backdrop-filter: blur(24px) saturate(135%);
-  }
+  box-shadow: 0 5px 0 var(--landing-depth);
 }
 
 .landing-account:focus-visible,
@@ -387,11 +374,11 @@
 .landing-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.24rem;
+  gap: 0.3rem;
+  padding: 0.28rem;
   border: 1px solid var(--landing-edge);
-  border-radius: 0.78rem;
-  background: color-mix(in srgb, var(--canvas) 77%, transparent);
+  border-radius: 0.62rem;
+  background: var(--canvas);
 }
 
 .landing-tabs a {
@@ -411,10 +398,10 @@
 }
 
 .landing-tabs [aria-current="page"] {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 2px 5px var(--glass-shade);
+  border-color: var(--landing-frame);
+  background: var(--active-bg);
+  color: var(--active-ink);
+  box-shadow: 0 2px 0 var(--landing-depth);
 }
 
 .landing-account-body {
@@ -424,8 +411,8 @@
 .landing-account h2 {
   margin-bottom: 1.3rem;
   color: var(--ink);
-  font: 750 clamp(1.65rem, 3vw, 2.23rem) / 1.08 var(--body-font);
-  letter-spacing: -0.062em;
+  font: 900 clamp(1.65rem, 3vw, 2.23rem) / 1.08 var(--display-font);
+  letter-spacing: -0.037em;
 }
 
 .landing-account h2:focus-visible {
@@ -438,12 +425,14 @@
 }
 
 .landing-account .auth-field input {
-  background: color-mix(in srgb, var(--surface) 90%, var(--canvas));
+  background: var(--canvas);
 }
 
 .landing-account .auth-primary {
   min-height: 2.95rem;
   margin-top: 0.35rem;
+  border-color: var(--landing-frame);
+  box-shadow: 0 3px 0 var(--landing-depth);
 }
 
 .landing-account .auth-feedback + .auth-primary {
@@ -490,10 +479,6 @@
   .landing-intro > p {
     margin-top: 1rem;
   }
-
-  .landing-account-scene::before {
-    inset: -1.1rem -2rem -1.5rem;
-  }
 }
 
 @media (max-width: 36rem) {
@@ -502,7 +487,7 @@
   }
 
   .landing-example {
-    grid-template-columns: minmax(6rem, 0.76fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(5.8rem, 0.55fr) minmax(0, 1.3fr);
   }
 
   .landing-preview-header {
@@ -533,6 +518,10 @@
 }
 
 @media (max-width: 25rem) {
+  .landing-account-scene::before {
+    display: none;
+  }
+
   .landing-example {
     grid-template-columns: minmax(0, 1fr);
   }

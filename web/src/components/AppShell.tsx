@@ -1,4 +1,4 @@
-import { ArrowUpRight, LayoutGrid, Settings2 } from "lucide-react";
+import { ArrowUpRight, House, Settings2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -14,7 +14,7 @@ import { useProfile } from "../profile/use-profile";
 import { BrandLink } from "./BrandLink";
 
 const navigation = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutGrid },
+  { label: "Room", to: "/dashboard", icon: House },
   { label: "Settings", to: "/settings", icon: Settings2 },
 ];
 
@@ -34,7 +34,7 @@ export function AppShell() {
           ? "Trash"
           : pathname.startsWith("/cabinets/")
             ? "Cabinet"
-            : "Dashboard";
+            : "Cabinet room";
     document.title = `${title} · Cubby`;
     if (previousPath.current !== pathname) {
       previousPath.current = pathname;
@@ -49,42 +49,44 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <div className="app-sidebar">
-        <BrandLink to="/dashboard" />
+      <header className="room-toolbar">
+        <div className="room-toolbar-inner">
+          <BrandLink to="/dashboard" />
 
-        <nav className="main-navigation" aria-label="Main navigation">
-          {navigation.map(({ label, to, icon: Icon }) => (
-            <NavLink key={to} to={to} end className="nav-link">
-              <span className="nav-link-icon" aria-hidden="true">
-                <Icon size={19} strokeWidth={2.25} />
-              </span>
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
+          <nav className="main-navigation" aria-label="Main navigation">
+            {navigation.map(({ label, to, icon: Icon }) => (
+              <NavLink key={to} to={to} end className="nav-link">
+                <span className="nav-link-icon" aria-hidden="true">
+                  <Icon size={19} strokeWidth={2.25} />
+                </span>
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
 
-        <Link
-          className="shell-profile"
-          to="/settings"
-          aria-label="Open profile settings"
-        >
-          <span className="shell-profile-avatar">
-            <ProfileAvatar
-              displayName={displayName}
-              email={account.email}
-              url={profile.data?.avatarUrl ?? null}
+          <Link
+            className="shell-profile"
+            to="/settings"
+            aria-label="Open profile settings"
+          >
+            <span className="shell-profile-avatar">
+              <ProfileAvatar
+                displayName={displayName}
+                email={account.email}
+                url={profile.data?.avatarUrl ?? null}
+              />
+            </span>
+            <span className="shell-profile-label">
+              {displayName ?? "Your profile"}
+            </span>
+            <ArrowUpRight
+              className="shell-profile-arrow"
+              size={16}
+              aria-hidden="true"
             />
-          </span>
-          <span className="shell-profile-label">
-            {displayName ?? "Your profile"}
-          </span>
-          <ArrowUpRight
-            className="shell-profile-arrow"
-            size={16}
-            aria-hidden="true"
-          />
-        </Link>
-      </div>
+          </Link>
+        </div>
+      </header>
 
       <main className="page-content" id="main-content" ref={main} tabIndex={-1}>
         <Outlet context={account} />

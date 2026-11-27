@@ -234,5 +234,7 @@ export async function signIntoDashboard(page: Page) {
   await mockAuth(page);
   await page.goto("/login");
   await submitLogin(page);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
 }

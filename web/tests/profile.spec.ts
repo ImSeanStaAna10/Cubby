@@ -101,7 +101,7 @@ test("edits the profile and uses the saved picture as the Dashboard friend's hea
     settings.getByRole("status").filter({ hasText: "Photo saved." }),
   ).toBeVisible();
 
-  await nav.getByRole("link", { name: "Dashboard" }).click();
+  await nav.getByRole("link", { name: "Room" }).click();
   await expect(
     page.getByText("Hi, Sean! Welcome back to Cubby."),
   ).toBeVisible();
@@ -148,7 +148,7 @@ test("edits the profile and uses the saved picture as the Dashboard friend's hea
   await expect(name).toHaveValue("");
   await expect(saveName).toBeDisabled();
 
-  await nav.getByRole("link", { name: "Dashboard" }).click();
+  await nav.getByRole("link", { name: "Room" }).click();
   await expect(friend.locator(".profile-avatar")).toHaveText("CT");
   await expect(friend.locator("img")).toHaveCount(0);
   await nav.getByRole("link", { name: "Settings" }).click();

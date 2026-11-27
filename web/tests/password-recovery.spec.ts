@@ -70,7 +70,9 @@ test("requests and completes a password reset with a PKCE recovery link", async 
     "Check your email and password",
   );
   await submitLogin(page, newPassword);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
 });
 
 test("handles an expired link and lets the visitor retry a rate-limited request", async ({
@@ -108,7 +110,9 @@ test("requires a recovery session, even with an ordinary sign-in session", async
   ).toBeVisible();
   await page.goto("/login");
   await submitLogin(page);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
   await page.goto("/reset-password");
   await expect(
     page.getByRole("heading", { name: "Reset link unavailable" }),
@@ -125,7 +129,9 @@ test("changes the password from Settings after verifying the current password", 
   const auth = await mockAuth(page);
   await page.goto("/login");
   await submitLogin(page);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Settings" })

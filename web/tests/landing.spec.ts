@@ -29,7 +29,7 @@ test("shows the public landing and side-mounted account switcher", async ({
   await footer.getByRole("link", { name: "Back to top" }).click();
   await expect(page).toHaveURL(/#landing-top$/);
   await expect(header).toBeInViewport();
-  await expect(account).toHaveCSS("backdrop-filter", /blur\(24px\)/);
+  await expect(account).toHaveCSS("backdrop-filter", "none");
   const introBounds = await intro.boundingBox();
   const accountBounds = await account.boundingBox();
   expect(accountBounds?.x).toBeGreaterThan(
@@ -63,7 +63,9 @@ test("shows the public landing and side-mounted account switcher", async ({
   await expect(page).toHaveURL(/\/login$/);
   await submitLogin(page);
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
 });
 
 test("keeps the account panel reachable on narrow screens", async ({

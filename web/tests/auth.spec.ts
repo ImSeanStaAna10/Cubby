@@ -56,7 +56,9 @@ test("validates signup passwords and handles email confirmation", async ({
   expect(auth.getSignupRedirect()).toBe("http://127.0.0.1:4173/auth/callback");
 
   await page.goto("/auth/callback?code=fixture-confirmation-code");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
   expect(auth.accountHeaders).toContain("Bearer " + auth.jwt);
 });
 
@@ -68,11 +70,15 @@ test("keeps private screens hidden during an API outage and offers retry", async
   await page.goto("/login");
   await submitLogin(page);
   await expect(page.getByRole("alert")).toContainText("verify your account");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cabinet room" })).toHaveCount(
+    0,
+  );
 
   auth.setAccountStatus(200);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
 });
 
 test("rejects sessions the Express API cannot verify", async ({ page }) => {
@@ -81,7 +87,9 @@ test("rejects sessions the Express API cannot verify", async ({ page }) => {
   await page.goto("/login");
   await submitLogin(page);
   await expect(page.getByRole("alert")).toContainText("sign in again");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cabinet room" })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -105,7 +113,9 @@ test("signs in with Google through Supabase PKCE and verifies the account", asyn
   await page.getByRole("button", { name: "Continue with Google" }).click();
 
   await expect(page.getByRole("alert")).toContainText("verify your account");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cabinet room" })).toHaveCount(
+    0,
+  );
   const authorization = auth.getGoogleAuthorization()?.searchParams;
   expect(authorization?.get("provider")).toBe("google");
   expect(authorization?.get("redirect_to")).toBe(
@@ -117,7 +127,9 @@ test("signs in with Google through Supabase PKCE and verifies the account", asyn
 
   auth.setAccountStatus(200);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 

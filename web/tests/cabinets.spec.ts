@@ -172,7 +172,7 @@ async function login(page: Page) {
   await page.goto("/login");
   await submitLogin(page);
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Cabinet room", exact: true }),
   ).toBeVisible();
 }
 

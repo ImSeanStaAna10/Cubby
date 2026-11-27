@@ -39,6 +39,8 @@
 - The frontend now opens the illustrated cabinet doors to reveal the saved shelves and their controls. Decorative props preview where future entries will sit. Dashboard, navigation, Settings, Trash, and the public cabinet preview share tactile controls and light and dark styling. Motion honors the reduced-motion setting.
 - Dashboard, Cabinet, Trash, and Settings load in separate route chunks. The initial application JavaScript went from 134.60 kB to 123.52 kB gzip in the local production build. Cabinet data stays fresh in memory for 30 seconds and unused queries expire after two minutes. The frontend drops old account and session caches, and shelf requests start when the cabinet opens.
 - The final checks passed with 25 Chromium tests and 30 API tests. The browser suite verifies keyboard opening and closing, saved shelf order, light and dark layouts, 320px mobile, and a single shelf request across close and reopen.
+- The Cabinet room now centers the furniture collection on a physical display shelf and sets Cubby and the profile character in a window nook. A compact toolbar replaces the desktop sidebar, and mobile keeps a bottom dock. Room surfaces, sign-in, Settings, and Trash use solid colors and outlines. Patterned CSS is limited to the cabinet materials and illustrated props.
+- The room redesign passed the 25-test Chromium suite, and the final spacing pass passed 12 focused browser tests. Desktop light mode and narrow dark mode were also checked with populated cabinet fixtures.
 
 ## Next
 

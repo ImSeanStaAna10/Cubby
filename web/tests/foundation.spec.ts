@@ -7,12 +7,12 @@ test("navigates desktop screens and preserves the theme within the tab", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIntoDashboard(page);
   await page.goto("/");
-  await expect(page).toHaveTitle("Dashboard · Cubby");
+  await expect(page).toHaveTitle("Cabinet room · Cubby");
   await expect(
     page.getByRole("heading", { name: "Your cabinets" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Recent entries" }),
+    page.getByRole("complementary", { name: "Cubby and your character" }),
   ).toBeVisible();
   await expect(page.locator(".mascot-frame img")).toHaveJSProperty(
     "complete",
@@ -39,7 +39,7 @@ test("navigates desktop screens and preserves the theme within the tab", async (
 
   await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await navigation.getByRole("link", { name: "Dashboard" }).click();
+  await navigation.getByRole("link", { name: "Room" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

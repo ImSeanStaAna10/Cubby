@@ -1,11 +1,4 @@
-import {
-  Archive,
-  ArrowUpRight,
-  Bookmark,
-  Clock3,
-  Hand,
-  Sparkle,
-} from "lucide-react";
+import { ArrowUpRight, Hand, Sparkle } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 
@@ -58,29 +51,66 @@ export function DashboardPage() {
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="Dashboard"
+        title="Cabinet room"
         description={
           displayName
             ? "Hi, " + displayName + "! Welcome back to Cubby."
-            : "A little place for everything you want to keep."
+            : "Pick a cabinet to open it, or build a new one."
         }
       />
 
-      <section className="dashboard-welcome" aria-labelledby="welcome-heading">
-        <div className="dashboard-welcome-copy">
-          <h2 id="welcome-heading">Your cabinet room</h2>
-          <p>
-            {displayName || avatarUrl
-              ? "Open a cabinet to see the shelves you’ve arranged."
-              : "Add your name and a photo to personalize your Dashboard."}
-          </p>
-          <div className="dashboard-welcome-actions">
-            <a className="dashboard-browse-link" href="#cabinet-heading">
-              <Archive size={17} aria-hidden="true" /> Browse cabinets
-            </a>
-            <Link className="dashboard-profile-link" to="/settings">
-              Edit profile <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
+      <div className="dashboard-room">
+        <DashboardCabinets />
+        <aside className="dashboard-nook" aria-label="Cubby and your character">
+          <div className="dashboard-scene">
+            <div className="dashboard-window" aria-hidden="true">
+              <span className="dashboard-window-orb" />
+              <span className="dashboard-window-cloud" />
+              <span className="dashboard-window-stars">
+                <Sparkle size={12} />
+                <Sparkle size={9} />
+              </span>
+              <span className="dashboard-window-frame" />
+            </div>
+            <div className="dashboard-scene-cubby mascot-frame" ref={mascot}>
+              <img
+                src={cabinetMascot}
+                alt=""
+                width={512}
+                height={512}
+                fetchPriority="high"
+              />
+            </div>
+            <div
+              className="dashboard-friend"
+              ref={friend}
+              role="img"
+              aria-label="Your profile as Cubby's friend"
+            >
+              <span className="dashboard-friend-head">
+                <ProfileAvatar
+                  displayName={displayName}
+                  email={account.email}
+                  url={avatarUrl}
+                />
+              </span>
+              <span className="dashboard-friend-body" aria-hidden="true">
+                <span className="dashboard-friend-strap" />
+              </span>
+              <span className="dashboard-friend-feet" aria-hidden="true" />
+            </div>
+            {waves > 0 && (
+              <span
+                className="dashboard-wave-marks"
+                key={waves}
+                aria-hidden="true"
+              >
+                <Sparkle size={28} />
+                <Sparkle size={17} />
+              </span>
+            )}
+          </div>
+          <div className="dashboard-nook-actions">
             <button
               className="dashboard-wave"
               type="button"
@@ -88,76 +118,15 @@ export function DashboardPage() {
             >
               <Hand size={17} aria-hidden="true" /> Wave to Cubby
             </button>
+            <Link className="dashboard-profile-link" to="/settings">
+              Edit profile <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
           </div>
           <p className="dashboard-wave-reply" aria-live="polite">
             {waves > 0 && <span key={waves}>Cubby waves back!</span>}
           </p>
-        </div>
-
-        <div className="dashboard-scene">
-          <div className="dashboard-scene-stars" aria-hidden="true">
-            <Sparkle size={20} />
-            <Sparkle size={13} />
-            <Sparkle size={25} />
-          </div>
-          <div className="dashboard-scene-cubby mascot-frame" ref={mascot}>
-            <img
-              src={cabinetMascot}
-              alt=""
-              width={512}
-              height={512}
-              fetchPriority="high"
-            />
-          </div>
-          <div
-            className="dashboard-friend"
-            ref={friend}
-            role="img"
-            aria-label="Your profile as Cubby's friend"
-          >
-            <span className="dashboard-friend-head">
-              <ProfileAvatar
-                displayName={displayName}
-                email={account.email}
-                url={avatarUrl}
-              />
-            </span>
-            <span className="dashboard-friend-body" aria-hidden="true">
-              <span className="dashboard-friend-strap" />
-            </span>
-            <span className="dashboard-friend-feet" aria-hidden="true" />
-          </div>
-          {waves > 0 && (
-            <span
-              className="dashboard-wave-marks"
-              key={waves}
-              aria-hidden="true"
-            >
-              <Sparkle size={28} />
-              <Sparkle size={17} />
-            </span>
-          )}
-        </div>
-      </section>
-
-      <DashboardCabinets />
-      <section
-        className="content-panel dashboard-empty-card"
-        aria-labelledby="recent-heading"
-      >
-        <div className="panel-heading">
-          <span className="section-icon" aria-hidden="true">
-            <Clock3 size={22} />
-          </span>
-          <h2 id="recent-heading">Recent entries</h2>
-        </div>
-        <div className="dashboard-empty-content">
-          <strong>
-            <Bookmark size={16} aria-hidden="true" /> Nothing saved yet
-          </strong>
-          <p>Your saved items will appear here.</p>
-        </div>
-      </section>
+        </aside>
+      </div>
     </div>
   );
 }
