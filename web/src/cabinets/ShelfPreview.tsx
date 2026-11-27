@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ShelfBookmarks } from "../entries/ShelfBookmarks";
 import { ShelfNotes } from "../entries/ShelfNotes";
+import { ShelfPhysicalItems } from "../entries/ShelfPhysicalItems";
 import { ShelfMovies } from "../entries/ShelfMovies";
 import { CabinetDialog } from "./CabinetDialog";
 import { readShelfLink } from "./shelf-link";
@@ -34,6 +35,7 @@ export function ShelfPreview({ shelfId, name, onClose }: ShelfPreviewProps) {
       <ShelfBookmarks shelfId={shelfId} />
       <ShelfNotes shelfId={shelfId} />
       <ShelfMovies shelfId={shelfId} />
+      <ShelfPhysicalItems shelfId={shelfId} />
     </ShelfPreviewPanel>
   ) : (
     <CabinetDialog title={title} pending={false} onClose={onClose} sheet>
@@ -41,6 +43,7 @@ export function ShelfPreview({ shelfId, name, onClose }: ShelfPreviewProps) {
       <ShelfBookmarks shelfId={shelfId} />
       <ShelfNotes shelfId={shelfId} />
       <ShelfMovies shelfId={shelfId} />
+      <ShelfPhysicalItems shelfId={shelfId} />
       <button
         type="button"
         className="cabinet-button cabinet-shelf-back"

@@ -4,9 +4,45 @@ import { readId, readPage } from "../cabinets/cabinets.validation.js";
 import type { EntryUpdate, NewEntryFields } from "./entries.service.js";
 import { movieHttpsUrl } from "./movie-url.js";
 
-const updateFields = ["title", "url", "description"];
-const createFields = ["shelfId", "type", ...updateFields];
+const entryFields = ["title", "description"];
+const createFields = ["shelfId", "type", ...entryFields];
 const movieFields = ["kind", "watchStatus", "sourceUrl", "posterUrl"];
+const physicalItemFields = ["quantity", "condition"];
+const detailFields: Record<EntryType, string[]> = {
+  bookmark: ["url"],
+  note: ["url"],
+  movie: movieFields,
+  physical_item: physicalItemFields,
+};
+
+function readQuantity(value: unknown) {
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2_147_483_647
+  ) {
+    return value;
+  }
+  throw new RequestError(
+    400,
+    "Enter a whole quantity from 1 to 2147483647.",
+    "quantity",
+  );
+}
+
+function readCondition(value: unknown) {
+  if (typeof value === "string") {
+    const condition = value.trim();
+    if (condition && !condition.includes("\0") && [...condition].length <= 80)
+      return condition;
+  }
+  throw new RequestError(
+    400,
+    "Enter a condition of 1 to 80 characters.",
+    "condition",
+  );
+}
 
 export function readMoviePreview(body: unknown) {
   const { sourceUrl } = readBody(body, ["sourceUrl"]);
@@ -92,11 +128,16 @@ function readNoteBody(value: unknown) {
 }
 
 function readEntryType(value: unknown): EntryType {
-  if (value === "bookmark" || value === "note" || value === "movie")
+  if (
+    value === "bookmark" ||
+    value === "note" ||
+    value === "movie" ||
+    value === "physical_item"
+  )
     return value;
   throw new RequestError(
     400,
-    "Choose bookmark, note, or movie as the entry type.",
+    "Choose bookmark, note, movie, or physical_item as the entry type.",
     "type",
   );
 }
@@ -140,28 +181,46 @@ export function readNewEntry(body: unknown): {
   shelfId: string;
   fields: NewEntryFields;
 } {
-  const input = readBody(body, [...createFields, ...movieFields]);
+  const input = readBody(body, [
+    ...createFields,
+    "url",
+    ...movieFields,
+    ...physicalItemFields,
+  ]);
   const type = readEntryType(input.type);
-  if (type !== "movie") readBody(input, createFields);
+  readBody(input, [...createFields, ...detailFields[type]]);
   const shelfId = readId(input.shelfId);
   const title = readTitle(input.title);
-  if (type === "movie") {
-    readBody(input, [
-      "shelfId",
-      "type",
-      "title",
-      "description",
-      ...movieFields,
-    ]);
+  if (type === "note") {
+    checkNoteFields(input);
+    return {
+      shelfId,
+      fields: { type, title, description: readNoteBody(input.description) },
+    };
+  }
+  const description =
+    input.description === undefined ? null : readDescription(input.description);
+  if (type === "physical_item") {
     return {
       shelfId,
       fields: {
         type,
         title,
-        description:
-          input.description === undefined
-            ? null
-            : readDescription(input.description),
+        description,
+        physicalItem: {
+          quantity: readQuantity(input.quantity),
+          condition: readCondition(input.condition),
+        },
+      },
+    };
+  }
+  if (type === "movie") {
+    return {
+      shelfId,
+      fields: {
+        type,
+        title,
+        description,
         movie: {
           kind: readMovieKind(input.kind),
           watchStatus: readWatchStatus(input.watchStatus),
@@ -177,34 +236,33 @@ export function readNewEntry(body: unknown): {
       },
     };
   }
-  if (type === "note") {
-    checkNoteFields(input);
-    return {
-      shelfId,
-      fields: { type, title, description: readNoteBody(input.description) },
-    };
-  }
   return {
     shelfId,
     fields: {
       type,
       title,
       url: readBookmarkUrl(input.url),
-      description:
-        input.description === undefined
-          ? null
-          : readDescription(input.description),
+      description,
     },
   };
 }
 
 export function readEntryUpdate(body: unknown, type: EntryType): EntryUpdate {
-  const input = readBody(
-    body,
-    type === "movie" ? ["title", "description", ...movieFields] : updateFields,
-  );
+  const input = readBody(body, [...entryFields, ...detailFields[type]]);
   if (type === "note") checkNoteFields(input);
   const fields: EntryUpdate = {};
+  if (type === "physical_item") {
+    const physicalItem: NonNullable<EntryUpdate["physicalItem"]> = {};
+    if (Object.hasOwn(input, "quantity"))
+      physicalItem.quantity = readQuantity(input.quantity);
+    if (Object.hasOwn(input, "condition"))
+      physicalItem.condition = readCondition(input.condition);
+    if (
+      physicalItem.quantity !== undefined ||
+      physicalItem.condition !== undefined
+    )
+      fields.physicalItem = physicalItem;
+  }
   if (
     type === "movie" &&
     movieFields.some((field) => Object.hasOwn(input, field))

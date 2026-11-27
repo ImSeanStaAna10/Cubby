@@ -74,9 +74,10 @@ model Entry {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  shelf    Shelf           @relation(fields: [shelfId], references: [id], onDelete: Cascade)
-  bookmark BookmarkDetail?
-  movie    MovieDetail?
+  shelf        Shelf               @relation(fields: [shelfId], references: [id], onDelete: Cascade)
+  bookmark     BookmarkDetail?
+  movie        MovieDetail?
+  physicalItem PhysicalItemDetail?
 
   @@index([shelfId, trashedAt, createdAt(sort: Desc), id(sort: Desc)])
   @@map("entries")
@@ -86,6 +87,7 @@ enum EntryType {
   bookmark
   note
   movie
+  physical_item
 
   @@map("entry_type")
 }
@@ -124,4 +126,14 @@ enum WatchStatus {
   finished
 
   @@map("watch_status")
+}
+
+model PhysicalItemDetail {
+  entryId   String @id @map("entry_id") @db.Uuid
+  quantity  Int
+  condition String @db.VarChar(80)
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@map("physical_item_details")
 }

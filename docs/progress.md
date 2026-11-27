@@ -70,11 +70,20 @@
 - Movies and series use the existing owner-scoped entry and Trash routes. The sixth migration applied to disposable PostgreSQL 17 with no Prisma schema drift and to hosted Supabase. The refreshed local API returned health `200` and signed-out preview `401` through Vite. [API examples](api-overview.md#movies--series)
 - All 42 Vitest and 32 Playwright tests passed. The 320px browser test verifies lookup, fallback, manual replacement, image rendering after reload, watch status editing, and restore. The live lookup returned posters for sample Rotten Tomatoes and TMDB pages.
 
+## Module 3 Entries · Physical Items
+
+- The entry API supports saving, reading, editing, and trashing physical items. Quantity is a positive whole number. Condition is required plain text up to 80 characters. Invalid edits preserve the previous values. [Physical Items spec](entry-physical-items-spec.md) · [API and Postman examples](api-overview.md#physical-items)
+- Physical items use the existing owner-scoped entry routes and retain their original shelf through Trash and restore. Individual and cabinet Trash behavior follows the other entry types.
+- The seventh migration applied to disposable PostgreSQL 17 with no schema drift, and row-level security was verified on `physical_item_details`. All 45 Vitest tests passed, including three for the new type. The API build, lint, formatting, and OpenAPI reference checks passed.
+- The hosted Supabase migration applied successfully. The refreshed local API returned `200` for health and `401` for signed-out Physical Items requests through Vite.
+- The shelf editor saves and edits quantity and condition, and shared Trash restores an item to its original shelf or permanently deletes it after confirmation. All 33 Playwright tests passed. The new 320px dark-mode test covers validation recovery, persistence after reload, restore, and permanent deletion. The web build, lint, and formatting checks passed.
+
 ## Next
 
 1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
 2. Review the [Movies & Series workflow](entry-movies-spec.md) with a signed-in account against hosted Supabase.
-3. Review the next Entries slice. The remaining scope includes physical items, categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
+3. Verify the [Physical Items workflow](entry-physical-items-spec.md) with a signed-in hosted account.
+4. Review categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
 
 ## Carried forward
 

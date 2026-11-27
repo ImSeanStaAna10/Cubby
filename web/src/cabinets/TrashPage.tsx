@@ -11,6 +11,8 @@ import {
   useMovieList,
   useNoteAccess,
   useNoteList,
+  usePhysicalItemAccess,
+  usePhysicalItemList,
 } from "../entries/use-entries";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
@@ -38,9 +40,11 @@ export function TrashPage() {
   const bookmarkAccess = useBookmarkAccess();
   const noteAccess = useNoteAccess();
   const movieAccess = useMovieAccess();
+  const physicalItemAccess = usePhysicalItemAccess();
   const bookmarks = useBookmarkList({ trash: true });
   const notes = useNoteList({ trash: true });
   const movies = useMovieList({ trash: true });
+  const physicalItems = usePhysicalItemList({ trash: true });
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -89,7 +93,7 @@ export function TrashPage() {
     action.isPending &&
     action.variables?.kind === "restore" &&
     action.variables.cabinet.id === undoCabinet?.id;
-  const noTrashedEntries = [bookmarks, notes, movies].every(
+  const noTrashedEntries = [bookmarks, notes, movies, physicalItems].every(
     (query) =>
       query.isSuccess &&
       query.data.pages.every(({ items }) => items.length === 0),
@@ -220,6 +224,11 @@ export function TrashPage() {
       />
       <TrashedEntries type="note" query={notes} access={noteAccess} />
       <TrashedEntries type="movie" query={movies} access={movieAccess} />
+      <TrashedEntries
+        type="physical_item"
+        query={physicalItems}
+        access={physicalItemAccess}
+      />
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}

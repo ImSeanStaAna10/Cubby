@@ -8,7 +8,13 @@ import type {
   Shelf,
 } from "../src/cabinets/cabinets-api";
 import { readShelfLink } from "../src/cabinets/shelf-link";
-import type { Bookmark, Movie, Note } from "../src/entries/entries-api";
+import type {
+  Bookmark,
+  Entry,
+  Movie,
+  Note,
+  PhysicalItem,
+} from "../src/entries/entries-api";
 import { mockAuth, submitLogin } from "./auth-fixture";
 
 const fixturePhoto = new URL(
@@ -27,13 +33,14 @@ async function cabinetFixture(
     failRestoreOnce?: boolean;
     failBookmarkSaveOnce?: boolean;
     failNoteSaveOnce?: boolean;
+    failPhysicalItemSaveOnce?: boolean;
   } = {},
 ) {
   const { jwt } = await mockAuth(page);
   const cabinets = new Map<string, Cabinet>();
   const shelves = new Map<string, Shelf>();
   const photos = new Map<string, string>();
-  const entries = new Map<string, Bookmark | Note | Movie>();
+  const entries = new Map<string, Entry>();
   const timestamps = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -71,10 +78,27 @@ async function cabinetFixture(
     }
     if (!id && method === "POST") {
       const fields = request.postDataJSON();
-      expect(["bookmark", "note", "movie"]).toContain(fields.type);
+      expect(["bookmark", "note", "movie", "physical_item"]).toContain(
+        fields.type,
+      );
       if (!isActiveShelf(fields.shelfId)) return notFound();
-      if (fields.type === "movie") {
-        const record: Movie = {
+      if (fields.type === "movie" || fields.type === "physical_item") {
+        if (
+          fields.type === "physical_item" &&
+          options.failPhysicalItemSaveOnce
+        ) {
+          options.failPhysicalItemSaveOnce = false;
+          return route.fulfill({
+            status: 400,
+            json: {
+              error: {
+                field: "condition",
+                message: "Review the condition and retry.",
+              },
+            },
+          });
+        }
+        const record: Movie | PhysicalItem = {
           ...fields,
           id: randomUUID(),
           trashedAt: null,
@@ -138,7 +162,7 @@ async function cabinetFixture(
       const shelfId = url.searchParams.get("shelfId") ?? "";
       if (!id && !isActiveShelf(shelfId)) return notFound();
       const type = url.searchParams.get("type") ?? "bookmark";
-      expect(["bookmark", "note", "movie"]).toContain(type);
+      expect(["bookmark", "note", "movie", "physical_item"]).toContain(type);
       const items = [...entries.values()]
         .filter(
           (item) =>
@@ -180,7 +204,7 @@ async function cabinetFixture(
       return route.fulfill({ status: 204 });
     }
     if (method === "PATCH") {
-      if (record.type === "movie") {
+      if (record.type === "movie" || record.type === "physical_item") {
         Object.assign(record, request.postDataJSON(), {
           updatedAt: new Date().toISOString(),
         });
@@ -1320,5 +1344,122 @@ test("finds a movie-page poster and supports a manual poster on a narrow shelf",
   await trash.getByRole("button", { name: "Restore Weekend Show" }).click();
   await expect(
     trash.getByText("Weekend Show was restored to its shelf."),
+  ).toBeVisible();
+});
+
+test("keeps physical item quantity, condition and Trash state on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await cabinetFixture(page, { failPhysicalItemSaveOnce: true });
+  await login(page);
+
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = (name: string) =>
+    page.getByRole("dialog", { name, exact: true });
+  const cabinet = page.getByRole("link", { name: "Supplies", exact: true });
+  await button("Create cabinet").click();
+  await dialog("Create cabinet")
+    .getByRole("textbox", { name: "Cabinet name" })
+    .fill("Supplies");
+  await dialog("Create cabinet")
+    .getByRole("button", { name: "Create cabinet" })
+    .click();
+  await cabinet.click();
+  await button("Open cabinet").click();
+  await button("Add shelf").click();
+  await dialog("Add shelf")
+    .getByRole("textbox", { name: "Shelf name" })
+    .fill("Adapters");
+  await dialog("Add shelf").getByRole("button", { name: "Add shelf" }).click();
+
+  const shelf = page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: "View shelf Adapters" });
+  await shelf.click();
+  const group = page.getByRole("region", {
+    name: "Physical items",
+    exact: true,
+  });
+  await expect(group.getByText("No physical items yet")).toBeVisible();
+  await group.getByRole("button", { name: "Add item" }).click();
+  const add = dialog("Add item");
+  const title = add.getByRole("textbox", { name: "Title" });
+  const quantity = add.getByRole("textbox", { name: "Quantity" });
+  const condition = add.getByRole("textbox", { name: "Condition" });
+  const save = add.getByRole("button", { name: "Save item" });
+  await title.fill("USB adapters");
+  await condition.fill("Good");
+  await quantity.fill("0");
+  await save.click();
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
+  await expect(title).toHaveValue("USB adapters");
+  await quantity.fill("3");
+  await save.click();
+  await expect(add.getByRole("alert")).toHaveText(
+    "Review the condition and retry.",
+  );
+  await expect(quantity).toHaveValue("3");
+  await expect(condition).toHaveValue("Good");
+  await save.click();
+
+  const card = group.getByRole("listitem");
+  await expect(card.getByText("Quantity 3 \u00b7 Good")).toBeVisible();
+  await button("Edit USB adapters").click();
+  const edit = dialog("Edit item");
+  await edit.getByRole("textbox", { name: "Quantity" }).fill("2");
+  await edit
+    .getByRole("textbox", { name: "Condition" })
+    .fill("Minor scratches");
+  await edit.getByRole("button", { name: "Save item" }).click();
+  await expect(
+    card.getByText("Quantity 2 \u00b7 Minor scratches"),
+  ).toBeVisible();
+  await page.reload();
+  await button("Open cabinet").click();
+  await shelf.click();
+  await expect(
+    card.getByText("Quantity 2 \u00b7 Minor scratches"),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+
+  async function moveToTrash() {
+    await button("Move USB adapters to Trash").click();
+    await dialog("Move USB adapters to Trash?")
+      .getByRole("button", { name: "Move to Trash" })
+      .click();
+    await group.getByRole("link", { name: "Open Trash" }).click();
+  }
+
+  await moveToTrash();
+  const trash = page.getByRole("region", { name: "Trashed physical items" });
+  await expect(
+    trash.getByText("Quantity 2 \u00b7 Minor scratches"),
+  ).toBeVisible();
+  await trash.getByRole("button", { name: "Restore USB adapters" }).click();
+  await expect(
+    trash.getByText("USB adapters was restored to its shelf."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Your cabinets", exact: true }).click();
+  await cabinet.click();
+  await button("Open cabinet").click();
+  await shelf.click();
+  await expect(
+    card.getByText("Quantity 2 \u00b7 Minor scratches"),
+  ).toBeVisible();
+
+  await moveToTrash();
+  await trash
+    .getByRole("button", { name: "Delete USB adapters permanently" })
+    .click();
+  await dialog("Delete USB adapters permanently?")
+    .getByRole("button", { name: "Delete permanently", exact: true })
+    .click();
+  await expect(
+    trash.getByText("USB adapters was permanently deleted."),
   ).toBeVisible();
 });

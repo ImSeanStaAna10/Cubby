@@ -795,3 +795,157 @@ test("movie preview reads public HTTPS image metadata and requires authenticatio
     ),
   ).toMatchObject({ error: { field: "sourceUrl" } });
 });
+
+test("physical items preserve quantity and condition through read, list, and edit", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createBookmark } =
+    await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const bookmark = await createBookmark(shelf.id);
+  const saved = await expectJson(
+    await request("POST", "/entries", {
+      shelfId: shelf.id,
+      type: "physical_item",
+      title: " USB cables ",
+      description: "Spare cables",
+      quantity: 3,
+      condition: " Good ",
+    }),
+    201,
+  );
+  expect(saved).toMatchObject({
+    shelfId: shelf.id,
+    type: "physical_item",
+    title: "USB cables",
+    description: "Spare cables",
+    quantity: 3,
+    condition: "Good",
+  });
+  const list = `/entries?shelfId=${shelf.id}`;
+  expect(await expectJson(await request("GET", list), 200)).toEqual({
+    items: [bookmark],
+    nextOffset: null,
+  });
+  expect(
+    await expectJson(await request("GET", list + "&type=physical_item"), 200),
+  ).toEqual({ items: [saved], nextOffset: null });
+  const path = `/entries/${saved.id}`;
+  const updated = await expectJson(
+    await request("PATCH", path, {
+      quantity: 2,
+      condition: "One with a worn connector",
+    }),
+    200,
+  );
+  expect(updated).toMatchObject({
+    quantity: 2,
+    condition: "One with a worn connector",
+    title: saved.title,
+  });
+  expect(await expectJson(await request("GET", path), 200)).toEqual(updated);
+});
+
+test("physical item validation rejects invalid quantity and condition without partially editing", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet } = await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const fields = {
+    shelfId: shelf.id,
+    type: "physical_item",
+    title: "Pencils",
+    quantity: 1,
+    condition: "New",
+  };
+  const saved = await expectJson(
+    await request("POST", "/entries", fields),
+    201,
+  );
+  const path = `/entries/${saved.id}`;
+  const missingQuantity = { ...fields, quantity: undefined };
+  expect(
+    await expectJson(await request("POST", "/entries", missingQuantity), 400),
+  ).toMatchObject({ error: { field: "quantity" } });
+  for (const quantity of [0, -1, 1.5, "3", 2147483648, null]) {
+    expect(
+      await expectJson(
+        await request("PATCH", path, {
+          title: "Should not be saved",
+          quantity,
+        }),
+        400,
+      ),
+    ).toMatchObject({ error: { field: "quantity" } });
+  }
+  for (const condition of [" ", "x".repeat(81), "Broken\0", null]) {
+    expect(
+      await expectJson(await request("PATCH", path, { condition }), 400),
+    ).toMatchObject({ error: { field: "condition" } });
+  }
+  expect(await expectJson(await request("GET", path), 200)).toEqual(saved);
+});
+
+test("physical items respect ownership and preserve their shelf through Trash", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, prisma } = await startFixture(onTestFinished);
+  const { cabinet, shelf } = await createCabinet();
+  const fields = {
+    shelfId: shelf.id,
+    type: "physical_item",
+    title: "Adapter",
+    quantity: 1,
+    condition: "Used",
+  };
+  expect((await request("POST", "/entries", fields, otherToken)).status).toBe(
+    404,
+  );
+  const saved = await expectJson(
+    await request("POST", "/entries", fields),
+    201,
+  );
+  const path = `/entries/${saved.id}`;
+  const trashPath = `/entries/trash/${saved.id}`;
+  const trash = "/entries/trash?type=physical_item";
+  expect((await request("GET", path, undefined, "")).status).toBe(401);
+  expect((await request("GET", path, undefined, otherToken)).status).toBe(404);
+  expect(
+    (await request("PATCH", path, { quantity: 2 }, otherToken)).status,
+  ).toBe(404);
+  expect((await request("DELETE", path)).status).toBe(204);
+  expect((await request("DELETE", `/shelves/${shelf.id}`)).status).toBe(409);
+  expect(
+    (await request("POST", trashPath + "/restore", undefined, otherToken))
+      .status,
+  ).toBe(404);
+  expect((await request("DELETE", `/cabinets/${cabinet.id}`)).status).toBe(204);
+  expect(await expectJson(await request("GET", trash), 200)).toEqual({
+    items: [],
+    nextOffset: null,
+  });
+  expect(
+    (await request("POST", `/cabinets/trash/${cabinet.id}/restore`)).status,
+  ).toBe(200);
+  expect(
+    (await expectJson(await request("GET", trash), 200)).items[0],
+  ).toMatchObject({ id: saved.id, quantity: 1, condition: "Used" });
+  expect(
+    await expectJson(await request("POST", trashPath + "/restore"), 200),
+  ).toMatchObject({
+    shelfId: shelf.id,
+    quantity: 1,
+    condition: "Used",
+    trashedAt: null,
+  });
+  expect((await request("DELETE", path)).status).toBe(204);
+  expect((await request("DELETE", trashPath)).status).toBe(400);
+  expect((await request("DELETE", trashPath + "?confirm=true")).status).toBe(
+    204,
+  );
+  expect(
+    await prisma.physicalItemDetail.findUnique({
+      where: { entryId: saved.id },
+    }),
+  ).toBeNull();
+});

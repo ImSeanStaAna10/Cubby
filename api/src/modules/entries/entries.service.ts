@@ -16,12 +16,19 @@ type MovieFields = Pick<
   "kind" | "watchStatus"
 > & { sourceUrl: string | null; posterUrl: string | null };
 
+type PhysicalItemFields = { quantity: number; condition: string };
+
 export type NewEntryFields =
   | (EntryFields & { type: "bookmark"; url: string })
   | { type: "note"; title: string; description: string }
-  | (EntryFields & { type: "movie"; movie: MovieFields });
+  | (EntryFields & { type: "movie"; movie: MovieFields })
+  | (EntryFields & { type: "physical_item"; physicalItem: PhysicalItemFields });
 export type EntryUpdate = Partial<
-  EntryFields & { url: string; movie: Partial<MovieFields> }
+  EntryFields & {
+    url: string;
+    movie: Partial<MovieFields>;
+    physicalItem: Partial<PhysicalItemFields>;
+  }
 >;
 
 type EntryPage = { limit: number; offset: number };
@@ -39,6 +46,7 @@ const entryFields = {
   movie: {
     select: { kind: true, watchStatus: true, sourceUrl: true, posterUrl: true },
   },
+  physicalItem: { select: { quantity: true, condition: true } },
 } as const satisfies Prisma.EntrySelect;
 
 type EntryRow = Prisma.EntryGetPayload<{ select: typeof entryFields }>;
@@ -47,7 +55,17 @@ function entryNotFound() {
   return new RequestError(404, "Entry not found.");
 }
 
-function presentEntry({ bookmark, movie, type, ...entry }: EntryRow) {
+function presentEntry({
+  bookmark,
+  movie,
+  physicalItem,
+  type,
+  ...entry
+}: EntryRow) {
+  if (type === "physical_item") {
+    if (!physicalItem) throw new Error("Physical item detail is missing.");
+    return { ...entry, type, ...physicalItem };
+  }
   if (type === "movie") {
     if (!movie) throw new Error("Movie detail is missing.");
     return { ...entry, type, ...movie };
@@ -175,6 +193,9 @@ export function createEntryService(prisma: PrismaClient) {
                 ...(fields.type === "movie"
                   ? { movie: { create: fields.movie } }
                   : {}),
+                ...(fields.type === "physical_item"
+                  ? { physicalItem: { create: fields.physicalItem } }
+                  : {}),
               },
               select: entryFields,
             }),
@@ -189,7 +210,7 @@ export function createEntryService(prisma: PrismaClient) {
       readFields: (type: EntryType) => EntryUpdate,
     ) {
       return withEntry(ownerId, id, false, async (tx, type) => {
-        const { url, movie, ...fields } = readFields(type);
+        const { url, movie, physicalItem, ...fields } = readFields(type);
         return presentEntry(
           await tx.entry.update({
             where: { id },
@@ -197,6 +218,9 @@ export function createEntryService(prisma: PrismaClient) {
               ...fields,
               ...(url === undefined ? {} : { bookmark: { update: { url } } }),
               ...(movie === undefined ? {} : { movie: { update: movie } }),
+              ...(physicalItem === undefined
+                ? {}
+                : { physicalItem: { update: physicalItem } }),
             },
             select: entryFields,
           }),

@@ -1,6 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/session-context";
-import { bookmarksApi, moviesApi, notesApi } from "./entries-api";
+import {
+  bookmarksApi,
+  moviesApi,
+  notesApi,
+  physicalItemsApi,
+} from "./entries-api";
 import type { EntryList, EntryPage, EntryType } from "./entries-api";
 
 function useEntryAccess<Client>(
@@ -30,6 +35,10 @@ export function useNoteAccess() {
 
 export function useMovieAccess() {
   return useEntryAccess("movie", moviesApi);
+}
+
+export function usePhysicalItemAccess() {
+  return useEntryAccess("physical_item", physicalItemsApi);
 }
 
 type EntryListAccess<Item> = Pick<
@@ -70,4 +79,8 @@ export function useNoteList(target: EntryList) {
 
 export function useMovieList(target: EntryList) {
   return useEntryList(target, useMovieAccess());
+}
+
+export function usePhysicalItemList(target: EntryList) {
+  return useEntryList(target, usePhysicalItemAccess());
 }

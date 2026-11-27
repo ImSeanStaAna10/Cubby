@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark as BookmarkIcon,
   Film,
+  Package,
   RotateCcw,
   StickyNote,
   Trash2,
@@ -9,7 +10,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { entryError } from "./entries-api";
-import type { Bookmark, Movie, Note } from "./entries-api";
+import type { Entry } from "./entries-api";
 import type {
   useBookmarkAccess,
   useBookmarkList,
@@ -17,9 +18,10 @@ import type {
   useMovieList,
   useNoteAccess,
   useNoteList,
+  usePhysicalItemAccess,
+  usePhysicalItemList,
 } from "./use-entries";
 
-type Entry = Bookmark | Note | Movie;
 type TrashEntry = Pick<Entry, "id" | "shelfId" | "title">;
 type TrashAction = { entry: TrashEntry; kind: "restore" | "purge" };
 type TrashSection =
@@ -37,12 +39,18 @@ type TrashSection =
       type: "movie";
       query: ReturnType<typeof useMovieList>;
       access: ReturnType<typeof useMovieAccess>;
+    }
+  | {
+      type: "physical_item";
+      query: ReturnType<typeof usePhysicalItemList>;
+      access: ReturnType<typeof usePhysicalItemAccess>;
     };
 
 const entryGroups = {
   bookmark: { label: "bookmarks", Icon: BookmarkIcon },
   note: { label: "notes", Icon: StickyNote },
   movie: { label: "movies and series", Icon: Film },
+  physical_item: { label: "physical items", Icon: Package },
 } as const;
 
 export function TrashedEntries({
@@ -164,6 +172,11 @@ export function TrashedEntries({
               <div className="cabinet-trash-name">
                 <h3>{entry.title}</h3>
                 {entry.type === "bookmark" && <p>{entry.hostname}</p>}
+                {entry.type === "physical_item" && (
+                  <p>
+                    Quantity {entry.quantity} · {entry.condition}
+                  </p>
+                )}
                 {entry.trashedAt && (
                   <p>
                     Moved on{" "}

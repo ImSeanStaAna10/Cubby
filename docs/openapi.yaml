@@ -555,7 +555,7 @@ paths:
         default: *entryRequestError
     post:
       operationId: createEntry
-      summary: Save a bookmark, note, movie, or series to an active shelf
+      summary: Save an entry to an active shelf
       security: *cabinetSecurity
       requestBody:
         required: true
@@ -566,6 +566,7 @@ paths:
                 - $ref: "#/components/schemas/CreateBookmark"
                 - $ref: "#/components/schemas/CreateNote"
                 - $ref: "#/components/schemas/CreateMovie"
+                - $ref: "#/components/schemas/CreatePhysicalItem"
       responses:
         "201": &entryResponse
           description: The saved entry.
@@ -681,6 +682,7 @@ paths:
                 - $ref: "#/components/schemas/UpdateBookmark"
                 - $ref: "#/components/schemas/UpdateNote"
                 - $ref: "#/components/schemas/UpdateMovie"
+                - $ref: "#/components/schemas/UpdatePhysicalItem"
       responses:
         "200": *entryResponse
         "400": *entryRequestError
@@ -724,7 +726,7 @@ components:
       name: type
       in: query
       description: The entry type to list. With the parameter omitted, the list contains bookmarks.
-      schema: { type: string, enum: [bookmark, note, movie], default: bookmark }
+      schema: { type: string, enum: [bookmark, note, movie, physical_item], default: bookmark }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -1035,11 +1037,57 @@ components:
         trashedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    ItemQuantity:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+      description: Number of units of the item.
+    ItemCondition:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: The owner's description of the item's condition after trimming whitespace.
+    CreatePhysicalItem:
+      type: object
+      required: [shelfId, type, title, quantity, condition]
+      additionalProperties: false
+      properties:
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: physical_item }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        quantity: { $ref: "#/components/schemas/ItemQuantity" }
+        condition: { $ref: "#/components/schemas/ItemCondition" }
+    UpdatePhysicalItem:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        quantity: { $ref: "#/components/schemas/ItemQuantity" }
+        condition: { $ref: "#/components/schemas/ItemCondition" }
+    PhysicalItem:
+      type: object
+      required: [id, shelfId, type, title, description, quantity, condition, trashedAt, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: physical_item }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        quantity: { $ref: "#/components/schemas/ItemQuantity" }
+        condition: { $ref: "#/components/schemas/ItemCondition" }
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     Entry:
       oneOf:
         - $ref: "#/components/schemas/Bookmark"
         - $ref: "#/components/schemas/Note"
         - $ref: "#/components/schemas/Movie"
+        - $ref: "#/components/schemas/PhysicalItem"
     EntryPage:
       type: object
       required: [items, nextOffset]
@@ -1058,7 +1106,7 @@ components:
           required: [message]
           properties:
             message: { type: string }
-            field: { type: string, enum: [type, title, url, description, kind, watchStatus, sourceUrl, posterUrl] }
+            field: { type: string, enum: [type, title, url, description, kind, watchStatus, sourceUrl, posterUrl, quantity, condition] }
     DisplayName:
       type: [string, "null"]
       minLength: 1

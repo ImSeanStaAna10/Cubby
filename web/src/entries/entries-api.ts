@@ -36,14 +36,28 @@ export type MovieFields = {
   posterUrl: string | null;
 };
 export type Movie = EntryMetadata & MovieFields & { type: "movie" };
-type Entry = Bookmark | Note | Movie;
+export type PhysicalItemFields = {
+  title: string;
+  description: string | null;
+  quantity: number;
+  condition: string;
+};
+export type PhysicalItem = EntryMetadata &
+  PhysicalItemFields & { type: "physical_item" };
+export type Entry = Bookmark | Note | Movie | PhysicalItem;
 export type EntryType = Entry["type"];
 export type EntryList = { shelfId: string } | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
 type FieldError = {
   message: string;
-  field?: keyof BookmarkFields | keyof MovieFields;
+  field?: keyof BookmarkFields | keyof MovieFields | keyof PhysicalItemFields;
 };
+
+export const maxItemQuantity = 2_147_483_647;
+
+export function isItemQuantity(value: number) {
+  return Number.isInteger(value) && value >= 1 && value <= maxItemQuantity;
+}
 
 export function isMovieUrl(value: string) {
   try {
@@ -123,6 +137,20 @@ function readMovie(data: Movie): Movie {
     )
   ) {
     throw new Error("Invalid movie response.");
+  }
+  return data;
+}
+
+function readPhysicalItem(data: PhysicalItem): PhysicalItem {
+  checkEntry(data);
+  if (
+    data.type !== "physical_item" ||
+    !isItemQuantity(data.quantity) ||
+    typeof data.condition !== "string" ||
+    !data.condition.trim() ||
+    (data.description !== null && typeof data.description !== "string")
+  ) {
+    throw new Error("Invalid physical item response.");
   }
   return data;
 }
@@ -222,6 +250,14 @@ export function moviesApi(accessToken: string) {
   };
 }
 
+export function physicalItemsApi(accessToken: string) {
+  return entryApi<PhysicalItemFields, PhysicalItem>(
+    accessToken,
+    "physical_item",
+    readPhysicalItem,
+  );
+}
+
 export function entryError(error: unknown, fallback: string): FieldError {
   if (
     !isAxiosError<{ error?: { message?: unknown; field?: unknown } }>(error)
@@ -245,7 +281,9 @@ export function entryError(error: unknown, fallback: string): FieldError {
       field === "kind" ||
       field === "watchStatus" ||
       field === "sourceUrl" ||
-      field === "posterUrl"
+      field === "posterUrl" ||
+      field === "quantity" ||
+      field === "condition"
         ? field
         : undefined,
   };
