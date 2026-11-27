@@ -1,18 +1,18 @@
 # Draft Relational ERD
 
-This document records the implemented profile, cabinet, shelf, bookmark, and note relationships alongside the proposed MVP entities. [Relationship diagram](../../diagrams/erd.mmd)
+This document records the implemented profile, cabinet, shelf, bookmark, note, and movie relationships alongside the proposed MVP entities. [Relationship diagram](../../diagrams/erd.mmd)
 
 ## Proposed entities
 - AppUser: planned Cubby profile keyed by the Supabase Auth user ID. The first Prisma migration implements the [Profile Personalization spec](../profile-personalization-spec.md) with a UUID primary key, an optional 50-character display name, an optional private avatar object path, and creation and update timestamps. Supabase Auth owns email verification and password storage.
 - Cabinet: belongs to one user. It stores a name, theme color, icon, finish, up to four validated sticker placements, an optional private cabinet photo path, and a nullable trash timestamp. Its descendants and photo stay linked in Trash.
 - A shelf belongs to one cabinet and stores a name and display order. A shelf with an entry in either active or trashed state is occupied.
-- An entry belongs to one shelf and stores a title, description, type, and timestamps. The implemented entry types are `bookmark` and `note`. A nullable trash timestamp records whether the entry was individually moved to Trash.
+- An entry belongs to one shelf and stores a title, description, type, and timestamps. The implemented entry types are `bookmark`, `note`, and `movie`. A nullable trash timestamp records whether the entry was individually moved to Trash.
 - Category: classification for entries. Decide whether categories are global, user-created, or both.
 - Attachment: image/file metadata and storage URL; belongs to one entry.
 - Tag: reusable label.
 - EntryTag: junction table for the many-to-many relationship between entries and tags.
 - A `BookmarkDetail` stores the normalized HTTP(S) URL for one bookmark entry. The API saves both rows together and derives the hostname from the URL when reading it.
-- MovieDetail: optional one-to-one details for movie/series entries, including watch status and release year.
+- MovieDetail: one-to-one details for movie and series entries, with kind, watch status, and optional HTTPS source and poster URLs. The entry stores the title and description.
 - PhysicalItemDetail: optional one-to-one details for physical-item entries, including condition and quantity.
 
 ## Core relationships
@@ -30,13 +30,17 @@ This document records the implemented profile, cabinet, shelf, bookmark, and not
 | --- | --- | --- |
 | `entries` | `id` | UUID primary key |
 | `entries` | `shelf_id` | Required UUID foreign key to `shelves.id` |
-| `entries` | `type` | Required `entry_type` enum with values `bookmark` and `note` |
+| `entries` | `type` | Required `entry_type` enum with values `bookmark`, `note`, and `movie` |
 | `entries` | `title` | Required `VARCHAR(160)` |
-| `entries` | `description` | Nullable `VARCHAR(2000)`. Bookmarks may omit it. The API requires it for a note and preserves line breaks. |
+| `entries` | `description` | Nullable `VARCHAR(2000)`. The API requires it for a note and preserves line breaks. |
 | `entries` | `trashed_at` | Nullable timestamp recording individual Trash state |
 | `entries` | `created_at`, `updated_at` | Required creation and last-update timestamps |
 | `bookmark_details` | `entry_id` | UUID primary key and foreign key to `entries.id` |
 | `bookmark_details` | `url` | Required `VARCHAR(2048)` validated by the API |
+| `movie_details` | `entry_id` | UUID primary key and cascading foreign key to `entries.id` |
+| `movie_details` | `kind` | Required `movie_kind` enum with values `movie` and `series` |
+| `movie_details` | `watch_status` | Required `watch_status` enum with values `planned`, `watching`, and `finished` |
+| `movie_details` | `source_url`, `poster_url` | Optional `VARCHAR(2048)` public HTTPS URLs validated by the API |
 
 Notes store their plain-text body in `entries.description` and use only the entry row. [Notes spec](../entry-notes-spec.md)
 

@@ -2,9 +2,37 @@ import type { EntryType } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import { readId, readPage } from "../cabinets/cabinets.validation.js";
 import type { EntryUpdate, NewEntryFields } from "./entries.service.js";
+import { movieHttpsUrl } from "./movie-url.js";
 
 const updateFields = ["title", "url", "description"];
 const createFields = ["shelfId", "type", ...updateFields];
+const movieFields = ["kind", "watchStatus", "sourceUrl", "posterUrl"];
+
+export function readMoviePreview(body: unknown) {
+  const { sourceUrl } = readBody(body, ["sourceUrl"]);
+  return readMovieUrl(sourceUrl, "sourceUrl");
+}
+
+function readMovieKind(value: unknown) {
+  if (value === "movie" || value === "series") return value;
+  throw new RequestError(400, "Choose Movie or Series.", "kind");
+}
+
+function readWatchStatus(value: unknown) {
+  if (value === "planned" || value === "watching" || value === "finished")
+    return value;
+  throw new RequestError(400, "Choose a watch status.", "watchStatus");
+}
+
+function readMovieUrl(value: unknown, field: "sourceUrl" | "posterUrl") {
+  const url = movieHttpsUrl(value);
+  if (url) return url;
+  throw new RequestError(
+    400,
+    "Enter a public HTTPS URL of up to 2048 characters.",
+    field,
+  );
+}
 
 function readBody(body: unknown, allowedFields: string[]) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -64,10 +92,11 @@ function readNoteBody(value: unknown) {
 }
 
 function readEntryType(value: unknown): EntryType {
-  if (value === "bookmark" || value === "note") return value;
+  if (value === "bookmark" || value === "note" || value === "movie")
+    return value;
   throw new RequestError(
     400,
-    "Choose bookmark or note as the entry type.",
+    "Choose bookmark, note, or movie as the entry type.",
     "type",
   );
 }
@@ -111,10 +140,43 @@ export function readNewEntry(body: unknown): {
   shelfId: string;
   fields: NewEntryFields;
 } {
-  const input = readBody(body, createFields);
+  const input = readBody(body, [...createFields, ...movieFields]);
   const type = readEntryType(input.type);
+  if (type !== "movie") readBody(input, createFields);
   const shelfId = readId(input.shelfId);
   const title = readTitle(input.title);
+  if (type === "movie") {
+    readBody(input, [
+      "shelfId",
+      "type",
+      "title",
+      "description",
+      ...movieFields,
+    ]);
+    return {
+      shelfId,
+      fields: {
+        type,
+        title,
+        description:
+          input.description === undefined
+            ? null
+            : readDescription(input.description),
+        movie: {
+          kind: readMovieKind(input.kind),
+          watchStatus: readWatchStatus(input.watchStatus),
+          sourceUrl:
+            input.sourceUrl == null
+              ? null
+              : readMovieUrl(input.sourceUrl, "sourceUrl").href,
+          posterUrl:
+            input.posterUrl == null
+              ? null
+              : readMovieUrl(input.posterUrl, "posterUrl").href,
+        },
+      },
+    };
+  }
   if (type === "note") {
     checkNoteFields(input);
     return {
@@ -137,9 +199,27 @@ export function readNewEntry(body: unknown): {
 }
 
 export function readEntryUpdate(body: unknown, type: EntryType): EntryUpdate {
-  const input = readBody(body, updateFields);
+  const input = readBody(
+    body,
+    type === "movie" ? ["title", "description", ...movieFields] : updateFields,
+  );
   if (type === "note") checkNoteFields(input);
   const fields: EntryUpdate = {};
+  if (
+    type === "movie" &&
+    movieFields.some((field) => Object.hasOwn(input, field))
+  ) {
+    const movie: NonNullable<EntryUpdate["movie"]> = {};
+    if (Object.hasOwn(input, "kind")) movie.kind = readMovieKind(input.kind);
+    if (Object.hasOwn(input, "watchStatus"))
+      movie.watchStatus = readWatchStatus(input.watchStatus);
+    for (const field of ["sourceUrl", "posterUrl"] as const) {
+      if (Object.hasOwn(input, field))
+        movie[field] =
+          input[field] === null ? null : readMovieUrl(input[field], field).href;
+    }
+    fields.movie = movie;
+  }
   if (Object.hasOwn(input, "title")) fields.title = readTitle(input.title);
   if (Object.hasOwn(input, "url")) fields.url = readBookmarkUrl(input.url);
   if (Object.hasOwn(input, "description")) {

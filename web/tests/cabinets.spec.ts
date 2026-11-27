@@ -8,7 +8,7 @@ import type {
   Shelf,
 } from "../src/cabinets/cabinets-api";
 import { readShelfLink } from "../src/cabinets/shelf-link";
-import type { Bookmark, Note } from "../src/entries/entries-api";
+import type { Bookmark, Movie, Note } from "../src/entries/entries-api";
 import { mockAuth, submitLogin } from "./auth-fixture";
 
 const fixturePhoto = new URL(
@@ -16,6 +16,8 @@ const fixturePhoto = new URL(
   import.meta.url,
 );
 const fixturePhotoOrigin = "https://cubby-cabinet-photos.test";
+const automaticPoster = `${fixturePhotoOrigin}/automatic.webp`;
+const manualPoster = `${fixturePhotoOrigin}/manual.webp`;
 
 async function cabinetFixture(
   page: Page,
@@ -31,7 +33,7 @@ async function cabinetFixture(
   const cabinets = new Map<string, Cabinet>();
   const shelves = new Map<string, Shelf>();
   const photos = new Map<string, string>();
-  const entries = new Map<string, Bookmark | Note>();
+  const entries = new Map<string, Bookmark | Note | Movie>();
   const timestamps = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -57,10 +59,30 @@ async function cabinetFixture(
         json: { error: { message: "Not found." } },
       });
 
+    if (id === "movie-preview" && method === "POST") {
+      const { sourceUrl } = request.postDataJSON();
+      return route.fulfill({
+        json: {
+          posterUrl: sourceUrl.endsWith("/with-poster")
+            ? automaticPoster
+            : null,
+        },
+      });
+    }
     if (!id && method === "POST") {
       const fields = request.postDataJSON();
-      expect(["bookmark", "note"]).toContain(fields.type);
+      expect(["bookmark", "note", "movie"]).toContain(fields.type);
       if (!isActiveShelf(fields.shelfId)) return notFound();
+      if (fields.type === "movie") {
+        const record: Movie = {
+          ...fields,
+          id: randomUUID(),
+          trashedAt: null,
+          ...timestamps,
+        };
+        entries.set(record.id, record);
+        return route.fulfill({ status: 201, json: record });
+      }
       if (fields.type === "note") {
         expect(fields.url).toBeUndefined();
         expect(typeof fields.description).toBe("string");
@@ -116,7 +138,7 @@ async function cabinetFixture(
       const shelfId = url.searchParams.get("shelfId") ?? "";
       if (!id && !isActiveShelf(shelfId)) return notFound();
       const type = url.searchParams.get("type") ?? "bookmark";
-      expect(["bookmark", "note"]).toContain(type);
+      expect(["bookmark", "note", "movie"]).toContain(type);
       const items = [...entries.values()]
         .filter(
           (item) =>
@@ -158,6 +180,12 @@ async function cabinetFixture(
       return route.fulfill({ status: 204 });
     }
     if (method === "PATCH") {
+      if (record.type === "movie") {
+        Object.assign(record, request.postDataJSON(), {
+          updatedAt: new Date().toISOString(),
+        });
+        return route.fulfill({ json: record });
+      }
       const { title, description, url: nextUrl } = request.postDataJSON();
       if (title !== undefined) record.title = title.trim();
       if (description !== undefined)
@@ -1201,3 +1229,96 @@ for (const { width, theme } of [
     }
   });
 }
+
+test("finds a movie-page poster and supports a manual poster on a narrow shelf", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await cabinetFixture(page);
+  await login(page);
+
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = (name: string) =>
+    page.getByRole("dialog", { name, exact: true });
+  await button("Create cabinet").click();
+  const create = dialog("Create cabinet");
+  await create
+    .getByRole("textbox", { name: "Cabinet name" })
+    .fill("Entertainment");
+  await create.getByRole("button", { name: "Create cabinet" }).click();
+  await page.getByRole("link", { name: "Entertainment", exact: true }).click();
+  await button("Open cabinet").click();
+  await button("Add shelf").click();
+  const addShelf = dialog("Add shelf");
+  await addShelf
+    .getByRole("textbox", { name: "Shelf name" })
+    .fill("Weekend Watchlist");
+  await addShelf.getByRole("button", { name: "Add shelf" }).click();
+  const shelf = page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: "View shelf Weekend Watchlist" });
+  await shelf.click();
+  const group = page.getByRole("region", { name: "Movies & Series" });
+  await expect(group.getByText("No movies or series yet")).toBeVisible();
+
+  await group.getByRole("button", { name: "Add movie or series" }).click();
+  const add = dialog("Add movie or series");
+  await add.getByRole("textbox", { name: "Title" }).fill("Weekend Show");
+  await add
+    .getByRole("combobox", { name: "Type", exact: true })
+    .selectOption("series");
+  const source = add.getByRole("textbox", { name: "Movie-page URL" });
+  await source.fill("https://movies.example.com/without-preview");
+  await add.getByRole("button", { name: "Find poster" }).click();
+  await expect(add.getByRole("status")).toHaveText(
+    "No preview found. You can paste a poster URL.",
+  );
+  await expect(add.getByRole("textbox", { name: "Title" })).toHaveValue(
+    "Weekend Show",
+  );
+  await source.fill("https://movies.example.com/with-poster");
+  await add.getByRole("button", { name: "Find poster" }).click();
+  await expect(add.getByRole("textbox", { name: "Poster URL" })).toHaveValue(
+    automaticPoster,
+  );
+  await add.getByRole("button", { name: "Save entry" }).click();
+  const card = group.getByRole("listitem");
+  await expect(card.locator("img")).toHaveAttribute("src", automaticPoster);
+
+  await button("Edit Weekend Show").click();
+  const edit = dialog("Edit movie or series");
+  await edit.getByRole("textbox", { name: "Poster URL" }).fill(manualPoster);
+  await edit
+    .getByRole("combobox", { name: "Watch status" })
+    .selectOption("finished");
+  await edit.getByRole("button", { name: "Save entry" }).click();
+  await expect(card.locator("img")).toHaveAttribute("src", manualPoster);
+  await page.reload();
+  await button("Open cabinet").click();
+  await shelf.click();
+  await expect(card.getByText("Series \u00b7 Finished")).toBeVisible();
+  await expect(card.locator("img")).toHaveAttribute("src", manualPoster);
+  await expect
+    .poll(() =>
+      card
+        .locator("img")
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+
+  await button("Move Weekend Show to Trash").click();
+  await dialog("Move Weekend Show to Trash?")
+    .getByRole("button", { name: "Move to Trash" })
+    .click();
+  await group.getByRole("link", { name: "Open Trash" }).click();
+  const trash = page.getByRole("region", { name: "Trashed movies and series" });
+  await trash.getByRole("button", { name: "Restore Weekend Show" }).click();
+  await expect(
+    trash.getByText("Weekend Show was restored to its shelf."),
+  ).toBeVisible();
+});

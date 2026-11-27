@@ -7,6 +7,8 @@ import { TrashedEntries } from "../entries/TrashedEntries";
 import {
   useBookmarkAccess,
   useBookmarkList,
+  useMovieAccess,
+  useMovieList,
   useNoteAccess,
   useNoteList,
 } from "../entries/use-entries";
@@ -35,8 +37,10 @@ export function TrashPage() {
   const { client, listKey, cabinetKey } = useCabinetAccess();
   const bookmarkAccess = useBookmarkAccess();
   const noteAccess = useNoteAccess();
+  const movieAccess = useMovieAccess();
   const bookmarks = useBookmarkList({ trash: true });
   const notes = useNoteList({ trash: true });
+  const movies = useMovieList({ trash: true });
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -85,7 +89,7 @@ export function TrashPage() {
     action.isPending &&
     action.variables?.kind === "restore" &&
     action.variables.cabinet.id === undoCabinet?.id;
-  const noTrashedEntries = [bookmarks, notes].every(
+  const noTrashedEntries = [bookmarks, notes, movies].every(
     (query) =>
       query.isSuccess &&
       query.data.pages.every(({ items }) => items.length === 0),
@@ -98,7 +102,7 @@ export function TrashPage() {
       </Link>
       <PageHeader
         title="Trash"
-        description="Restore or permanently delete cabinets, bookmarks, and notes."
+        description="Restore or permanently delete cabinets and saved entries."
       />
       <section
         className="content-panel cabinet-panel cabinet-recovery-panel"
@@ -215,6 +219,7 @@ export function TrashPage() {
         access={bookmarkAccess}
       />
       <TrashedEntries type="note" query={notes} access={noteAccess} />
+      <TrashedEntries type="movie" query={movies} access={movieAccess} />
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}

@@ -77,9 +77,9 @@ Use **Bearer Token** with the Supabase access token. Requests with a body use ra
 | POST | `/api/entries/trash/:entryId/restore` | UUID in the path | `200` with the entry restored to its original shelf. |
 | DELETE | `/api/entries/trash/:entryId?confirm=true` | Explicit confirmation in the query | `204` after permanently deleting the trashed entry. |
 
-Both entry types include `id`, `shelfId`, `type`, `title`, `description`, `trashedAt`, `createdAt`, and `updatedAt`. Titles are trimmed and require 1 to 160 characters. Field validation returns `400` with `error.message` and, when applicable, `error.field`.
+All entry types include `id`, `shelfId`, `type`, `title`, `description`, `trashedAt`, `createdAt`, and `updatedAt`. Titles are trimmed and require 1 to 160 characters. Field validation returns `400` with `error.message` and, when applicable, `error.field`.
 
-Both lists accept `type=bookmark` or `type=note` and default to `bookmark`. Active entries are newest first by creation time. Trash entries are newest first by their Trash timestamp. Lists default to 30 items and accept up to 100. `nextOffset: null` means the list is complete. Trashing a cabinet hides its entries from both lists. Restoring the cabinet reveals its active and individually trashed entries in their respective lists.
+Both lists accept `type=bookmark`, `type=note`, or `type=movie` and default to `bookmark`. Active entries are newest first by creation time. Trash entries are newest first by their Trash timestamp. Lists default to 30 items and accept up to 100. `nextOffset: null` means the list is complete. Trashing a cabinet hides its entries from both lists. Restoring the cabinet reveals its active and individually trashed entries in their respective lists.
 
 ### Bookmarks
 
@@ -105,6 +105,12 @@ In Postman, send this raw JSON to `POST /api/entries` with an owned shelf ID.
 ```
 
 Verify the note in `GET /api/entries?shelfId=<shelf-uuid>&type=note` and reopen it by ID. After moving it to Trash, use `GET /api/entries/trash?type=note` to find it and restore it to the same shelf.
+
+### Movies & Series
+
+Create either kind with `POST /api/entries`. The request requires `shelfId`, `type: "movie"`, `title`, `kind` (`movie` or `series`), and `watchStatus` (`planned`, `watching`, or `finished`). Optional fields are `description`, `sourceUrl`, and `posterUrl`. Update any of those fields with `PATCH /api/entries/:entryId`. Null clears optional URLs. Use `type=movie` on the active and Trash lists.
+
+Send `{"sourceUrl":"https://movies.example.com/title"}` to `POST /api/entries/movie-preview` with the same bearer token. A successful lookup returns `{"posterUrl":"https://images.example.com/poster.jpg"}`. A page with no available metadata returns `{"posterUrl":null}`, so the entry can still be saved with a manual poster URL. The URL is a suggestion until the entry is saved.
 
 ## Planned endpoints
 

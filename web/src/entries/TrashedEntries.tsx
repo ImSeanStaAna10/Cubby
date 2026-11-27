@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark as BookmarkIcon,
+  Film,
   RotateCcw,
   StickyNote,
   Trash2,
@@ -8,15 +9,17 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { entryError } from "./entries-api";
-import type { Bookmark, Note } from "./entries-api";
+import type { Bookmark, Movie, Note } from "./entries-api";
 import type {
   useBookmarkAccess,
   useBookmarkList,
+  useMovieAccess,
+  useMovieList,
   useNoteAccess,
   useNoteList,
 } from "./use-entries";
 
-type Entry = Bookmark | Note;
+type Entry = Bookmark | Note | Movie;
 type TrashEntry = Pick<Entry, "id" | "shelfId" | "title">;
 type TrashAction = { entry: TrashEntry; kind: "restore" | "purge" };
 type TrashSection =
@@ -29,7 +32,18 @@ type TrashSection =
       type: "note";
       query: ReturnType<typeof useNoteList>;
       access: ReturnType<typeof useNoteAccess>;
+    }
+  | {
+      type: "movie";
+      query: ReturnType<typeof useMovieList>;
+      access: ReturnType<typeof useMovieAccess>;
     };
+
+const entryGroups = {
+  bookmark: { label: "bookmarks", Icon: BookmarkIcon },
+  note: { label: "notes", Icon: StickyNote },
+  movie: { label: "movies and series", Icon: Film },
+} as const;
 
 export function TrashedEntries({
   type,
@@ -40,9 +54,8 @@ export function TrashedEntries({
   const heading = useRef<HTMLHeadingElement>(null);
   const [confirm, setConfirm] = useState<TrashEntry | null>(null);
   const [notice, setNotice] = useState("");
-  const label = `${type}s`;
-  const headingId = `trashed-${label}-heading`;
-  const Icon = type === "bookmark" ? BookmarkIcon : StickyNote;
+  const { label, Icon } = entryGroups[type];
+  const headingId = `trashed-${type}-heading`;
 
   const action = useMutation({
     mutationFn: ({ entry, kind }: TrashAction) =>

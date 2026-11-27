@@ -555,7 +555,7 @@ paths:
         default: *entryRequestError
     post:
       operationId: createEntry
-      summary: Save a bookmark or note to an active shelf
+      summary: Save a bookmark, note, movie, or series to an active shelf
       security: *cabinetSecurity
       requestBody:
         required: true
@@ -565,6 +565,7 @@ paths:
               oneOf:
                 - $ref: "#/components/schemas/CreateBookmark"
                 - $ref: "#/components/schemas/CreateNote"
+                - $ref: "#/components/schemas/CreateMovie"
       responses:
         "201": &entryResponse
           description: The saved entry.
@@ -577,6 +578,36 @@ paths:
         "404": *entryMissing
         "413": *entryRequestError
         "415": *entryRequestError
+        default: *entryRequestError
+  /api/entries/movie-preview:
+    post:
+      operationId: findMoviePoster
+      summary: Suggest a poster from public movie-page metadata
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceUrl]
+              additionalProperties: false
+              properties:
+                sourceUrl: { type: string, format: uri, pattern: '^https://', maxLength: 2048 }
+      responses:
+        "200":
+          description: The suggested poster URL. Null means no usable preview was found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [posterUrl]
+                properties:
+                  posterUrl:
+                    $ref: "#/components/schemas/MovieHttpsUrl"
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "503": *entryRequestError
         default: *entryRequestError
   /api/entries/trash:
     get:
@@ -649,6 +680,7 @@ paths:
               anyOf:
                 - $ref: "#/components/schemas/UpdateBookmark"
                 - $ref: "#/components/schemas/UpdateNote"
+                - $ref: "#/components/schemas/UpdateMovie"
       responses:
         "200": *entryResponse
         "400": *entryRequestError
@@ -692,7 +724,7 @@ components:
       name: type
       in: query
       description: The entry type to list. With the parameter omitted, the list contains bookmarks.
-      schema: { type: string, enum: [bookmark, note], default: bookmark }
+      schema: { type: string, enum: [bookmark, note, movie], default: bookmark }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -956,10 +988,58 @@ components:
         trashedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    MovieHttpsUrl:
+      type: [string, "null"]
+      format: uri
+      pattern: '^https://'
+      maxLength: 2048
+      description: An optional public HTTPS URL. Null clears the field.
+    CreateMovie:
+      type: object
+      required: [shelfId, type, title, kind, watchStatus]
+      additionalProperties: false
+      properties:
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: movie }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        kind: { type: string, enum: [movie, series] }
+        watchStatus: { type: string, enum: [planned, watching, finished] }
+        sourceUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+        posterUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+    UpdateMovie:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        kind: { type: string, enum: [movie, series] }
+        watchStatus: { type: string, enum: [planned, watching, finished] }
+        sourceUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+        posterUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+    Movie:
+      type: object
+      required: [id, shelfId, type, title, description, kind, watchStatus, sourceUrl, posterUrl, trashedAt, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: movie }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        kind: { type: string, enum: [movie, series] }
+        watchStatus: { type: string, enum: [planned, watching, finished] }
+        sourceUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+        posterUrl: { $ref: "#/components/schemas/MovieHttpsUrl" }
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     Entry:
       oneOf:
         - $ref: "#/components/schemas/Bookmark"
         - $ref: "#/components/schemas/Note"
+        - $ref: "#/components/schemas/Movie"
     EntryPage:
       type: object
       required: [items, nextOffset]
@@ -978,7 +1058,7 @@ components:
           required: [message]
           properties:
             message: { type: string }
-            field: { type: string, enum: [type, title, url, description] }
+            field: { type: string, enum: [type, title, url, description, kind, watchStatus, sourceUrl, posterUrl] }
     DisplayName:
       type: [string, "null"]
       minLength: 1

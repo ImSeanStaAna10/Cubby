@@ -11,10 +11,18 @@ type EntryFields = {
   description: string | null;
 };
 
+type MovieFields = Pick<
+  Prisma.MovieDetailCreateWithoutEntryInput,
+  "kind" | "watchStatus"
+> & { sourceUrl: string | null; posterUrl: string | null };
+
 export type NewEntryFields =
   | (EntryFields & { type: "bookmark"; url: string })
-  | { type: "note"; title: string; description: string };
-export type EntryUpdate = Partial<EntryFields & { url: string }>;
+  | { type: "note"; title: string; description: string }
+  | (EntryFields & { type: "movie"; movie: MovieFields });
+export type EntryUpdate = Partial<
+  EntryFields & { url: string; movie: Partial<MovieFields> }
+>;
 
 type EntryPage = { limit: number; offset: number };
 
@@ -28,6 +36,9 @@ const entryFields = {
   createdAt: true,
   updatedAt: true,
   bookmark: { select: { url: true } },
+  movie: {
+    select: { kind: true, watchStatus: true, sourceUrl: true, posterUrl: true },
+  },
 } as const satisfies Prisma.EntrySelect;
 
 type EntryRow = Prisma.EntryGetPayload<{ select: typeof entryFields }>;
@@ -36,7 +47,11 @@ function entryNotFound() {
   return new RequestError(404, "Entry not found.");
 }
 
-function presentEntry({ bookmark, type, ...entry }: EntryRow) {
+function presentEntry({ bookmark, movie, type, ...entry }: EntryRow) {
+  if (type === "movie") {
+    if (!movie) throw new Error("Movie detail is missing.");
+    return { ...entry, type, ...movie };
+  }
   if (type === "note") {
     if (entry.description === null) throw new Error("Note body is missing.");
     return { ...entry, type, description: entry.description };
@@ -157,6 +172,9 @@ export function createEntryService(prisma: PrismaClient) {
                 ...(fields.type === "bookmark"
                   ? { bookmark: { create: { url: fields.url } } }
                   : {}),
+                ...(fields.type === "movie"
+                  ? { movie: { create: fields.movie } }
+                  : {}),
               },
               select: entryFields,
             }),
@@ -171,13 +189,14 @@ export function createEntryService(prisma: PrismaClient) {
       readFields: (type: EntryType) => EntryUpdate,
     ) {
       return withEntry(ownerId, id, false, async (tx, type) => {
-        const { url, ...fields } = readFields(type);
+        const { url, movie, ...fields } = readFields(type);
         return presentEntry(
           await tx.entry.update({
             where: { id },
             data: {
               ...fields,
               ...(url === undefined ? {} : { bookmark: { update: { url } } }),
+              ...(movie === undefined ? {} : { movie: { update: movie } }),
             },
             select: entryFields,
           }),

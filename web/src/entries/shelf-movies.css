@@ -1,0 +1,55 @@
+.shelf-movies {
+  margin-block-start: 1rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--workshop-line);
+}
+
+.shelf-movies .shelf-bookmarks-header {
+  flex-wrap: wrap;
+}
+
+.movie-card-heading {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.movie-poster {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}
+
+.movie-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.movie-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.movie-selects select {
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.4rem;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.movie-lookup {
+  justify-content: flex-start;
+}

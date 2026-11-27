@@ -7,8 +7,10 @@ import {
   readEntryList,
   readEntryPage,
   readEntryUpdate,
+  readMoviePreview,
   readNewEntry,
 } from "./entries.validation.js";
+import { findMoviePoster } from "./movie-preview.js";
 
 type EntryHandler = RequestHandler<
   Record<string, string>,
@@ -38,6 +40,11 @@ export function entryController(service: EntryService) {
     response
       .status(201)
       .json(await service.create(response.locals.authUser.id, shelfId, fields));
+  };
+
+  const moviePreview: EntryHandler = async (request, response) => {
+    const source = readMoviePreview(request.body);
+    response.json({ posterUrl: await findMoviePoster(source) });
   };
 
   const read: EntryHandler = async (request, response) => {
@@ -84,6 +91,7 @@ export function entryController(service: EntryService) {
     list,
     listTrash,
     create,
+    moviePreview,
     read,
     update,
     trash,

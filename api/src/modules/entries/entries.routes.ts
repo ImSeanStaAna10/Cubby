@@ -23,6 +23,7 @@ export function entryRoutes(
   router.use(requireAuthenticatedUser(verifyAccessToken));
   router.get("/", controller.list);
   router.post("/", ...jsonFields, controller.create);
+  router.post("/movie-preview", ...jsonFields, controller.moviePreview);
   router.get("/trash", controller.listTrash);
   router.post("/trash/:entryId/restore", controller.restore);
   router.delete("/trash/:entryId", controller.removePermanently);

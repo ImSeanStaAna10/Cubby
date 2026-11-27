@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { expect, test } from "vitest";
 import { createApp } from "../dist/app.js";
 import { createPrisma } from "../dist/database/prisma.js";
+import { posterFromHtml } from "../dist/modules/entries/movie-preview.js";
 
 const ownerToken = "entry.owner.signature";
 const otherToken = "entry.other.signature";
@@ -508,7 +509,7 @@ test("notes keep their text and appear only in the requested entry type and shel
     ),
   ).toEqual({ items: [edited], nextOffset: null });
   for (const listPath of [list, "/entries/trash?limit=1"]) {
-    for (const filter of ["type=movie", "type=", "type=note&type=bookmark"]) {
+    for (const filter of ["type=image", "type=", "type=note&type=bookmark"]) {
       expect((await request("GET", `${listPath}&${filter}`)).status).toBe(400);
     }
   }
@@ -684,4 +685,113 @@ test("note Trash preserves the original shelf and respects cabinet Trash", async
   expect(
     await prisma.entry.count({ where: { id: { in: [saved.id, active.id] } } }),
   ).toBe(0);
+});
+
+test("movie and series fields survive editing, filtering and Trash", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createBookmark, createNote, prisma } =
+    await startFixture(onTestFinished);
+  const { cabinet, shelf } = await createCabinet();
+  const savedBookmark = await createBookmark(shelf.id);
+  const savedNote = await createNote(shelf.id);
+  const fields = {
+    type: "movie",
+    shelfId: shelf.id,
+    title: "Weekend watch",
+    description: "One episode left",
+    kind: "series",
+    watchStatus: "watching",
+    sourceUrl: "https://movies.example.com/title/42",
+    posterUrl: "https://images.example.com/42.jpg",
+  };
+  const saved = await expectJson(
+    await request("POST", "/entries", fields),
+    201,
+  );
+  expect(saved).toMatchObject(fields);
+  const path = `/entries/${saved.id}`;
+  const list = `/entries?shelfId=${shelf.id}`;
+  expect(await expectJson(await request("GET", list), 200)).toEqual({
+    items: [savedBookmark],
+    nextOffset: null,
+  });
+  expect(
+    await expectJson(await request("GET", list + "&type=note"), 200),
+  ).toEqual({ items: [savedNote], nextOffset: null });
+  expect(
+    await expectJson(await request("GET", list + "&type=movie"), 200),
+  ).toEqual({ items: [saved], nextOffset: null });
+  expect(
+    (await request("PATCH", path, { watchStatus: "finished" }, otherToken))
+      .status,
+  ).toBe(404);
+  const invalid = await expectJson(
+    await request("PATCH", path, {
+      posterUrl: "http://images.example.com/poster.png",
+    }),
+    400,
+  );
+  expect(invalid.error.field).toBe("posterUrl");
+  const updated = await expectJson(
+    await request("PATCH", path, { watchStatus: "finished", posterUrl: null }),
+    200,
+  );
+  expect(updated).toMatchObject({
+    kind: "series",
+    watchStatus: "finished",
+    sourceUrl: fields.sourceUrl,
+    posterUrl: null,
+  });
+  expect(await expectJson(await request("GET", path), 200)).toEqual(updated);
+  expect((await request("DELETE", path)).status).toBe(204);
+  expect((await request("GET", path)).status).toBe(404);
+  const trashed = await expectJson(
+    await request("GET", "/entries/trash?type=movie"),
+    200,
+  );
+  expect(trashed.items[0]).toMatchObject({ id: saved.id, posterUrl: null });
+  expect(
+    await expectJson(
+      await request("POST", `/entries/trash/${saved.id}/restore`),
+      200,
+    ),
+  ).toMatchObject({ shelfId: shelf.id, watchStatus: "finished" });
+  expect((await request("DELETE", `/cabinets/${cabinet.id}`)).status).toBe(204);
+  expect(
+    (await request("DELETE", `/cabinets/trash/${cabinet.id}?confirm=true`))
+      .status,
+  ).toBe(204);
+  expect(
+    await prisma.movieDetail.findUnique({ where: { entryId: saved.id } }),
+  ).toBeNull();
+});
+
+test("movie preview reads public HTTPS image metadata and requires authentication", async ({
+  onTestFinished,
+}) => {
+  const page = new URL("https://movies.example.com/page");
+  const html =
+    '<head><meta property="og:image" content="/poster.jpg?a=1&amp;b=2"><meta name="twitter:image" content="https://images.example.com/other.jpg"></head>';
+  expect(posterFromHtml(html, page)).toBe(
+    "https://movies.example.com/poster.jpg?a=1&b=2",
+  );
+  expect(
+    posterFromHtml(
+      '<meta property="og:image" content="data:image/png;base64,example">',
+      page,
+    ),
+  ).toBeNull();
+  expect(posterFromHtml("<p>No poster</p>", page)).toBeNull();
+  const { request } = await startFixture(onTestFinished);
+  const path = "/entries/movie-preview";
+  expect(
+    (await request("POST", path, { sourceUrl: page.href }, "")).status,
+  ).toBe(401);
+  expect(
+    await expectJson(
+      await request("POST", path, { sourceUrl: "https://localhost/" }),
+      400,
+    ),
+  ).toMatchObject({ error: { field: "sourceUrl" } });
 });

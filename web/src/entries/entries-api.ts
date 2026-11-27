@@ -22,11 +22,54 @@ export type Bookmark = EntryMetadata &
   };
 export type NoteFields = { title: string; description: string };
 export type Note = EntryMetadata & NoteFields & { type: "note" };
-type Entry = Bookmark | Note;
+export const watchStatuses = {
+  planned: "Plan to watch",
+  watching: "Watching",
+  finished: "Finished",
+} as const;
+export type MovieFields = {
+  title: string;
+  description: string | null;
+  kind: "movie" | "series";
+  watchStatus: keyof typeof watchStatuses;
+  sourceUrl: string | null;
+  posterUrl: string | null;
+};
+export type Movie = EntryMetadata & MovieFields & { type: "movie" };
+type Entry = Bookmark | Note | Movie;
 export type EntryType = Entry["type"];
 export type EntryList = { shelfId: string } | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
-type FieldError = { message: string; field?: keyof BookmarkFields };
+type FieldError = {
+  message: string;
+  field?: keyof BookmarkFields | keyof MovieFields;
+};
+
+export function isMovieUrl(value: string) {
+  try {
+    if (
+      !/^https:\/\/[^/?#@]+/i.test(value) ||
+      /[\s\\]/u.test(value) ||
+      value.length > 2048
+    )
+      return false;
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      url.hostname.includes(".") &&
+      !url.hostname.startsWith("[") &&
+      !/^(?:\d+\.){3}\d+$/.test(url.hostname) &&
+      !/\.(local|localhost|internal)$/i.test(url.hostname) &&
+      !url.hostname.endsWith(".") &&
+      url.href.length <= 2048
+    );
+  } catch {
+    return false;
+  }
+}
 
 function checkEntry(data: Entry) {
   if (
@@ -68,15 +111,35 @@ function readNote(data: Note): Note {
   return data;
 }
 
+function readMovie(data: Movie): Movie {
+  checkEntry(data);
+  if (
+    data.type !== "movie" ||
+    (data.kind !== "movie" && data.kind !== "series") ||
+    !Object.hasOwn(watchStatuses, data.watchStatus) ||
+    (data.description !== null && typeof data.description !== "string") ||
+    [data.sourceUrl, data.posterUrl].some(
+      (url) => url !== null && (typeof url !== "string" || !isMovieUrl(url)),
+    )
+  ) {
+    throw new Error("Invalid movie response.");
+  }
+  return data;
+}
+
+function entryConfig(accessToken: string) {
+  return {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    timeout: 25000,
+  };
+}
+
 function entryApi<Fields, Item extends Entry>(
   accessToken: string,
   type: Item["type"],
   parse: (data: Item) => Item,
 ) {
-  const config = {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    timeout: 25000,
-  };
+  const config = entryConfig(accessToken);
   const entryPath = (id: string) => `/entries/${encodeURIComponent(id)}`;
   const trashPath = (id: string) => `/entries/trash/${encodeURIComponent(id)}`;
 
@@ -89,7 +152,7 @@ function entryApi<Fields, Item extends Entry>(
           signal,
           params: {
             offset,
-            type: type === "note" ? type : undefined,
+            type: type === "bookmark" ? undefined : type,
             shelfId: "shelfId" in target ? target.shelfId : undefined,
           },
         },
@@ -142,6 +205,23 @@ export function notesApi(accessToken: string) {
   return entryApi<NoteFields, Note>(accessToken, "note", readNote);
 }
 
+export function moviesApi(accessToken: string) {
+  return {
+    ...entryApi<MovieFields, Movie>(accessToken, "movie", readMovie),
+    async findPoster(sourceUrl: string) {
+      const { data } = await api.post<{ posterUrl: string | null }>(
+        "/entries/movie-preview",
+        { sourceUrl },
+        entryConfig(accessToken),
+      );
+      if (data?.posterUrl === null) return null;
+      if (typeof data?.posterUrl !== "string" || !isMovieUrl(data.posterUrl))
+        throw new Error("Invalid poster preview.");
+      return data.posterUrl;
+    },
+  };
+}
+
 export function entryError(error: unknown, fallback: string): FieldError {
   if (
     !isAxiosError<{ error?: { message?: unknown; field?: unknown } }>(error)
@@ -159,7 +239,13 @@ export function entryError(error: unknown, fallback: string): FieldError {
   return {
     message: typeof message === "string" ? message : fallback,
     field:
-      field === "title" || field === "url" || field === "description"
+      field === "title" ||
+      field === "url" ||
+      field === "description" ||
+      field === "kind" ||
+      field === "watchStatus" ||
+      field === "sourceUrl" ||
+      field === "posterUrl"
         ? field
         : undefined,
   };

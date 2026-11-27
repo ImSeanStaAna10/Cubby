@@ -76,6 +76,7 @@ model Entry {
 
   shelf    Shelf           @relation(fields: [shelfId], references: [id], onDelete: Cascade)
   bookmark BookmarkDetail?
+  movie    MovieDetail?
 
   @@index([shelfId, trashedAt, createdAt(sort: Desc), id(sort: Desc)])
   @@map("entries")
@@ -84,6 +85,7 @@ model Entry {
 enum EntryType {
   bookmark
   note
+  movie
 
   @@map("entry_type")
 }
@@ -95,4 +97,31 @@ model BookmarkDetail {
   entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
   @@map("bookmark_details")
+}
+
+model MovieDetail {
+  entryId     String      @id @map("entry_id") @db.Uuid
+  kind        MovieKind
+  watchStatus WatchStatus @map("watch_status")
+  sourceUrl   String?     @map("source_url") @db.VarChar(2048)
+  posterUrl   String?     @map("poster_url") @db.VarChar(2048)
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@map("movie_details")
+}
+
+enum MovieKind {
+  movie
+  series
+
+  @@map("movie_kind")
+}
+
+enum WatchStatus {
+  planned
+  watching
+  finished
+
+  @@map("watch_status")
 }

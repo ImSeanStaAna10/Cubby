@@ -64,10 +64,17 @@
 - The web build, lint, formatting, and all 31 Chromium tests passed. The Notes cases cover 1440px light mode and 320px dark mode, multiline text after reload, validation with the draft intact, keyboard focus, and Trash recovery and deletion.
 - The user confirmed that the live Notes check passed. The Notes slice is complete.
 
+## Module 3 Entries · Movies & Series
+
+- A shelf can now save movies and series with watch status, optional description, an optional movie-page URL, and a poster. The owner can paste an HTTPS poster URL or use **Find poster** to fill the field from available page metadata. Cards use a film icon when the image is absent or fails to load. [Movies & Series spec](entry-movies-spec.md) · [Poster decision](architecture/decisions/ADR-008-movie-posters.md)
+- Movies and series use the existing owner-scoped entry and Trash routes. The sixth migration applied to disposable PostgreSQL 17 with no Prisma schema drift and to hosted Supabase. The refreshed local API returned health `200` and signed-out preview `401` through Vite. [API examples](api-overview.md#movies--series)
+- All 42 Vitest and 32 Playwright tests passed. The 320px browser test verifies lookup, fallback, manual replacement, image rendering after reload, watch status editing, and restore. The live lookup returned posters for sample Rotten Tomatoes and TMDB pages.
+
 ## Next
 
 1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
-2. Review the next Entries slice. The remaining scope includes movies and series, physical items, categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
+2. Review the [Movies & Series workflow](entry-movies-spec.md) with a signed-in account against hosted Supabase.
+3. Review the next Entries slice. The remaining scope includes physical items, categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
 
 ## Carried forward
 
