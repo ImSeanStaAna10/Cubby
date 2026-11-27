@@ -1,7 +1,7 @@
 import sharp from "sharp";
-import { RequestError } from "../../middleware/errors.js";
+import { RequestError } from "../middleware/errors.js";
 
-export const maxAvatarBytes = 5 * 1024 * 1024;
+export const maxImageBytes = 5 * 1024 * 1024;
 
 function hasImageSignature(bytes: Buffer, mime: string) {
   switch (mime) {
@@ -21,8 +21,11 @@ function hasImageSignature(bytes: Buffer, mime: string) {
   }
 }
 
-export async function normalizeAvatar(file: Express.Multer.File) {
-  if (file.buffer.length > maxAvatarBytes) {
+export async function normalizeImage(
+  file: Express.Multer.File,
+  maxDimension: number,
+) {
+  if (file.buffer.length > maxImageBytes) {
     throw new RequestError(413, "Choose an image that is 5 MiB or smaller.");
   }
   if (!hasImageSignature(file.buffer, file.mimetype)) {
@@ -32,7 +35,10 @@ export async function normalizeAvatar(file: Express.Multer.File) {
   try {
     return await sharp(file.buffer, { limitInputPixels: 50_000_000 })
       .autoOrient()
-      .resize(512, 512, { fit: "inside", withoutEnlargement: true })
+      .resize(maxDimension, maxDimension, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .webp({ quality: 86 })
       .toBuffer();
   } catch {

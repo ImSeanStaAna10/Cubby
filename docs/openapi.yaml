@@ -240,7 +240,301 @@ paths:
           $ref: "#/components/responses/ProfileUnavailable"
         "500":
           $ref: "#/components/responses/ProfileInternalError"
+  /api/cabinets:
+    get:
+      operationId: listCabinets
+      summary: List the verified owner's active cabinets
+      security: &cabinetSecurity
+        - SupabaseBearer: []
+      parameters: &cabinetPageParameters
+        - $ref: "#/components/parameters/CabinetLimit"
+        - $ref: "#/components/parameters/CabinetOffset"
+      responses:
+        "200": &cabinetPageResponse
+          description: A page of cabinets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CabinetPage"
+        "400": &cabinetRequestError
+          $ref: "#/components/responses/CabinetError"
+        "401": &cabinetUnauthorized
+          $ref: "#/components/responses/ProfileUnauthorized"
+        default: *cabinetRequestError
+    post:
+      operationId: createCabinet
+      summary: Create a cabinet for the verified owner
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/CabinetFields"
+                - required: [name, color, icon]
+      responses:
+        "201": &cabinetResponse
+          description: The saved cabinet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cabinet"
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        default: *cabinetRequestError
+  /api/cabinets/trash:
+    get:
+      operationId: listCabinetTrash
+      summary: List the verified owner's trashed cabinets
+      security: *cabinetSecurity
+      parameters: *cabinetPageParameters
+      responses:
+        "200": *cabinetPageResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        default: *cabinetRequestError
+  /api/cabinets/trash/{cabinetId}:
+    parameters: &cabinetIdParameters
+      - $ref: "#/components/parameters/CabinetId"
+    delete:
+      operationId: permanentlyDeleteCabinet
+      summary: Permanently delete a trashed cabinet and its contents
+      security: *cabinetSecurity
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema: { type: string, const: "true" }
+      responses:
+        "204":
+          description: The trashed cabinet and its contents were permanently deleted.
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": &cabinetMissing
+          $ref: "#/components/responses/CabinetNotFound"
+        default: *cabinetRequestError
+  /api/cabinets/trash/{cabinetId}/restore:
+    parameters: *cabinetIdParameters
+    post:
+      operationId: restoreCabinet
+      summary: Restore a trashed cabinet and its shelves
+      security: *cabinetSecurity
+      responses:
+        "200": *cabinetResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+  /api/cabinets/{cabinetId}:
+    parameters: *cabinetIdParameters
+    get:
+      operationId: getCabinet
+      summary: Read an active cabinet
+      security: *cabinetSecurity
+      responses:
+        "200": *cabinetResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+    patch:
+      operationId: updateCabinet
+      summary: Update an active cabinet's customization
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CabinetFields"
+      responses:
+        "200": *cabinetResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+    delete:
+      operationId: trashCabinet
+      summary: Move a cabinet to Trash with its shelves intact
+      security: *cabinetSecurity
+      responses:
+        "204":
+          description: The cabinet moved to Trash.
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+  /api/cabinets/{cabinetId}/photo:
+    parameters: *cabinetIdParameters
+    get:
+      operationId: getCabinetPhoto
+      summary: Get the active cabinet's signed photo URL
+      security: *cabinetSecurity
+      responses:
+        "200": &cabinetPhotoResponse
+          description: The signed photo URL or null when the cabinet has no photo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CabinetPhoto"
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+    put:
+      operationId: saveCabinetPhoto
+      summary: Upload or replace an active cabinet's framed photo
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              additionalProperties: false
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: A JPEG, PNG, or WebP image up to 5 MiB.
+      responses:
+        "200": *cabinetPhotoResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        "413": *cabinetRequestError
+        "415": *cabinetRequestError
+        default: *cabinetRequestError
+    delete:
+      operationId: removeCabinetPhoto
+      summary: Remove the framed photo from an active cabinet
+      security: *cabinetSecurity
+      responses:
+        "204":
+          description: The cabinet has no framed photo.
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+  /api/cabinets/{cabinetId}/shelves:
+    parameters: *cabinetIdParameters
+    get:
+      operationId: listShelves
+      summary: List all shelves in saved order for an active cabinet
+      security: *cabinetSecurity
+      responses:
+        "200": &shelvesResponse
+          description: The cabinet's shelves in position order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shelf"
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+    post:
+      operationId: createShelf
+      summary: Append a shelf to an active cabinet
+      security: *cabinetSecurity
+      requestBody: &shelfNameBody
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name:
+                  $ref: "#/components/schemas/CabinetResourceName"
+      responses:
+        "201": &shelfResponse
+          description: The saved shelf.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shelf"
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+  /api/cabinets/{cabinetId}/shelves/order:
+    parameters: *cabinetIdParameters
+    put:
+      operationId: reorderShelves
+      summary: Save the full order of shelves in an active cabinet
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shelfIds]
+              additionalProperties: false
+              properties:
+                shelfIds:
+                  type: array
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        "200": *shelvesResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        "409":
+          description: The IDs do not match the cabinet's current shelf list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        default: *cabinetRequestError
+  /api/shelves/{shelfId}:
+    parameters:
+      - name: shelfId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: renameShelf
+      summary: Rename a shelf in an active cabinet
+      security: *cabinetSecurity
+      requestBody: *shelfNameBody
+      responses:
+        "200": *shelfResponse
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
+    delete:
+      operationId: deleteShelf
+      summary: Delete an empty shelf in an active cabinet
+      security: *cabinetSecurity
+      responses:
+        "204":
+          description: The shelf was deleted.
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
+        default: *cabinetRequestError
 components:
+  parameters:
+    CabinetId:
+      name: cabinetId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CabinetLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 30 }
+    CabinetOffset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -252,6 +546,18 @@ components:
         type: string
         const: no-store
   responses:
+    CabinetError:
+      description: The request could not be completed. The body describes the error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
+    CabinetNotFound:
+      description: The resource is unavailable to this owner in the requested state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthError"
     ProfileInvalid:
       description: Invalid profile fields, malformed JSON, or a missing or malformed avatar.
       content:
@@ -300,6 +606,89 @@ components:
           schema:
             $ref: "#/components/schemas/AuthError"
   schemas:
+    CabinetResourceName:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: The cabinet or shelf name after trimming whitespace.
+    CabinetFields:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          $ref: "#/components/schemas/CabinetResourceName"
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        icon:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,31}$'
+        finish:
+          $ref: "#/components/schemas/CabinetFinish"
+        stickers:
+          $ref: "#/components/schemas/CabinetStickers"
+    CabinetFinish:
+      type: string
+      enum: [painted, woodgrain, checker]
+      default: painted
+    CabinetStickers:
+      type: array
+      maxItems: 4
+      description: Sticker placements. Each slot can appear at most once.
+      items:
+        type: object
+        additionalProperties: false
+        required: [slot, sticker]
+        properties:
+          slot:
+            enum: [top-left, top-right, bottom-left, bottom-right]
+          sticker:
+            enum: [star, heart, flower, sparkle, moon, cherry, cat, rainbow]
+    Cabinet:
+      type: object
+      required: [id, name, color, icon, finish, stickers, trashedAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name:
+          $ref: "#/components/schemas/CabinetResourceName"
+        color: { type: string }
+        icon: { type: string }
+        finish:
+          $ref: "#/components/schemas/CabinetFinish"
+        stickers:
+          $ref: "#/components/schemas/CabinetStickers"
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CabinetPhoto:
+      type: object
+      required: [photoUrl]
+      properties:
+        photoUrl:
+          type: [string, "null"]
+          format: uri
+          description: A private display URL valid for five minutes, or null.
+    CabinetPage:
+      type: object
+      required: [items, nextOffset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cabinet"
+        nextOffset: { type: [integer, "null"], minimum: 0 }
+    Shelf:
+      type: object
+      required: [id, cabinetId, name, position, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        cabinetId: { type: string, format: uuid }
+        name:
+          $ref: "#/components/schemas/CabinetResourceName"
+        position: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     DisplayName:
       type: [string, "null"]
       minLength: 1

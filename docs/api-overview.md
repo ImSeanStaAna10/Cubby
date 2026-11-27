@@ -33,12 +33,39 @@ For hosted development, use Prisma's direct or session-pooler connection on port
 
 In Postman, save a name and avatar with one account. Check that another account sees its own profile and that the signed-out request returns `401`. Try replacing the first avatar with an invalid image, then read the profile again to check that its saved image still opens.
 
+## Cabinets, shelves, and Trash
+
+Use **Bearer Token** with a Supabase access token for each request. The API derives ownership from that token. An unavailable resource returns `404`, including a cabinet or shelf owned by another account or accessed through a route for the wrong Trash state. [OpenAPI contract](openapi.yaml)
+
+| Method | Path | Input | Success |
+| --- | --- | --- | --- |
+| GET | `/api/cabinets` | Optional `limit` and `offset` | `200` with `{items, nextOffset}` for active cabinets. |
+| POST | `/api/cabinets` | `{"name":"Books","color":"#eb843d","icon":"book"}` | `201` with the saved cabinet. |
+| GET | `/api/cabinets/:cabinetId` | UUID in the path | `200` with the active cabinet. |
+| PATCH | `/api/cabinets/:cabinetId` | Any subset of `name`, `color`, `icon`, `finish`, and `stickers` with at least one field | `200` with the updated cabinet. |
+| GET | `/api/cabinets/:cabinetId/photo` | UUID in the path | `200` with a five-minute `photoUrl` or `null`. |
+| PUT | `/api/cabinets/:cabinetId/photo` | Form-data with one File field named `photo` | `200` with the saved `photoUrl`. |
+| DELETE | `/api/cabinets/:cabinetId/photo` | UUID in the path | `204` after clearing the framed photo. |
+| DELETE | `/api/cabinets/:cabinetId` | UUID in the path | `204` after moving the cabinet and its shelves to Trash. |
+| GET | `/api/cabinets/trash` | Optional `limit` and `offset` | `200` with `{items, nextOffset}` for trashed cabinets. |
+| POST | `/api/cabinets/trash/:cabinetId/restore` | UUID in the path | `200` with the restored cabinet. |
+| DELETE | `/api/cabinets/trash/:cabinetId?confirm=true` | Explicit confirmation in the query | `204` after permanent deletion of the cabinet and its shelves. |
+| GET | `/api/cabinets/:cabinetId/shelves` | UUID in the path | `200` with all shelves in saved order. |
+| POST | `/api/cabinets/:cabinetId/shelves` | `{"name":"Favorites"}` | `201` with the new shelf at the end of the list. |
+| PATCH | `/api/shelves/:shelfId` | `{"name":"Read next"}` | `200` with the renamed shelf. |
+| DELETE | `/api/shelves/:shelfId` | UUID in the path | `204` after deleting the empty shelf. |
+| PUT | `/api/cabinets/:cabinetId/shelves/order` | `{"shelfIds":["<second-shelf-uuid>","<first-shelf-uuid>"]}` | `200` with shelves in saved order. |
+
+Use raw JSON for requests with a body. Cabinet and shelf names are trimmed and must have 1–80 characters. Cabinet colors use `#RRGGBB` and icon names use lowercase letters, digits, and hyphens, starting with a letter. Cabinet lists default to 30 items per page and accept up to 100. `nextOffset: null` means the list is complete. Shelf ordering takes every shelf ID in the cabinet exactly once. A duplicate ID returns `400`. A missing or foreign ID returns `409` and preserves the saved order.
+
+Create and update accept a finish of `painted`, `woodgrain`, or `checker` and an array of up to four sticker placements such as `[{"slot":"top-left","sticker":"star"}]`. Each slot can appear once. The photo route accepts JPEG, PNG, and WebP up to 5 MiB and stores normalized WebP in private Supabase Storage. Apply the [cabinet photo provisioning SQL](../api/supabase/cabinet-photo-policies.sql) to the hosted Supabase project alongside the decoration migration. Photos stay linked in Trash and are available again after restore. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+
+For a hosted Postman smoke test, apply the reviewed migration through the session pooler as described above. As Account A, create a cabinet, add two shelves, reorder them, move the cabinet to Trash, and restore it. Check the shelf order after restore. As Account B, check that the cabinet is absent from both lists and direct access returns `404`. Use a disposable cabinet for the permanent-delete test.
+
 ## Planned endpoints
 
 | Area | Draft endpoints |
 |---|---|
-| Cabinets | GET/POST /api/cabinets, GET/PATCH/DELETE /api/cabinets/:cabinetId |
-| Shelves | GET/POST /api/cabinets/:cabinetId/shelves, PATCH/DELETE /api/shelves/:shelfId |
 | Entries | GET/POST /api/entries, GET/PATCH/DELETE /api/entries/:entryId |
 | Media | POST /api/media |
 | AI | POST /api/ai/image-suggestions; Express forwards request to FastAPI |
@@ -48,7 +75,7 @@ In Postman, save a name and avatar with one account. Check that another account 
 - Use consistent JSON response and error shapes.
 - Validate request bodies and query parameters.
 - Paginate list endpoints.
-- Return 401 for unauthenticated requests and 403 when the caller lacks access.
+- Return `401` for unauthenticated requests, `403` for ineligible accounts, and `404` for private resources unavailable to the caller.
 - Scope private resource queries to the authenticated user.
 - Document finalized endpoints in OpenAPI after each API module.
 

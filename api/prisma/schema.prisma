@@ -1,7 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
   importFileExtension = "js"
 }
 
@@ -16,5 +16,49 @@ model AppUser {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  cabinets Cabinet[]
+
   @@map("app_users")
+}
+
+model Cabinet {
+  id        String        @id @default(uuid()) @db.Uuid
+  ownerId   String        @map("owner_id") @db.Uuid
+  name      String        @db.VarChar(80)
+  color     String        @db.VarChar(7)
+  icon      String        @db.VarChar(32)
+  finish    CabinetFinish @default(painted)
+  stickers  Json          @default("[]")
+  photoPath String?       @map("photo_path")
+  trashedAt DateTime?     @map("trashed_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  owner   AppUser @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  shelves Shelf[]
+
+  @@index([ownerId, trashedAt])
+  @@map("cabinets")
+}
+
+enum CabinetFinish {
+  painted
+  woodgrain
+  checker
+
+  @@map("cabinet_finish")
+}
+
+model Shelf {
+  id        String   @id @default(uuid()) @db.Uuid
+  cabinetId String   @map("cabinet_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cabinet Cabinet @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+
+  @@unique([cabinetId, position])
+  @@map("shelves")
 }

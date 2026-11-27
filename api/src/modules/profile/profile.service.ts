@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import type { AuthLocals } from "../../middleware/auth.js";
-import type { AvatarStorage, AvatarStorageFactory } from "./avatar-storage.js";
+import type {
+  PrivateImageStorage,
+  PrivateImageStorageFactory,
+} from "../../media/private-image-storage.js";
 
 export function createProfileService(
   prisma: PrismaClient,
-  makeStorage?: AvatarStorageFactory,
+  makeStorage?: PrivateImageStorageFactory,
 ) {
   function storageFor(accessToken: string) {
     if (!makeStorage)
@@ -14,7 +17,10 @@ export function createProfileService(
     return makeStorage(accessToken);
   }
 
-  async function removeUnusedAvatar(storage: AvatarStorage, path: string) {
+  async function removeUnusedAvatar(
+    storage: PrivateImageStorage,
+    path: string,
+  ) {
     try {
       await storage.remove(path);
     } catch {
@@ -47,7 +53,7 @@ export function createProfileService(
   }
 
   async function removeFailedUpload(
-    storage: AvatarStorage,
+    storage: PrivateImageStorage,
     userId: string,
     path: string,
   ) {

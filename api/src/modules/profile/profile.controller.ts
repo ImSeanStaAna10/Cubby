@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import type { AuthLocals } from "../../middleware/auth.js";
 import { RequestError } from "../../middleware/errors.js";
-import { normalizeAvatar } from "./avatar-image.js";
+import { normalizeImage } from "../../media/normalize-image.js";
 import type { ProfileService } from "./profile.service.js";
 
 type ProfileHandler = RequestHandler<
@@ -45,7 +45,7 @@ export function profileController(service: ProfileService) {
   };
   const uploadAvatar: ProfileHandler = async (request, response) => {
     if (!request.file) throw new RequestError(400, "Choose an avatar image.");
-    const image = await normalizeAvatar(request.file);
+    const image = await normalizeImage(request.file, 512);
     response.json(await service.uploadAvatar(response.locals, image));
   };
   const clearAvatar: ProfileHandler = async (_request, response) => {

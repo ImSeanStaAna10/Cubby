@@ -1,19 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
-import type { SupabaseAuthConfig } from "../../config/env.js";
-import { RequestError } from "../../middleware/errors.js";
+import type { SupabaseAuthConfig } from "../config/env.js";
+import { RequestError } from "../middleware/errors.js";
 
-export type AvatarStorage = {
+export type PrivateImageStorage = {
   upload: (path: string, image: Buffer) => Promise<void>;
   sign: (path: string) => Promise<string>;
   remove: (path: string) => Promise<void>;
 };
 
-export type AvatarStorageFactory = (accessToken: string) => AvatarStorage;
+export type PrivateImageStorageFactory = (
+  accessToken: string,
+) => PrivateImageStorage;
 
-export function createSupabaseAvatarStorage({
-  url,
-  publishableKey,
-}: SupabaseAuthConfig): AvatarStorageFactory {
+export function createPrivateImageStorage(
+  { url, publishableKey }: SupabaseAuthConfig,
+  bucket: string,
+  unavailableMessage: string,
+): PrivateImageStorageFactory {
   return (accessToken) => {
     const { storage } = createClient(url, publishableKey, {
       accessToken: async () => accessToken,
@@ -27,27 +30,24 @@ export function createSupabaseAvatarStorage({
         },
       },
     });
-    const avatars = storage.from("profile-avatars");
+    const images = storage.from(bucket);
 
     return {
       async upload(path, image) {
-        const { error } = await avatars.upload(path, image, {
+        const { error } = await images.upload(path, image, {
           contentType: "image/webp",
           cacheControl: "60",
         });
-        if (error)
-          throw new RequestError(503, "Avatar storage is unavailable.");
+        if (error) throw new RequestError(503, unavailableMessage);
       },
       async sign(path) {
-        const { data, error } = await avatars.createSignedUrl(path, 300);
-        if (error)
-          throw new RequestError(503, "Avatar storage is unavailable.");
+        const { data, error } = await images.createSignedUrl(path, 300);
+        if (error) throw new RequestError(503, unavailableMessage);
         return data.signedUrl;
       },
       async remove(path) {
-        const { error } = await avatars.remove([path]);
-        if (error)
-          throw new RequestError(503, "Avatar storage is unavailable.");
+        const { error } = await images.remove([path]);
+        if (error) throw new RequestError(503, unavailableMessage);
       },
     };
   };
