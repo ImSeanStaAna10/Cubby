@@ -11,9 +11,9 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { BookmarkEditor } from "./BookmarkEditor";
-import { bookmarkError } from "./bookmarks-api";
-import type { Bookmark, BookmarkFields } from "./bookmarks-api";
-import { useBookmarkAccess, useBookmarkList } from "./use-bookmarks";
+import { entryError } from "./entries-api";
+import type { Bookmark, BookmarkFields } from "./entries-api";
+import { useBookmarkAccess, useBookmarkList } from "./use-entries";
 import "./shelf-bookmarks.css";
 
 type BookmarkDialog =
@@ -133,7 +133,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
 
   const bookmarks = list.data?.pages.flatMap((page) => page.items) ?? [];
   const error = action.isError
-    ? bookmarkError(action.error, "Could not save that change. Try again.")
+    ? entryError(action.error, "Could not save that change. Try again.")
     : undefined;
 
   return (
@@ -168,7 +168,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
       {list.isError && !list.isFetchNextPageError && (
         <div className="cabinet-list-state">
           <p className="cabinet-error" role="alert">
-            {bookmarkError(list.error, "Could not load links.").message}
+            {entryError(list.error, "Could not load links.").message}
           </p>
           <button
             type="button"

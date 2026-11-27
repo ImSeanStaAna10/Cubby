@@ -3,8 +3,13 @@ import { ArrowLeft, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
-import { TrashedBookmarks } from "../entries/TrashedBookmarks";
-import { useBookmarkAccess, useBookmarkList } from "../entries/use-bookmarks";
+import { TrashedEntries } from "../entries/TrashedEntries";
+import {
+  useBookmarkAccess,
+  useBookmarkList,
+  useNoteAccess,
+  useNoteList,
+} from "../entries/use-entries";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { ConfirmCabinetAction } from "./CabinetDialog";
@@ -28,8 +33,10 @@ export function TrashPage() {
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState<TrashCabinet | null>(null);
   const { client, listKey, cabinetKey } = useCabinetAccess();
-  const { scopeKey: bookmarkKey } = useBookmarkAccess();
+  const bookmarkAccess = useBookmarkAccess();
+  const noteAccess = useNoteAccess();
   const bookmarks = useBookmarkList({ trash: true });
+  const notes = useNoteList({ trash: true });
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -47,7 +54,7 @@ export function TrashPage() {
       void queryClient.invalidateQueries({ queryKey: cabinetKey(cabinet.id) });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
-        queryClient.invalidateQueries({ queryKey: bookmarkKey }),
+        queryClient.invalidateQueries({ queryKey: bookmarkAccess.scopeKey }),
       ]);
       setConfirm(null);
       setUndoCabinet((current) =>
@@ -78,9 +85,11 @@ export function TrashPage() {
     action.isPending &&
     action.variables?.kind === "restore" &&
     action.variables.cabinet.id === undoCabinet?.id;
-  const noTrashedBookmarks =
-    bookmarks.isSuccess &&
-    bookmarks.data.pages.every(({ items }) => items.length === 0);
+  const noTrashedEntries = [bookmarks, notes].every(
+    (query) =>
+      query.isSuccess &&
+      query.data.pages.every(({ items }) => items.length === 0),
+  );
 
   return (
     <div className="cabinet-page">
@@ -89,7 +98,7 @@ export function TrashPage() {
       </Link>
       <PageHeader
         title="Trash"
-        description="Restore cabinets or bookmarks, or permanently delete them."
+        description="Restore or permanently delete cabinets, bookmarks, and notes."
       />
       <section
         className="content-panel cabinet-panel cabinet-recovery-panel"
@@ -138,9 +147,7 @@ export function TrashPage() {
               <Trash2 size={26} aria-hidden="true" />
               <div>
                 <strong>
-                  {noTrashedBookmarks
-                    ? "Trash is empty"
-                    : "No trashed cabinets"}
+                  {noTrashedEntries ? "Trash is empty" : "No trashed cabinets"}
                 </strong>
                 <p>Cabinets you move to Trash will appear here.</p>
               </div>
@@ -202,11 +209,16 @@ export function TrashPage() {
           )}
         </CabinetCollection>
       </section>
-      <TrashedBookmarks query={bookmarks} />
+      <TrashedEntries
+        type="bookmark"
+        query={bookmarks}
+        access={bookmarkAccess}
+      />
+      <TrashedEntries type="note" query={notes} access={noteAccess} />
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}
-          description="This permanently deletes the cabinet, its shelves and bookmarks, and its framed photo."
+          description="This permanently deletes the cabinet, its shelves and their contents, and its framed photo."
           label="Delete permanently"
           danger
           pending={action.isPending}

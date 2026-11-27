@@ -1,0 +1,166 @@
+import { isAxiosError } from "axios";
+import { api } from "../api";
+
+export type BookmarkFields = {
+  title: string;
+  url: string;
+  description: string | null;
+};
+
+type EntryMetadata = {
+  id: string;
+  shelfId: string;
+  trashedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Bookmark = EntryMetadata &
+  BookmarkFields & {
+    type: "bookmark";
+    hostname: string;
+  };
+export type NoteFields = { title: string; description: string };
+export type Note = EntryMetadata & NoteFields & { type: "note" };
+type Entry = Bookmark | Note;
+export type EntryType = Entry["type"];
+export type EntryList = { shelfId: string } | { trash: true };
+export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
+type FieldError = { message: string; field?: keyof BookmarkFields };
+
+function checkEntry(data: Entry) {
+  if (
+    typeof data?.id !== "string" ||
+    typeof data.shelfId !== "string" ||
+    typeof data.title !== "string" ||
+    (data.trashedAt !== null && typeof data.trashedAt !== "string") ||
+    typeof data.createdAt !== "string" ||
+    typeof data.updatedAt !== "string"
+  )
+    throw new Error("Invalid entry response.");
+}
+
+function readBookmark(data: Bookmark): Bookmark {
+  checkEntry(data);
+  const url = typeof data.url === "string" ? new URL(data.url) : null;
+  if (
+    data.type !== "bookmark" ||
+    (data.description !== null && typeof data.description !== "string") ||
+    !url ||
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error("Invalid bookmark response.");
+  }
+  return { ...data, url: url.href, hostname: url.hostname };
+}
+
+function readNote(data: Note): Note {
+  checkEntry(data);
+  if (
+    data.type !== "note" ||
+    typeof data.description !== "string" ||
+    !data.description.trim()
+  ) {
+    throw new Error("Invalid note response.");
+  }
+  return data;
+}
+
+function entryApi<Fields, Item extends Entry>(
+  accessToken: string,
+  type: Item["type"],
+  parse: (data: Item) => Item,
+) {
+  const config = {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    timeout: 25000,
+  };
+  const entryPath = (id: string) => `/entries/${encodeURIComponent(id)}`;
+  const trashPath = (id: string) => `/entries/trash/${encodeURIComponent(id)}`;
+
+  return {
+    async list(target: EntryList, offset: number, signal: AbortSignal) {
+      const { data } = await api.get<EntryPage<Item>>(
+        "trash" in target ? "/entries/trash" : "/entries",
+        {
+          ...config,
+          signal,
+          params: {
+            offset,
+            type: type === "note" ? type : undefined,
+            shelfId: "shelfId" in target ? target.shelfId : undefined,
+          },
+        },
+      );
+      if (
+        !Array.isArray(data?.items) ||
+        (data.nextOffset !== null &&
+          (!Number.isSafeInteger(data.nextOffset) || data.nextOffset <= offset))
+      ) {
+        throw new Error("Invalid entry list.");
+      }
+      return {
+        items: data.items.map(parse),
+        nextOffset: data.nextOffset,
+      };
+    },
+    async create(shelfId: string, fields: Fields) {
+      const { data } = await api.post<Item>(
+        "/entries",
+        { ...fields, shelfId, type },
+        config,
+      );
+      return parse(data);
+    },
+    async update(id: string, fields: Fields) {
+      const { data } = await api.patch<Item>(entryPath(id), fields, config);
+      return parse(data);
+    },
+    async trash(id: string) {
+      await api.delete(entryPath(id), config);
+    },
+    async restore(id: string) {
+      await api.post(`${trashPath(id)}/restore`, null, config);
+    },
+    async purge(id: string) {
+      await api.delete(trashPath(id), { ...config, params: { confirm: true } });
+    },
+  };
+}
+
+export function bookmarksApi(accessToken: string) {
+  return entryApi<BookmarkFields, Bookmark>(
+    accessToken,
+    "bookmark",
+    readBookmark,
+  );
+}
+
+export function notesApi(accessToken: string) {
+  return entryApi<NoteFields, Note>(accessToken, "note", readNote);
+}
+
+export function entryError(error: unknown, fallback: string): FieldError {
+  if (
+    !isAxiosError<{ error?: { message?: unknown; field?: unknown } }>(error)
+  ) {
+    return { message: fallback };
+  }
+  const status = error.response?.status;
+  if (status === 401 || status === 403) {
+    return { message: "Sign in again to access your entries." };
+  }
+  if (status !== 400 && status !== 404 && status !== 409) {
+    return { message: fallback };
+  }
+  const { message, field } = error.response?.data?.error ?? {};
+  return {
+    message: typeof message === "string" ? message : fallback,
+    field:
+      field === "title" || field === "url" || field === "description"
+        ? field
+        : undefined,
+  };
+}

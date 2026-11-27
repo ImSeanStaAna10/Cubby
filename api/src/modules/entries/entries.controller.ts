@@ -1,10 +1,11 @@
 import type { RequestHandler } from "express";
 import type { AuthLocals } from "../../middleware/auth.js";
 import { RequestError } from "../../middleware/errors.js";
-import { readId, readPage } from "../cabinets/cabinets.validation.js";
+import { readId } from "../cabinets/cabinets.validation.js";
 import type { EntryService } from "./entries.service.js";
 import {
   readEntryList,
+  readEntryPage,
   readEntryUpdate,
   readNewEntry,
 } from "./entries.validation.js";
@@ -19,18 +20,16 @@ type EntryHandler = RequestHandler<
 
 export function entryController(service: EntryService) {
   const list: EntryHandler = async (request, response) => {
-    const { shelfId, page } = readEntryList(request.query);
+    const { shelfId, type, page } = readEntryList(request.query);
     response.json(
-      await service.list(response.locals.authUser.id, shelfId, page),
+      await service.list(response.locals.authUser.id, shelfId, type, page),
     );
   };
 
   const listTrash: EntryHandler = async (request, response) => {
+    const { type, page } = readEntryPage(request.query);
     response.json(
-      await service.listTrash(
-        response.locals.authUser.id,
-        readPage(request.query),
-      ),
+      await service.listTrash(response.locals.authUser.id, type, page),
     );
   };
 
@@ -48,9 +47,10 @@ export function entryController(service: EntryService) {
 
   const update: EntryHandler = async (request, response) => {
     const id = readId(request.params.entryId);
-    const fields = readEntryUpdate(request.body);
     response.json(
-      await service.update(response.locals.authUser.id, id, fields),
+      await service.update(response.locals.authUser.id, id, (type) =>
+        readEntryUpdate(request.body, type),
+      ),
     );
   };
 

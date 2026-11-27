@@ -1,0 +1,30 @@
+.shelf-notes {
+  margin-block-start: 1rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--workshop-line);
+}
+
+.note-card .bookmark-card-heading {
+  align-items: center;
+}
+
+.note-card .bookmark-card-badge {
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}
+
+.note-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.note-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.note-read-button {
+  margin-inline-end: auto;
+}

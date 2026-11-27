@@ -12,6 +12,11 @@ const bookmark = {
   title: "Cabinet ideas",
   url: "https://example.test/ideas",
 };
+const note = {
+  type: "note",
+  title: "Design notes",
+  description: "  First idea.\n\n  Follow up on the second idea.\n",
+};
 
 async function expectJson(response, status) {
   const body = await response.json();
@@ -96,7 +101,21 @@ async function startFixture(onTestFinished) {
     );
   }
 
-  return { request, createCabinet, createShelf, createBookmark, prisma };
+  async function createNote(shelfId, fields = {}, token) {
+    return expectJson(
+      await request("POST", "/entries", { ...note, shelfId, ...fields }, token),
+      201,
+    );
+  }
+
+  return {
+    request,
+    createCabinet,
+    createShelf,
+    createBookmark,
+    createNote,
+    prisma,
+  };
 }
 
 test("bookmark fields persist through read and edit and pages stay on the selected shelf", async ({
@@ -212,7 +231,7 @@ test("invalid bookmark input reports its field and leaves the previous values in
       await request("POST", "/entries", {
         ...bookmark,
         shelfId: shelf.id,
-        type: "note",
+        type: "unsupported",
       })
     ).status,
   ).toBe(400);
@@ -427,4 +446,242 @@ test("a bookmark created concurrently with shelf deletion is preserved or reject
       await expectJson(await request("GET", `/entries/${saved.id}`), 200),
     ).toEqual(saved);
   }
+});
+
+test("notes keep their text and appear only in the requested entry type and shelf", async ({
+  onTestFinished,
+}) => {
+  const {
+    request,
+    createCabinet,
+    createShelf,
+    createBookmark,
+    createNote,
+    prisma,
+  } = await startFixture(onTestFinished);
+  const { cabinet, shelf } = await createCabinet();
+  const savedBookmark = await createBookmark(shelf.id);
+  const first = await createNote(shelf.id, { title: "  Design notes  " });
+  expect(first).toEqual({
+    ...note,
+    id: expect.any(String),
+    shelfId: shelf.id,
+    trashedAt: null,
+    createdAt: expect.any(String),
+    updatedAt: expect.any(String),
+  });
+  const path = `/entries/${first.id}`;
+  expect(await expectJson(await request("GET", path), 200)).toEqual(first);
+
+  const changes = {
+    title: "Design decisions",
+    description: "  Keep the larger drawer.\r\n\r\nLabel the top shelf.\n",
+  };
+  const edited = await expectJson(await request("PATCH", path, changes), 200);
+  expect(edited).toEqual({
+    ...first,
+    ...changes,
+    updatedAt: expect.any(String),
+  });
+  expect(await expectJson(await request("GET", path), 200)).toEqual(edited);
+  expect(
+    await prisma.bookmarkDetail.count({ where: { entryId: first.id } }),
+  ).toBe(0);
+
+  const second = await createNote(shelf.id, { title: "Drawer dimensions" });
+  const otherShelf = await createShelf(cabinet.id, "Elsewhere");
+  await createNote(otherShelf.id);
+  const list = `/entries?shelfId=${shelf.id}`;
+  for (const path of [list, `${list}&type=bookmark`]) {
+    expect(await expectJson(await request("GET", path), 200)).toEqual({
+      items: [savedBookmark],
+      nextOffset: null,
+    });
+  }
+  const noteList = `${list}&type=note&limit=1`;
+  const page = await expectJson(await request("GET", noteList), 200);
+  expect(page).toEqual({ items: [second], nextOffset: 1 });
+  expect(
+    await expectJson(
+      await request("GET", `${noteList}&offset=${page.nextOffset}`),
+      200,
+    ),
+  ).toEqual({ items: [edited], nextOffset: null });
+  for (const listPath of [list, "/entries/trash?limit=1"]) {
+    for (const filter of ["type=movie", "type=", "type=note&type=bookmark"]) {
+      expect((await request("GET", `${listPath}&${filter}`)).status).toBe(400);
+    }
+  }
+});
+
+test("note validation reports the field and applies no part of a rejected edit", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createNote } =
+    await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const title = "x".repeat(160);
+  const description = "📝".repeat(2000);
+  const saved = await createNote(shelf.id, { title, description });
+  expect(saved).toMatchObject({ title, description });
+  const path = `/entries/${saved.id}`;
+
+  for (const [field, value] of [
+    ["title", ""],
+    ["title", `${title}x`],
+    ["description", null],
+    ["description", "\n  \t"],
+    ["description", "line\u0000break"],
+    ["description", `${description}📝`],
+    ["url", "https://example.test/notes"],
+  ]) {
+    expect(
+      await expectJson(
+        await request("PATCH", path, { title: "Do not save", [field]: value }),
+        400,
+      ),
+    ).toMatchObject({ error: { field, message: expect.any(String) } });
+  }
+  for (const [field, value] of [
+    ["description", undefined],
+    ["url", "https://example.test/notes"],
+  ]) {
+    expect(
+      await expectJson(
+        await request("POST", "/entries", {
+          ...note,
+          shelfId: shelf.id,
+          [field]: value,
+        }),
+        400,
+      ),
+    ).toMatchObject({ error: { field, message: expect.any(String) } });
+  }
+  expect(await expectJson(await request("GET", path), 200)).toEqual(saved);
+});
+
+test("note reads and mutations enforce shelf and entry ownership", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createNote } =
+    await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const { shelf: otherShelf } = await createCabinet(otherToken);
+  const saved = await createNote(shelf.id);
+  const other = await createNote(otherShelf.id, {}, otherToken);
+  const path = `/entries/${saved.id}`;
+  const trashPath = `/entries/trash/${saved.id}`;
+
+  for (const [method, endpoint, body] of [
+    ["GET", `/entries?shelfId=${shelf.id}&type=note`],
+    ["POST", "/entries", { ...note, shelfId: shelf.id }],
+    ["GET", path],
+    ["PATCH", path, { description: "Wrong owner" }],
+    ["DELETE", path],
+  ]) {
+    expect((await request(method, endpoint, body, "")).status).toBe(401);
+    expect((await request(method, endpoint, body, otherToken)).status).toBe(
+      404,
+    );
+  }
+  expect(await expectJson(await request("GET", path), 200)).toEqual(saved);
+  expect((await request("GET", `/entries/${other.id}`)).status).toBe(404);
+
+  expect((await request("DELETE", path)).status).toBe(204);
+  for (const [method, path] of [
+    ["POST", `${trashPath}/restore`],
+    ["DELETE", `${trashPath}?confirm=true`],
+  ]) {
+    expect((await request(method, path, undefined, "")).status).toBe(401);
+    expect((await request(method, path, undefined, otherToken)).status).toBe(
+      404,
+    );
+  }
+  expect(
+    (await request("GET", "/entries/trash?type=note", undefined, "")).status,
+  ).toBe(401);
+  expect(
+    await expectJson(
+      await request("GET", "/entries/trash?type=note", undefined, otherToken),
+      200,
+    ),
+  ).toEqual({ items: [], nextOffset: null });
+});
+
+test("note Trash preserves the original shelf and respects cabinet Trash", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createShelf, createNote, prisma } =
+    await startFixture(onTestFinished);
+  const { cabinet, shelf } = await createCabinet();
+  const saved = await createNote(shelf.id);
+  const anotherShelf = await createShelf(cabinet.id, "Work in progress");
+  const active = await createNote(anotherShelf.id);
+  const list = `/entries?shelfId=${shelf.id}&type=note`;
+  const path = `/entries/${saved.id}`;
+  const entryTrash = `/entries/trash/${saved.id}`;
+  const noteTrash = "/entries/trash?type=note";
+  const cabinetPath = `/cabinets/${cabinet.id}`;
+  const cabinetTrash = `/cabinets/trash/${cabinet.id}`;
+  const emptyPage = { items: [], nextOffset: null };
+
+  expect((await request("DELETE", `/shelves/${shelf.id}`)).status).toBe(409);
+  expect((await request("DELETE", `${entryTrash}?confirm=true`)).status).toBe(
+    404,
+  );
+  expect((await request("DELETE", path)).status).toBe(204);
+  expect((await request("DELETE", `/shelves/${shelf.id}`)).status).toBe(409);
+  expect((await request("GET", path)).status).toBe(404);
+  expect(await expectJson(await request("GET", list), 200)).toEqual(emptyPage);
+  const trash = await expectJson(await request("GET", noteTrash), 200);
+  expect(trash).toEqual({
+    items: [
+      {
+        ...saved,
+        trashedAt: expect.any(String),
+        updatedAt: expect.any(String),
+      },
+    ],
+    nextOffset: null,
+  });
+  expect(await expectJson(await request("GET", "/entries/trash"), 200)).toEqual(
+    emptyPage,
+  );
+
+  expect((await request("DELETE", cabinetPath)).status).toBe(204);
+  expect((await request("GET", list)).status).toBe(404);
+  expect((await request("GET", `/entries/${active.id}`)).status).toBe(404);
+  expect((await request("POST", `${entryTrash}/restore`)).status).toBe(404);
+  expect(await expectJson(await request("GET", noteTrash), 200)).toEqual(
+    emptyPage,
+  );
+  expect((await request("POST", `${cabinetTrash}/restore`)).status).toBe(200);
+  expect(await expectJson(await request("GET", noteTrash), 200)).toEqual(trash);
+  expect(
+    await expectJson(await request("GET", `/entries/${active.id}`), 200),
+  ).toEqual(active);
+
+  const restored = await expectJson(
+    await request("POST", `${entryTrash}/restore`),
+    200,
+  );
+  expect(restored).toEqual({ ...saved, updatedAt: expect.any(String) });
+  expect(await expectJson(await request("GET", list), 200)).toEqual({
+    items: [restored],
+    nextOffset: null,
+  });
+  expect((await request("DELETE", path)).status).toBe(204);
+  expect((await request("DELETE", entryTrash)).status).toBe(400);
+  expect((await request("DELETE", `${entryTrash}?confirm=true`)).status).toBe(
+    204,
+  );
+  expect((await request("DELETE", `/shelves/${shelf.id}`)).status).toBe(204);
+
+  expect((await request("DELETE", cabinetPath)).status).toBe(204);
+  expect((await request("DELETE", `${cabinetTrash}?confirm=true`)).status).toBe(
+    204,
+  );
+  expect(
+    await prisma.entry.count({ where: { id: { in: [saved.id, active.id] } } }),
+  ).toBe(0);
 });

@@ -8,7 +8,7 @@ import type {
   Shelf,
 } from "../src/cabinets/cabinets-api";
 import { readShelfLink } from "../src/cabinets/shelf-link";
-import type { Bookmark } from "../src/entries/bookmarks-api";
+import type { Bookmark, Note } from "../src/entries/entries-api";
 import { mockAuth, submitLogin } from "./auth-fixture";
 
 const fixturePhoto = new URL(
@@ -24,13 +24,14 @@ async function cabinetFixture(
     failCreateOnce?: boolean;
     failRestoreOnce?: boolean;
     failBookmarkSaveOnce?: boolean;
+    failNoteSaveOnce?: boolean;
   } = {},
 ) {
   const { jwt } = await mockAuth(page);
   const cabinets = new Map<string, Cabinet>();
   const shelves = new Map<string, Shelf>();
   const photos = new Map<string, string>();
-  const bookmarks = new Map<string, Bookmark>();
+  const entries = new Map<string, Bookmark | Note>();
   const timestamps = {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -58,8 +59,35 @@ async function cabinetFixture(
 
     if (!id && method === "POST") {
       const fields = request.postDataJSON();
-      expect(fields.type).toBe("bookmark");
+      expect(["bookmark", "note"]).toContain(fields.type);
       if (!isActiveShelf(fields.shelfId)) return notFound();
+      if (fields.type === "note") {
+        expect(fields.url).toBeUndefined();
+        expect(typeof fields.description).toBe("string");
+        if (options.failNoteSaveOnce) {
+          options.failNoteSaveOnce = false;
+          return route.fulfill({
+            status: 400,
+            json: {
+              error: {
+                field: "description",
+                message: "Review the note body and try again.",
+              },
+            },
+          });
+        }
+        const record: Note = {
+          id: randomUUID(),
+          shelfId: fields.shelfId,
+          type: "note",
+          title: fields.title.trim(),
+          description: fields.description,
+          trashedAt: null,
+          ...timestamps,
+        };
+        entries.set(record.id, record);
+        return route.fulfill({ status: 201, json: record });
+      }
       if (options.failBookmarkSaveOnce) {
         options.failBookmarkSaveOnce = false;
         return route.fulfill({
@@ -79,7 +107,7 @@ async function cabinetFixture(
         trashedAt: null,
         ...timestamps,
       };
-      bookmarks.set(record.id, record);
+      entries.set(record.id, record);
       return route.fulfill({ status: 201, json: record });
     }
 
@@ -87,11 +115,15 @@ async function cabinetFixture(
       expect(method).toBe("GET");
       const shelfId = url.searchParams.get("shelfId") ?? "";
       if (!id && !isActiveShelf(shelfId)) return notFound();
-      const items = [...bookmarks.values()]
-        .filter((item) =>
-          id === "trash"
-            ? item.trashedAt !== null && isActiveShelf(item.shelfId)
-            : item.trashedAt === null && item.shelfId === shelfId,
+      const type = url.searchParams.get("type") ?? "bookmark";
+      expect(["bookmark", "note"]).toContain(type);
+      const items = [...entries.values()]
+        .filter(
+          (item) =>
+            item.type === type &&
+            (id === "trash"
+              ? item.trashedAt !== null && isActiveShelf(item.shelfId)
+              : item.trashedAt === null && item.shelfId === shelfId),
         )
         .reverse();
       const offset = Number(url.searchParams.get("offset") ?? "0");
@@ -104,7 +136,7 @@ async function cabinetFixture(
       });
     }
 
-    const record = bookmarks.get(id === "trash" ? (trashId ?? "") : id);
+    const record = entries.get(id === "trash" ? (trashId ?? "") : id);
     if (
       !record ||
       !isActiveShelf(record.shelfId) ||
@@ -118,7 +150,7 @@ async function cabinetFixture(
       }
       expect(method).toBe("DELETE");
       expect(url.searchParams.get("confirm")).toBe("true");
-      bookmarks.delete(record.id);
+      entries.delete(record.id);
       return route.fulfill({ status: 204 });
     }
     if (method === "DELETE") {
@@ -129,8 +161,10 @@ async function cabinetFixture(
       const { title, description, url: nextUrl } = request.postDataJSON();
       if (title !== undefined) record.title = title.trim();
       if (description !== undefined)
-        record.description = description?.trim() || null;
+        record.description =
+          record.type === "note" ? description : description?.trim() || null;
       if (nextUrl !== undefined) {
+        if (record.type !== "bookmark") throw new Error("Notes have no URL.");
         const target = new URL(nextUrl);
         record.url = target.href;
         record.hostname = target.hostname;
@@ -167,7 +201,7 @@ async function cabinetFixture(
         shelf.name = request.postDataJSON().name;
         return route.fulfill({ json: shelf });
       }
-      if ([...bookmarks.values()].some(({ shelfId }) => shelfId === shelf.id)) {
+      if ([...entries.values()].some(({ shelfId }) => shelfId === shelf.id)) {
         return route.fulfill({
           status: 409,
           json: { error: { message: "Only empty shelves can be deleted." } },
@@ -227,8 +261,8 @@ async function cabinetFixture(
       cabinets.delete(cabinet.id);
       photos.delete(cabinet.id);
       for (const shelf of listShelves(cabinet.id)) {
-        for (const bookmark of bookmarks.values()) {
-          if (bookmark.shelfId === shelf.id) bookmarks.delete(bookmark.id);
+        for (const entry of entries.values()) {
+          if (entry.shelfId === shelf.id) entries.delete(entry.id);
         }
         shelves.delete(shelf.id);
       }
@@ -297,6 +331,46 @@ async function login(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Cabinet room", exact: true }),
   ).toBeVisible();
+}
+
+async function createShelfForEntry(
+  page: Page,
+  cabinetName: string,
+  shelfName: string,
+) {
+  const createCabinet = page.getByRole("dialog", { name: "Create cabinet" });
+  await page
+    .getByRole("button", { name: "Create cabinet", exact: true })
+    .click();
+  await createCabinet
+    .getByRole("textbox", { name: "Cabinet name" })
+    .fill(cabinetName);
+  await createCabinet
+    .getByRole("button", { name: "Create cabinet", exact: true })
+    .click();
+  const cabinetLink = page.getByRole("link", {
+    name: cabinetName,
+    exact: true,
+  });
+  await cabinetLink.click();
+
+  const openCabinet = page.getByRole("button", {
+    name: "Open cabinet",
+    exact: true,
+  });
+  await openCabinet.click();
+  const addShelf = page.getByRole("dialog", { name: "Add shelf", exact: true });
+  await page.getByRole("button", { name: "Add shelf", exact: true }).click();
+  await addShelf.getByRole("textbox", { name: "Shelf name" }).fill(shelfName);
+  await addShelf
+    .getByRole("button", { name: "Add shelf", exact: true })
+    .click();
+  await expect(addShelf).toHaveCount(0);
+  const shelfTrigger = page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: `View shelf ${shelfName}`, exact: true });
+  await shelfTrigger.click();
+  return { cabinetLink, openCabinet, shelfTrigger };
 }
 
 for (const { width, theme } of [
@@ -792,41 +866,12 @@ for (const { width, theme } of [
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await cabinetFixture(page, { failBookmarkSaveOnce: isMobile });
     await login(page);
-    const dialog = page.getByRole("dialog");
-    await page
-      .getByRole("button", { name: "Create cabinet", exact: true })
-      .click();
-    await dialog
-      .getByRole("textbox", { name: "Cabinet name" })
-      .fill(cabinetName);
-    await dialog
-      .getByRole("button", { name: "Create cabinet", exact: true })
-      .click();
-    const cabinetLink = page.getByRole("link", {
-      name: cabinetName,
-      exact: true,
-    });
-    await cabinetLink.click();
-
-    const openCabinet = page.getByRole("button", {
-      name: "Open cabinet",
-      exact: true,
-    });
-    const shelfTrigger = page
-      .locator('.cabinet-scene[data-variant="showcase"]')
-      .getByRole("button", { name: `View shelf ${shelfName}`, exact: true });
+    const { cabinetLink, openCabinet, shelfTrigger } =
+      await createShelfForEntry(page, cabinetName, shelfName);
     const panel = page.getByRole(isMobile ? "dialog" : "complementary", {
       name: shelfName,
       exact: true,
     });
-    await openCabinet.click();
-    await page.getByRole("button", { name: "Add shelf", exact: true }).click();
-    await dialog.getByRole("textbox", { name: "Shelf name" }).fill(shelfName);
-    await dialog
-      .getByRole("button", { name: "Add shelf", exact: true })
-      .click();
-    await expect(dialog).toHaveCount(0);
-    await shelfTrigger.click();
     await expect(
       panel.getByText("No links yet", { exact: true }),
     ).toBeVisible();
@@ -991,6 +1036,167 @@ for (const { width, theme } of [
       await confirmation
         .getByRole("button", { name: "Delete permanently", exact: true })
         .click();
+      await expect(purge).toHaveCount(0);
+    }
+  });
+}
+
+for (const { width, theme } of [
+  { width: 1440, theme: "light" },
+  { width: 320, theme: "dark" },
+] as const) {
+  test(`saves, reads, and edits shelf notes at ${width}px`, async ({
+    page,
+  }) => {
+    const mobile = width === 320;
+    const title = "Packing checklist";
+    const editedTitle = "Weekend packing checklist";
+    const body = "  Bring a jacket\n\nPack a notebook.";
+    const editedBody = "  Bring a rain jacket\n\nPack two notebooks.  ";
+    await page.setViewportSize({ width, height: 860 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await cabinetFixture(page, { failNoteSaveOnce: mobile });
+    await login(page);
+
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const cabinet = page.getByRole("link", { name: "Travel", exact: true });
+    const dialog = (name: string) =>
+      page.getByRole("dialog", { name, exact: true });
+    const shelf = page.getByRole(mobile ? "dialog" : "complementary", {
+      name: "Weekend",
+      exact: true,
+    });
+    const shelfTrigger = page
+      .locator('.cabinet-scene[data-variant="showcase"]')
+      .getByRole("button", { name: "View shelf Weekend", exact: true });
+    const noteSection = shelf.getByRole("region", {
+      name: "Notes",
+      exact: true,
+    });
+
+    await button("Create cabinet").click();
+    await dialog("Create cabinet")
+      .getByRole("textbox", { name: "Cabinet name" })
+      .fill("Travel");
+    await dialog("Create cabinet")
+      .getByRole("button", { name: "Create cabinet", exact: true })
+      .click();
+    await cabinet.click();
+    await button("Open cabinet").click();
+    await button("Add shelf").click();
+    await dialog("Add shelf")
+      .getByRole("textbox", { name: "Shelf name" })
+      .fill("Weekend");
+    await dialog("Add shelf")
+      .getByRole("button", { name: "Add shelf", exact: true })
+      .click();
+    await shelfTrigger.click();
+    await expect(noteSection.getByText("No notes yet")).toBeVisible();
+    await expect(
+      shelf.getByRole("button", { name: "Add link", exact: true }),
+    ).toBeVisible();
+
+    await button("Add note").click();
+    const add = dialog("Add note");
+    const bodyField = (name: string) =>
+      dialog(name).getByRole("textbox", { name: "Note body" });
+    const submit = (name: string) =>
+      dialog(name).getByRole("button", { name: "Save note", exact: true });
+    await add.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+    if (mobile) {
+      await submit("Add note").click();
+      await expect(bodyField("Add note")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    }
+    await bodyField("Add note").fill(body);
+    await submit("Add note").click();
+    if (mobile) {
+      await expect(add.getByRole("alert")).toHaveText(
+        "Review the note body and try again.",
+      );
+      await expect(bodyField("Add note")).toHaveValue(body);
+      await expect(
+        add.getByRole("textbox", { name: "Title", exact: true }),
+      ).toHaveValue(title);
+      await submit("Add note").click();
+    }
+    await expect(
+      noteSection.getByRole("heading", { name: title }),
+    ).toBeVisible();
+
+    await button(`Read ${title}`).click();
+    expect(await dialog(title).locator(".note-body").textContent()).toBe(body);
+    await page.keyboard.press("Escape");
+    await expect(button(`Read ${title}`)).toBeFocused();
+    await button(`Edit ${title}`).click();
+    await expect(bodyField("Edit note")).toHaveValue(body);
+    await dialog("Edit note")
+      .getByRole("textbox", { name: "Title", exact: true })
+      .fill(editedTitle);
+    await bodyField("Edit note").fill(editedBody);
+    await submit("Edit note").click();
+    await expect(
+      noteSection.getByRole("heading", { name: editedTitle }),
+    ).toBeVisible();
+
+    await page.reload();
+    await button("Open cabinet").click();
+    await shelfTrigger.click();
+    await button(`Read ${editedTitle}`).click();
+    expect(await dialog(editedTitle).locator(".note-body").textContent()).toBe(
+      editedBody,
+    );
+    await dialog(editedTitle).getByRole("button", { name: "Done" }).click();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+
+    if (mobile) {
+      const moveToTrash = async () => {
+        await button(`Move ${editedTitle} to Trash`).click();
+        await dialog(`Move ${editedTitle} to Trash?`)
+          .getByRole("button", { name: "Move to Trash", exact: true })
+          .click();
+        await expect(noteSection.getByText("No notes yet")).toBeVisible();
+        await noteSection.getByRole("link", { name: "Open Trash" }).click();
+        await expect(
+          page.getByRole("heading", { name: "Trashed notes" }),
+        ).toBeVisible();
+      };
+      await moveToTrash();
+      await button(`Restore ${editedTitle}`).click();
+      await expect(
+        page.getByText(`${editedTitle} was restored to its shelf.`),
+      ).toBeVisible();
+      await page
+        .getByRole("link", { name: "Your cabinets", exact: true })
+        .click();
+      await cabinet.click();
+      await button("Open cabinet").click();
+      await shelfTrigger.click();
+      await button(`Read ${editedTitle}`).click();
+      expect(
+        await dialog(editedTitle).locator(".note-body").textContent(),
+      ).toBe(editedBody);
+      await dialog(editedTitle).getByRole("button", { name: "Done" }).click();
+
+      await moveToTrash();
+      const purge = button(`Delete ${editedTitle} permanently`);
+      await purge.click();
+      await dialog(`Delete ${editedTitle} permanently?`)
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(purge).toBeVisible();
+      await purge.click();
+      await dialog(`Delete ${editedTitle} permanently?`)
+        .getByRole("button", { name: "Delete permanently", exact: true })
+        .click();
+      await expect(
+        page.getByText(`${editedTitle} was permanently deleted.`),
+      ).toBeVisible();
       await expect(purge).toHaveCount(0);
     }
   });

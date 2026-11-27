@@ -83,6 +83,7 @@ model Entry {
 
 enum EntryType {
   bookmark
+  note
 
   @@map("entry_type")
 }

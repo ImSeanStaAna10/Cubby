@@ -1,16 +1,24 @@
 import { withActiveCabinet } from "../../database/active-cabinet.js";
-import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import type {
+  EntryType,
+  Prisma,
+  PrismaClient,
+} from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 
-export type BookmarkFields = {
+type EntryFields = {
   title: string;
-  url: string;
-  description?: string | null;
+  description: string | null;
 };
+
+export type NewEntryFields =
+  | (EntryFields & { type: "bookmark"; url: string })
+  | { type: "note"; title: string; description: string };
+export type EntryUpdate = Partial<EntryFields & { url: string }>;
 
 type EntryPage = { limit: number; offset: number };
 
-const bookmarkFields = {
+const entryFields = {
   id: true,
   shelfId: true,
   type: true,
@@ -22,42 +30,46 @@ const bookmarkFields = {
   bookmark: { select: { url: true } },
 } as const satisfies Prisma.EntrySelect;
 
-type BookmarkRow = Prisma.EntryGetPayload<{ select: typeof bookmarkFields }>;
+type EntryRow = Prisma.EntryGetPayload<{ select: typeof entryFields }>;
 
 function entryNotFound() {
   return new RequestError(404, "Entry not found.");
 }
 
-function presentBookmark({ bookmark, ...entry }: BookmarkRow) {
+function presentEntry({ bookmark, type, ...entry }: EntryRow) {
+  if (type === "note") {
+    if (entry.description === null) throw new Error("Note body is missing.");
+    return { ...entry, type, description: entry.description };
+  }
   if (!bookmark) throw new Error("Bookmark detail is missing.");
   const { url } = bookmark;
-  return { ...entry, url, hostname: new URL(url).hostname };
+  return { ...entry, type, url, hostname: new URL(url).hostname };
 }
 
 export function createEntryService(prisma: PrismaClient) {
-  async function listBookmarks(
+  async function listEntries(
     where: Prisma.EntryWhereInput,
     { limit, offset }: EntryPage,
     orderBy: Prisma.EntryOrderByWithRelationInput[],
   ) {
     const rows = await prisma.entry.findMany({
-      where: { ...where, type: "bookmark" },
+      where,
       orderBy,
       skip: offset,
       take: limit + 1,
-      select: bookmarkFields,
+      select: entryFields,
     });
     return {
-      items: rows.slice(0, limit).map(presentBookmark),
+      items: rows.slice(0, limit).map(presentEntry),
       nextOffset: rows.length > limit ? offset + limit : null,
     };
   }
 
-  function withBookmark<T>(
+  function withEntry<T>(
     ownerId: string,
     id: string,
     trashed: boolean,
-    write: (tx: Prisma.TransactionClient) => Promise<T>,
+    write: (tx: Prisma.TransactionClient, type: EntryType) => Promise<T>,
   ) {
     return withActiveCabinet(
       prisma,
@@ -67,36 +79,41 @@ export function createEntryService(prisma: PrismaClient) {
         const entry = await tx.entry.findFirst({
           where: {
             id,
-            type: "bookmark",
             shelf: { cabinetId },
             trashedAt: trashed ? { not: null } : null,
           },
-          select: { id: true },
+          select: { type: true },
         });
         if (!entry) throw entryNotFound();
-        return write(tx);
+        return write(tx, entry.type);
       },
     );
   }
 
   return {
-    async list(ownerId: string, shelfId: string, page: EntryPage) {
+    async list(
+      ownerId: string,
+      shelfId: string,
+      type: EntryType,
+      page: EntryPage,
+    ) {
       const cabinet = { ownerId, trashedAt: null };
       const shelf = await prisma.shelf.findFirst({
         where: { id: shelfId, cabinet },
         select: { id: true },
       });
       if (!shelf) throw new RequestError(404, "Shelf not found.");
-      return listBookmarks(
-        { shelfId, shelf: { cabinet }, trashedAt: null },
+      return listEntries(
+        { shelfId, type, shelf: { cabinet }, trashedAt: null },
         page,
         [{ createdAt: "desc" }, { id: "desc" }],
       );
     },
 
-    listTrash(ownerId: string, page: EntryPage) {
-      return listBookmarks(
+    listTrash(ownerId: string, type: EntryType, page: EntryPage) {
+      return listEntries(
         {
+          type,
           shelf: { cabinet: { ownerId, trashedAt: null } },
           trashedAt: { not: null },
         },
@@ -109,21 +126,16 @@ export function createEntryService(prisma: PrismaClient) {
       const entry = await prisma.entry.findFirst({
         where: {
           id,
-          type: "bookmark",
           trashedAt: null,
           shelf: { cabinet: { ownerId, trashedAt: null } },
         },
-        select: bookmarkFields,
+        select: entryFields,
       });
       if (!entry) throw entryNotFound();
-      return presentBookmark(entry);
+      return presentEntry(entry);
     },
 
-    create(
-      ownerId: string,
-      shelfId: string,
-      { url, ...fields }: BookmarkFields,
-    ) {
+    create(ownerId: string, shelfId: string, fields: NewEntryFields) {
       return withActiveCabinet(
         prisma,
         ownerId,
@@ -134,15 +146,19 @@ export function createEntryService(prisma: PrismaClient) {
             select: { id: true },
           });
           if (!shelf) throw new RequestError(404, "Shelf not found.");
-          return presentBookmark(
+          const { type, title, description } = fields;
+          return presentEntry(
             await tx.entry.create({
               data: {
-                ...fields,
                 shelfId,
-                type: "bookmark",
-                bookmark: { create: { url } },
+                type,
+                title,
+                description,
+                ...(fields.type === "bookmark"
+                  ? { bookmark: { create: { url: fields.url } } }
+                  : {}),
               },
-              select: bookmarkFields,
+              select: entryFields,
             }),
           );
         },
@@ -152,24 +168,25 @@ export function createEntryService(prisma: PrismaClient) {
     update(
       ownerId: string,
       id: string,
-      { url, ...fields }: Partial<BookmarkFields>,
+      readFields: (type: EntryType) => EntryUpdate,
     ) {
-      return withBookmark(ownerId, id, false, async (tx) =>
-        presentBookmark(
+      return withEntry(ownerId, id, false, async (tx, type) => {
+        const { url, ...fields } = readFields(type);
+        return presentEntry(
           await tx.entry.update({
             where: { id },
             data: {
               ...fields,
               ...(url === undefined ? {} : { bookmark: { update: { url } } }),
             },
-            select: bookmarkFields,
+            select: entryFields,
           }),
-        ),
-      );
+        );
+      });
     },
 
     trash(ownerId: string, id: string) {
-      return withBookmark(ownerId, id, false, async (tx) => {
+      return withEntry(ownerId, id, false, async (tx) => {
         await tx.entry.update({
           where: { id },
           data: { trashedAt: new Date() },
@@ -178,19 +195,19 @@ export function createEntryService(prisma: PrismaClient) {
     },
 
     restore(ownerId: string, id: string) {
-      return withBookmark(ownerId, id, true, async (tx) =>
-        presentBookmark(
+      return withEntry(ownerId, id, true, async (tx) =>
+        presentEntry(
           await tx.entry.update({
             where: { id },
             data: { trashedAt: null },
-            select: bookmarkFields,
+            select: entryFields,
           }),
         ),
       );
     },
 
     removePermanently(ownerId: string, id: string) {
-      return withBookmark(ownerId, id, true, async (tx) => {
+      return withEntry(ownerId, id, true, async (tx) => {
         await tx.entry.delete({ where: { id } });
       });
     },

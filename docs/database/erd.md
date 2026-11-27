@@ -1,12 +1,12 @@
 # Draft Relational ERD
 
-This document records the implemented profile, cabinet, shelf, and bookmark relationships alongside the proposed MVP entities. [Relationship diagram](../../diagrams/erd.mmd)
+This document records the implemented profile, cabinet, shelf, bookmark, and note relationships alongside the proposed MVP entities. [Relationship diagram](../../diagrams/erd.mmd)
 
 ## Proposed entities
 - AppUser: planned Cubby profile keyed by the Supabase Auth user ID. The first Prisma migration implements the [Profile Personalization spec](../profile-personalization-spec.md) with a UUID primary key, an optional 50-character display name, an optional private avatar object path, and creation and update timestamps. Supabase Auth owns email verification and password storage.
 - Cabinet: belongs to one user. It stores a name, theme color, icon, finish, up to four validated sticker placements, an optional private cabinet photo path, and a nullable trash timestamp. Its descendants and photo stay linked in Trash.
 - A shelf belongs to one cabinet and stores a name and display order. A shelf with an entry in either active or trashed state is occupied.
-- An entry belongs to one shelf and stores a title, optional description, type, and timestamps. The first entry type is `bookmark`. A nullable trash timestamp records whether the entry was individually moved to Trash.
+- An entry belongs to one shelf and stores a title, description, type, and timestamps. The implemented entry types are `bookmark` and `note`. A nullable trash timestamp records whether the entry was individually moved to Trash.
 - Category: classification for entries. Decide whether categories are global, user-created, or both.
 - Attachment: image/file metadata and storage URL; belongs to one entry.
 - Tag: reusable label.
@@ -24,19 +24,21 @@ This document records the implemented profile, cabinet, shelf, and bookmark rela
 - Entry many-to-many Tag through EntryTag.
 - Entry optional one-to-one BookmarkDetail, MovieDetail, or PhysicalItemDetail.
 
-## Bookmark fields
+## Entry fields
 
 | Table | Field | PostgreSQL type and constraint |
 | --- | --- | --- |
 | `entries` | `id` | UUID primary key |
 | `entries` | `shelf_id` | Required UUID foreign key to `shelves.id` |
-| `entries` | `type` | Required `entry_type` enum with initial value `bookmark` |
+| `entries` | `type` | Required `entry_type` enum with values `bookmark` and `note` |
 | `entries` | `title` | Required `VARCHAR(160)` |
-| `entries` | `description` | Nullable `VARCHAR(2000)` |
+| `entries` | `description` | Nullable `VARCHAR(2000)`. Bookmarks may omit it. The API requires it for a note and preserves line breaks. |
 | `entries` | `trashed_at` | Nullable timestamp recording individual Trash state |
 | `entries` | `created_at`, `updated_at` | Required creation and last-update timestamps |
 | `bookmark_details` | `entry_id` | UUID primary key and foreign key to `entries.id` |
 | `bookmark_details` | `url` | Required `VARCHAR(2048)` validated by the API |
+
+Notes store their plain-text body in `entries.description` and use only the entry row. [Notes spec](../entry-notes-spec.md)
 
 The shelf foreign key and bookmark detail foreign key use `ON DELETE CASCADE` so a permanent cabinet deletion removes its entire tree. The standalone shelf delete operation checks for both active and trashed entries. The API resolves ownership through `entries.shelf_id` → `shelves.cabinet_id` → `cabinets.owner_id` and scopes entries to active cabinets. [Entry data and Trash](../architecture/decisions/ADR-007-bookmark-entries.md)
 

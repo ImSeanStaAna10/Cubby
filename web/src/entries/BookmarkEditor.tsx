@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CabinetDialog } from "../cabinets/CabinetDialog";
 import { readShelfLink } from "../cabinets/shelf-link";
-import type { Bookmark, BookmarkFields, bookmarkError } from "./bookmarks-api";
+import type { Bookmark, BookmarkFields, entryError } from "./entries-api";
 
 type Field = keyof BookmarkFields;
 type FieldErrors = Partial<Record<Field, string>>;
@@ -35,7 +35,7 @@ export function BookmarkEditor({
 }: {
   bookmark?: Bookmark;
   pending: boolean;
-  error?: ReturnType<typeof bookmarkError>;
+  error?: ReturnType<typeof entryError>;
   onClose: () => void;
   onSave: (fields: BookmarkFields) => void;
   onChange: () => void;

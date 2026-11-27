@@ -529,23 +529,24 @@ paths:
   /api/entries:
     get:
       operationId: listEntries
-      summary: List active bookmarks in one shelf
-      description: Bookmarks are ordered by creation time, newest first.
+      summary: List active entries of one type in a shelf
+      description: Entries of the requested type are ordered by creation time, newest first.
       security: *cabinetSecurity
       parameters:
         - name: shelfId
           in: query
           required: true
           schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/EntryTypeFilter"
         - $ref: "#/components/parameters/CabinetLimit"
         - $ref: "#/components/parameters/CabinetOffset"
       responses:
         "200": &entryPageResponse
-          description: A page of bookmarks.
+          description: A page of entries of the requested type.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BookmarkPage"
+                $ref: "#/components/schemas/EntryPage"
         "400": &entryRequestError
           $ref: "#/components/responses/EntryError"
         "401": *cabinetUnauthorized
@@ -554,21 +555,23 @@ paths:
         default: *entryRequestError
     post:
       operationId: createEntry
-      summary: Save a bookmark to an active shelf
+      summary: Save a bookmark or note to an active shelf
       security: *cabinetSecurity
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateBookmark"
+              oneOf:
+                - $ref: "#/components/schemas/CreateBookmark"
+                - $ref: "#/components/schemas/CreateNote"
       responses:
         "201": &entryResponse
-          description: The saved bookmark.
+          description: The saved entry.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Bookmark"
+                $ref: "#/components/schemas/Entry"
         "400": *entryRequestError
         "401": *cabinetUnauthorized
         "404": *entryMissing
@@ -578,10 +581,13 @@ paths:
   /api/entries/trash:
     get:
       operationId: listEntryTrash
-      summary: List individually trashed bookmarks in active cabinets
-      description: Bookmarks are ordered by the time they were moved to Trash, newest first.
+      summary: List individually trashed entries of one type in active cabinets
+      description: Entries of the requested type are ordered by the time they were moved to Trash, newest first.
       security: *cabinetSecurity
-      parameters: *cabinetPageParameters
+      parameters:
+        - $ref: "#/components/parameters/EntryTypeFilter"
+        - $ref: "#/components/parameters/CabinetLimit"
+        - $ref: "#/components/parameters/CabinetOffset"
       responses:
         "200": *entryPageResponse
         "400": *entryRequestError
@@ -592,7 +598,7 @@ paths:
       - $ref: "#/components/parameters/EntryId"
     delete:
       operationId: permanentlyDeleteEntry
-      summary: Permanently delete an individually trashed bookmark
+      summary: Permanently delete an individually trashed entry
       security: *cabinetSecurity
       parameters:
         - name: confirm
@@ -601,7 +607,7 @@ paths:
           schema: { type: string, const: "true" }
       responses:
         "204":
-          description: The bookmark was permanently deleted.
+          description: The entry was permanently deleted.
         "400": *entryRequestError
         "401": *cabinetUnauthorized
         "404": *entryMissing
@@ -610,7 +616,7 @@ paths:
     parameters: *entryIdParameters
     post:
       operationId: restoreEntry
-      summary: Restore an individually trashed bookmark to its original shelf
+      summary: Restore an individually trashed entry to its original shelf
       security: *cabinetSecurity
       responses:
         "200": *entryResponse
@@ -622,7 +628,7 @@ paths:
     parameters: *entryIdParameters
     get:
       operationId: getEntry
-      summary: Read an active bookmark
+      summary: Read an active entry
       security: *cabinetSecurity
       responses:
         "200": *entryResponse
@@ -632,14 +638,17 @@ paths:
         default: *entryRequestError
     patch:
       operationId: updateEntry
-      summary: Edit the title, description, or destination of an active bookmark
+      summary: Edit an active entry
+      description: Fields depend on the saved entry type. A URL sent for a note returns 400 with error.field set to url.
       security: *cabinetSecurity
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateBookmark"
+              anyOf:
+                - $ref: "#/components/schemas/UpdateBookmark"
+                - $ref: "#/components/schemas/UpdateNote"
       responses:
         "200": *entryResponse
         "400": *entryRequestError
@@ -650,11 +659,11 @@ paths:
         default: *entryRequestError
     delete:
       operationId: trashEntry
-      summary: Move an active bookmark to Trash
+      summary: Move an active entry to Trash
       security: *cabinetSecurity
       responses:
         "204":
-          description: The bookmark moved to Trash.
+          description: The entry moved to Trash.
         "400": *entryRequestError
         "401": *cabinetUnauthorized
         "404": *entryMissing
@@ -679,6 +688,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    EntryTypeFilter:
+      name: type
+      in: query
+      description: The entry type to list. With the parameter omitted, the list contains bookmarks.
+      schema: { type: string, enum: [bookmark, note], default: bookmark }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -697,7 +711,7 @@ components:
           schema:
             $ref: "#/components/schemas/EntryError"
     EntryNotFound:
-      description: The bookmark or shelf is unavailable to this owner in the requested state.
+      description: The entry or shelf is unavailable to this owner in the requested state.
       content:
         application/json:
           schema:
@@ -901,14 +915,59 @@ components:
         trashedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
-    BookmarkPage:
+    NoteBody:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      pattern: '^(?![\s\S]*\u0000)(?=[\s\S]*\S)[\s\S]+$'
+      description: Plain-text note body. The API preserves whitespace and line breaks and rejects whitespace-only text and NUL characters.
+    CreateNote:
+      type: object
+      required: [shelfId, type, title, description]
+      additionalProperties: false
+      properties:
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: note }
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/NoteBody"
+    UpdateNote:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/NoteBody"
+    Note:
+      type: object
+      required: [id, shelfId, type, title, description, trashedAt, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: note }
+        title:
+          $ref: "#/components/schemas/BookmarkTitle"
+        description:
+          $ref: "#/components/schemas/NoteBody"
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Entry:
+      oneOf:
+        - $ref: "#/components/schemas/Bookmark"
+        - $ref: "#/components/schemas/Note"
+    EntryPage:
       type: object
       required: [items, nextOffset]
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/Bookmark"
+            $ref: "#/components/schemas/Entry"
         nextOffset: { type: [integer, "null"], minimum: 0 }
     EntryError:
       type: object

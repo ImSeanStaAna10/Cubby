@@ -68,20 +68,43 @@ Use **Bearer Token** with the Supabase access token. Requests with a body use ra
 
 | Method | Path | Input | Success |
 | --- | --- | --- | --- |
-| GET | `/api/entries` | `shelfId` and optional `limit` and `offset` | `200` with `{items, nextOffset}` for active bookmarks in the shelf. |
-| POST | `/api/entries` | `{"shelfId":"<shelf-uuid>","type":"bookmark","title":"Reading list","url":"https://example.com/reading","description":"Links to revisit"}` | `201` with the saved bookmark. |
-| GET | `/api/entries/:entryId` | UUID in the path | `200` with the active bookmark. |
-| PATCH | `/api/entries/:entryId` | At least one of `title`, `url`, or `description` | `200` with the updated bookmark. |
-| DELETE | `/api/entries/:entryId` | UUID in the path | `204` after moving the bookmark to Trash. |
-| GET | `/api/entries/trash` | Optional `limit` and `offset` | `200` with `{items, nextOffset}` for individually trashed bookmarks in active cabinets. |
-| POST | `/api/entries/trash/:entryId/restore` | UUID in the path | `200` with the bookmark restored to its original shelf. |
-| DELETE | `/api/entries/trash/:entryId?confirm=true` | Explicit confirmation in the query | `204` after permanently deleting the trashed bookmark. |
+| GET | `/api/entries` | `shelfId` and optional `type`, `limit`, and `offset` | `200` with `{items, nextOffset}` for active entries of the requested type in the shelf. |
+| POST | `/api/entries` | `shelfId`, `type`, `title`, and the fields for that type | `201` with the saved entry. |
+| GET | `/api/entries/:entryId` | UUID in the path | `200` with the active entry. |
+| PATCH | `/api/entries/:entryId` | At least one editable field for the saved type | `200` with the updated entry. |
+| DELETE | `/api/entries/:entryId` | UUID in the path | `204` after moving the entry to Trash. |
+| GET | `/api/entries/trash` | Optional `type`, `limit`, and `offset` | `200` with `{items, nextOffset}` for individually trashed entries of the requested type in active cabinets. |
+| POST | `/api/entries/trash/:entryId/restore` | UUID in the path | `200` with the entry restored to its original shelf. |
+| DELETE | `/api/entries/trash/:entryId?confirm=true` | Explicit confirmation in the query | `204` after permanently deleting the trashed entry. |
 
-The saved bookmark includes `id`, `shelfId`, `type`, `title`, `description`, `url`, `hostname`, `trashedAt`, `createdAt`, and `updatedAt`. Titles are trimmed and require 1 to 160 characters. The optional description is trimmed and can have up to 2,000 characters. Send `null` or a blank description to clear it. URLs must use HTTP or HTTPS and fit within 2,048 characters. Raw whitespace, credentials, control characters, and backslashes are rejected. The API normalizes the URL and derives the hostname locally. A bookmark field error returns `400` with `error.message` and, when applicable, `error.field`.
+Both entry types include `id`, `shelfId`, `type`, `title`, `description`, `trashedAt`, `createdAt`, and `updatedAt`. Titles are trimmed and require 1 to 160 characters. Field validation returns `400` with `error.message` and, when applicable, `error.field`.
 
-Active bookmarks are newest first by creation time. The Trash list is newest first by the time the bookmark was moved to Trash. Lists default to 30 items and accept up to 100. `nextOffset: null` means the list is complete. Trashing a cabinet hides its bookmarks from both lists. Restoring the cabinet reveals its previously active bookmarks and any independently trashed bookmarks in their respective lists.
+Both lists accept `type=bookmark` or `type=note` and default to `bookmark`. Active entries are newest first by creation time. Trash entries are newest first by their Trash timestamp. Lists default to 30 items and accept up to 100. `nextOffset: null` means the list is complete. Trashing a cabinet hides its entries from both lists. Restoring the cabinet reveals its active and individually trashed entries in their respective lists.
+
+### Bookmarks
+
+Send `type: "bookmark"` and `url` to create a bookmark. The optional description is trimmed and can have up to 2,000 characters. Send `null` or a blank description to clear it. URLs must use HTTP or HTTPS and fit within 2,048 characters. Raw whitespace, credentials, control characters, and backslashes are rejected. The response includes the normalized `url` and its derived `hostname`.
+
+Example bookmark body for Postman is `{"shelfId":"<shelf-uuid>","type":"bookmark","title":"Reading list","url":"https://example.com/reading","description":"Links to revisit"}`.
 
 For a Postman smoke test, use `GET /api/cabinets/:cabinetId/shelves` to get an owned shelf ID. Create a bookmark, read it by ID, edit its description, and verify the shelf list. Try an invalid URL and check for `error.field` set to `url`. Move the bookmark to Trash, check the active and Trash lists, then restore it. With a second account, verify the original shelf and bookmark IDs return `404`. Use a disposable bookmark for the permanent-delete check.
+
+### Notes
+
+Send `type: "note"` and a body in `description`. The body requires 1 to 2,000 Unicode code points, including any surrounding whitespace. The API preserves the submitted text and line breaks. Whitespace-only text and NUL characters return `400` with `error.field` set to `description`. A note response contains the common entry fields. Use `title` or `description` to edit a note. Sending `url` when editing a note returns `400` with `error.field` set to `url`.
+
+In Postman, send this raw JSON to `POST /api/entries` with an owned shelf ID.
+
+```json
+{
+  "shelfId": "<shelf-uuid>",
+  "type": "note",
+  "title": "Ideas for later",
+  "description": "First idea\nSecond idea"
+}
+```
+
+Verify the note in `GET /api/entries?shelfId=<shelf-uuid>&type=note` and reopen it by ID. After moving it to Trash, use `GET /api/entries/trash?type=note` to find it and restore it to the same shelf.
 
 ## Planned endpoints
 

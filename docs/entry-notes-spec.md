@@ -1,6 +1,6 @@
 # Module 3 Notes
 
-Draft for review. Builds on the [bookmark slice](entry-bookmarks-spec.md) and the existing cabinet, shelf, and Trash flows.
+Implemented in the API and web app. Builds on the [bookmark slice](entry-bookmarks-spec.md) and the existing cabinet, shelf, and Trash flows.
 
 ## Scope and acceptance criteria
 
@@ -16,7 +16,7 @@ Draft for review. Builds on the [bookmark slice](entry-bookmarks-spec.md) and th
 
 ## Tasks and checks
 
-- **Backend first.** Add the enum migration, note validators, and owner-scoped CRUD and Trash handlers. Update the ERD and OpenAPI. Run Vitest on PostgreSQL for persistence, field errors, private-resource access, and Trash states. Verify the existing bookmark contract during backend review.
-- **Frontend after backend review.** Add **Add note** to the selected shelf, a reading and editing view, and notes in shared Trash. Reuse the shelf panel, mobile bottom sheet, scoped queries, and keyboard controls. Run Playwright on desktop and mobile for add, edit, reload, move to Trash, restore, and confirmed deletion.
+- **Backend first.** The enum migration, note validation, and owner-scoped entry routes support note CRUD and Trash. The API returns field errors for missing or oversized text, keeps submitted line breaks, and keeps the bookmark list defaults. [API contract and Postman example](api-overview.md#notes) · [ERD](database/erd.md)
+- **Frontend.** The selected shelf has **Add note**, note cards, a full reading view, and an editor. **Trashed notes** in shared Trash supports restore and confirmed permanent deletion. Playwright covers desktop and mobile save, edit, reload, keyboard focus, validation recovery, and Trash.
 
 Categories, tags, moves between shelves, movies and series, and physical items are separate slices. Images and AI Smart Add follow the [module roadmap](module-roadmap.md).

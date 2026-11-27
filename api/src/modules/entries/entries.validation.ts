@@ -1,6 +1,7 @@
+import type { EntryType } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import { readId, readPage } from "../cabinets/cabinets.validation.js";
-import type { BookmarkFields } from "./entries.service.js";
+import type { EntryUpdate, NewEntryFields } from "./entries.service.js";
 
 const updateFields = ["title", "url", "description"];
 const createFields = ["shelfId", "type", ...updateFields];
@@ -47,6 +48,36 @@ function readDescription(value: unknown) {
   );
 }
 
+function readNoteBody(value: unknown) {
+  if (
+    typeof value === "string" &&
+    value.trim() &&
+    !value.includes("\0") &&
+    [...value].length <= 2000
+  )
+    return value;
+  throw new RequestError(
+    400,
+    "Enter a note of 1 to 2000 characters.",
+    "description",
+  );
+}
+
+function readEntryType(value: unknown): EntryType {
+  if (value === "bookmark" || value === "note") return value;
+  throw new RequestError(
+    400,
+    "Choose bookmark or note as the entry type.",
+    "type",
+  );
+}
+
+function checkNoteFields(input: Record<string, unknown>) {
+  if (Object.hasOwn(input, "url")) {
+    throw new RequestError(400, "A note uses a title and text.", "url");
+  }
+}
+
 function readBookmarkUrl(value: unknown) {
   if (
     typeof value === "string" &&
@@ -65,36 +96,57 @@ function readBookmarkUrl(value: unknown) {
 }
 
 export function readEntryList(query: Record<string, unknown>) {
-  const { shelfId, ...page } = query;
-  return { shelfId: readId(shelfId), page: readPage(page) };
+  const { shelfId, ...options } = query;
+  return { shelfId: readId(shelfId), ...readEntryPage(options) };
 }
 
-export function readNewEntry(body: unknown) {
-  const { shelfId, type, title, url, description } = readBody(
-    body,
-    createFields,
-  );
-  if (type !== "bookmark") {
-    throw new RequestError(400, "Choose bookmark as the entry type.", "type");
+export function readEntryPage({
+  type = "bookmark",
+  ...page
+}: Record<string, unknown>) {
+  return { type: readEntryType(type), page: readPage(page) };
+}
+
+export function readNewEntry(body: unknown): {
+  shelfId: string;
+  fields: NewEntryFields;
+} {
+  const input = readBody(body, createFields);
+  const type = readEntryType(input.type);
+  const shelfId = readId(input.shelfId);
+  const title = readTitle(input.title);
+  if (type === "note") {
+    checkNoteFields(input);
+    return {
+      shelfId,
+      fields: { type, title, description: readNoteBody(input.description) },
+    };
   }
   return {
-    shelfId: readId(shelfId),
+    shelfId,
     fields: {
-      title: readTitle(title),
-      url: readBookmarkUrl(url),
+      type,
+      title,
+      url: readBookmarkUrl(input.url),
       description:
-        description === undefined ? null : readDescription(description),
+        input.description === undefined
+          ? null
+          : readDescription(input.description),
     },
   };
 }
 
-export function readEntryUpdate(body: unknown) {
+export function readEntryUpdate(body: unknown, type: EntryType): EntryUpdate {
   const input = readBody(body, updateFields);
-  const fields: Partial<BookmarkFields> = {};
+  if (type === "note") checkNoteFields(input);
+  const fields: EntryUpdate = {};
   if (Object.hasOwn(input, "title")) fields.title = readTitle(input.title);
   if (Object.hasOwn(input, "url")) fields.url = readBookmarkUrl(input.url);
   if (Object.hasOwn(input, "description")) {
-    fields.description = readDescription(input.description);
+    fields.description =
+      type === "note"
+        ? readNoteBody(input.description)
+        : readDescription(input.description);
   }
   return fields;
 }

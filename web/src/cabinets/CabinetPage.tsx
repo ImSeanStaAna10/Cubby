@@ -17,7 +17,7 @@ import {
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
-import { useBookmarkAccess } from "../entries/use-bookmarks";
+import { useBookmarkAccess } from "../entries/use-entries";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCustomize } from "./CabinetCustomize";
 import {
@@ -53,7 +53,7 @@ function CabinetDetails({ id }: { id: string }) {
   const interiorId = useId();
   const details = useCabinetDetails(id, isOpen);
   const { cabinet, client, detailKey, listKey, photo, photoKey } = details;
-  const { scopeKey: bookmarkScope } = useBookmarkAccess();
+  const { scopeKey: entryScope } = useBookmarkAccess();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<"edit" | "trash" | "photo" | null>(null);
@@ -83,7 +83,7 @@ function CabinetDetails({ id }: { id: string }) {
           refetchType: "none",
         });
         void queryClient.invalidateQueries({
-          queryKey: bookmarkScope,
+          queryKey: entryScope,
           refetchType: "none",
         });
         void navigate("/trash", {
@@ -332,7 +332,7 @@ function CabinetDetails({ id }: { id: string }) {
             <ConfirmCabinetAction
               {...modal}
               title={`Move ${item.name} to Trash?`}
-              description="Its shelves and bookmarks move with it. You can restore the cabinet from Trash."
+              description="Its shelves and saved entries move with it. You can restore the cabinet from Trash."
               label="Move to Trash"
               onConfirm={() =>
                 action.mutate({ kind: "trash", name: item.name })

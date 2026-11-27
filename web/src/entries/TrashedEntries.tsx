@@ -1,35 +1,56 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bookmark as BookmarkIcon, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Bookmark as BookmarkIcon,
+  RotateCcw,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
-import { bookmarkError } from "./bookmarks-api";
-import type { Bookmark } from "./bookmarks-api";
-import { useBookmarkAccess } from "./use-bookmarks";
-import type { useBookmarkList } from "./use-bookmarks";
+import { entryError } from "./entries-api";
+import type { Bookmark, Note } from "./entries-api";
+import type {
+  useBookmarkAccess,
+  useBookmarkList,
+  useNoteAccess,
+  useNoteList,
+} from "./use-entries";
 
-type TrashedBookmark = Pick<Bookmark, "id" | "shelfId" | "title">;
-type TrashAction = { bookmark: TrashedBookmark; kind: "restore" | "purge" };
+type Entry = Bookmark | Note;
+type TrashEntry = Pick<Entry, "id" | "shelfId" | "title">;
+type TrashAction = { entry: TrashEntry; kind: "restore" | "purge" };
+type TrashSection =
+  | {
+      type: "bookmark";
+      query: ReturnType<typeof useBookmarkList>;
+      access: ReturnType<typeof useBookmarkAccess>;
+    }
+  | {
+      type: "note";
+      query: ReturnType<typeof useNoteList>;
+      access: ReturnType<typeof useNoteAccess>;
+    };
 
-export function TrashedBookmarks({
+export function TrashedEntries({
+  type,
   query,
-}: {
-  query: ReturnType<typeof useBookmarkList>;
-}) {
-  const { client, shelfKey, trashKey } = useBookmarkAccess();
+  access: { client, shelfKey, trashKey },
+}: TrashSection) {
   const queryClient = useQueryClient();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [confirm, setConfirm] = useState<TrashedBookmark | null>(null);
+  const [confirm, setConfirm] = useState<TrashEntry | null>(null);
   const [notice, setNotice] = useState("");
+  const label = `${type}s`;
+  const headingId = `trashed-${label}-heading`;
+  const Icon = type === "bookmark" ? BookmarkIcon : StickyNote;
 
   const action = useMutation({
-    mutationFn: ({ bookmark, kind }: TrashAction) =>
-      kind === "restore"
-        ? client.restore(bookmark.id)
-        : client.purge(bookmark.id),
-    onSuccess: async (_, { bookmark, kind }) => {
+    mutationFn: ({ entry, kind }: TrashAction) =>
+      kind === "restore" ? client.restore(entry.id) : client.purge(entry.id),
+    onSuccess: async (_, { entry, kind }) => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: shelfKey(bookmark.shelfId),
+          queryKey: shelfKey(entry.shelfId),
           exact: true,
         }),
         queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
@@ -37,8 +58,8 @@ export function TrashedBookmarks({
       setConfirm(null);
       setNotice(
         kind === "restore"
-          ? `${bookmark.title} was restored to its shelf.`
-          : `${bookmark.title} was permanently deleted.`,
+          ? `${entry.title} was restored to its shelf.`
+          : `${entry.title} was permanently deleted.`,
       );
     },
   });
@@ -49,30 +70,30 @@ export function TrashedBookmarks({
     }
   }, [notice]);
 
-  function begin(bookmark: TrashedBookmark, kind: TrashAction["kind"]) {
+  function begin(entry: TrashEntry, kind: TrashAction["kind"]) {
     action.reset();
     setNotice("");
-    if (kind === "purge") setConfirm(bookmark);
-    else action.mutate({ bookmark, kind });
+    if (kind === "purge") setConfirm(entry);
+    else action.mutate({ entry, kind });
   }
 
-  const items = query.data?.pages.flatMap(({ items }) => items) ?? [];
+  const items = query.data?.pages.flatMap<Entry>(({ items }) => items) ?? [];
   const actionError = action.isError
-    ? bookmarkError(action.error, "Could not complete that change. Try again.")
+    ? entryError(action.error, "Could not complete that change. Try again.")
         .message
     : undefined;
 
   return (
     <section
       className="content-panel cabinet-panel cabinet-recovery-panel"
-      aria-labelledby="trashed-bookmarks-heading"
+      aria-labelledby={headingId}
     >
       <div className="panel-heading">
         <span className="section-icon cabinet-section-icon" aria-hidden="true">
-          <BookmarkIcon size={22} />
+          <Icon size={22} />
         </span>
-        <h2 ref={heading} id="trashed-bookmarks-heading" tabIndex={-1}>
-          Trashed bookmarks
+        <h2 ref={heading} id={headingId} tabIndex={-1}>
+          Trashed {label}
         </h2>
       </div>
       {notice && (
@@ -87,14 +108,14 @@ export function TrashedBookmarks({
       )}
       {query.isPending && (
         <p className="cabinet-list-state" role="status">
-          Loading trashed bookmarks…
+          Loading trashed {label}…
         </p>
       )}
       {query.isError && (
         <div className="cabinet-list-state">
           <p className="cabinet-error" role="alert">
             {
-              bookmarkError(query.error, "Could not load trashed bookmarks.")
+              entryError(query.error, `Could not load trashed ${label}.`)
                 .message
             }
           </p>
@@ -113,31 +134,30 @@ export function TrashedBookmarks({
       )}
       {query.isSuccess && items.length === 0 && (
         <div className="cabinet-empty">
-          <BookmarkIcon size={26} aria-hidden="true" />
-          <strong>No trashed bookmarks</strong>
+          <Icon size={26} aria-hidden="true" />
+          <strong>No trashed {label}</strong>
         </div>
       )}
       {items.length > 0 && (
         <ul className="cabinet-trash-list">
-          {items.map((bookmark) => (
-            <li className="cabinet-trash-row" key={bookmark.id}>
+          {items.map((entry) => (
+            <li className="cabinet-trash-row" key={entry.id}>
               <span
                 className="section-icon cabinet-section-icon"
                 aria-hidden="true"
               >
-                <BookmarkIcon size={21} />
+                <Icon size={21} />
               </span>
               <div className="cabinet-trash-name">
-                <h3>{bookmark.title}</h3>
-                <p>{bookmark.hostname}</p>
-                {bookmark.trashedAt && (
+                <h3>{entry.title}</h3>
+                {entry.type === "bookmark" && <p>{entry.hostname}</p>}
+                {entry.trashedAt && (
                   <p>
                     Moved on{" "}
-                    <time dateTime={bookmark.trashedAt}>
-                      {new Date(bookmark.trashedAt).toLocaleDateString(
-                        undefined,
-                        { dateStyle: "medium" },
-                      )}
+                    <time dateTime={entry.trashedAt}>
+                      {new Date(entry.trashedAt).toLocaleDateString(undefined, {
+                        dateStyle: "medium",
+                      })}
                     </time>
                   </p>
                 )}
@@ -146,23 +166,23 @@ export function TrashedBookmarks({
                 <button
                   className="cabinet-button"
                   type="button"
-                  aria-label={`Restore ${bookmark.title}`}
+                  aria-label={`Restore ${entry.title}`}
                   disabled={action.isPending}
-                  onClick={() => begin(bookmark, "restore")}
+                  onClick={() => begin(entry, "restore")}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
                   {action.isPending &&
                   action.variables?.kind === "restore" &&
-                  action.variables.bookmark.id === bookmark.id
+                  action.variables.entry.id === entry.id
                     ? "Restoring…"
                     : "Restore"}
                 </button>
                 <button
                   className="cabinet-button cabinet-button-danger"
                   type="button"
-                  aria-label={`Delete ${bookmark.title} permanently`}
+                  aria-label={`Delete ${entry.title} permanently`}
                   disabled={action.isPending}
-                  onClick={() => begin(bookmark, "purge")}
+                  onClick={() => begin(entry, "purge")}
                 >
                   <Trash2 size={16} aria-hidden="true" /> Delete permanently
                 </button>
@@ -178,13 +198,13 @@ export function TrashedBookmarks({
           disabled={query.isFetching}
           onClick={() => void query.fetchNextPage()}
         >
-          {query.isFetchingNextPage ? "Loading…" : "Load more bookmarks"}
+          {query.isFetchingNextPage ? "Loading…" : `Load more ${label}`}
         </button>
       )}
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.title} permanently?`}
-          description="This permanently removes the bookmark from Cubby."
+          description={`This permanently removes the ${type} from Cubby.`}
           label="Delete permanently"
           danger
           pending={action.isPending}
@@ -193,7 +213,7 @@ export function TrashedBookmarks({
             setConfirm(null);
             action.reset();
           }}
-          onConfirm={() => action.mutate({ bookmark: confirm, kind: "purge" })}
+          onConfirm={() => action.mutate({ entry: confirm, kind: "purge" })}
         />
       )}
     </section>

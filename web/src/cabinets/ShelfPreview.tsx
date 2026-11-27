@@ -2,6 +2,7 @@ import { ExternalLink, Link2, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ShelfBookmarks } from "../entries/ShelfBookmarks";
+import { ShelfNotes } from "../entries/ShelfNotes";
 import { CabinetDialog } from "./CabinetDialog";
 import { readShelfLink } from "./shelf-link";
 
@@ -30,11 +31,13 @@ export function ShelfPreview({ shelfId, name, onClose }: ShelfPreviewProps) {
   return showPanel ? (
     <ShelfPreviewPanel title={title} link={link} onClose={onClose}>
       <ShelfBookmarks shelfId={shelfId} />
+      <ShelfNotes shelfId={shelfId} />
     </ShelfPreviewPanel>
   ) : (
     <CabinetDialog title={title} pending={false} onClose={onClose} sheet>
       <ShelfPreviewLink link={link} />
       <ShelfBookmarks shelfId={shelfId} />
+      <ShelfNotes shelfId={shelfId} />
       <button
         type="button"
         className="cabinet-button cabinet-shelf-back"

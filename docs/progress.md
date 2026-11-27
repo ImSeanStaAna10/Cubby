@@ -54,10 +54,20 @@
 - The web build, lint, formatting, and all 29 Chromium tests passed. The fixture tests cover desktop light mode and 320px dark mode, save and edit after validation errors, reload, new-tab navigation, keyboard focus, and bookmark Trash.
 - The signed-in UI smoke test against hosted Supabase verified invalid URL feedback, preservation of the form draft, save, edit persistence after reload, move to Trash, and restore to the original shelf. One cabinet read succeeded after retry. The restored test bookmark is in the disposable `Bookmark smoke test 2042` cabinet.
 
+## Module 3 Entries · Notes
+
+- The entry API supports note create, detail, edit, Trash, restore, and permanent deletion. Notes reuse the entry description for plain text with preserved line breaks. Validation errors identify the title or body field and preserve the saved note.
+- The active shelf and Trash lists accept `type=note` and default to bookmarks. Notes inherit ownership and Trash state through their shelf and cabinet. A shelf containing an active or trashed note remains occupied. [API contract and Postman example](api-overview.md#notes)
+- All five migrations applied to disposable PostgreSQL 17 with no Prisma schema drift. All 40 Vitest tests passed, including four for Notes and the existing bookmark cases. The API build, lint, formatting, and OpenAPI reference checks also passed.
+- The Notes enum migration applied to hosted Supabase. Prisma reports the schema is up to date. The refreshed local API returns `200` for health and the Vite proxy returns `401` for signed-out Notes requests.
+- The selected shelf shows notes alongside saved links in the desktop panel and mobile bottom sheet. Notes can be read, edited, moved to Trash, restored to their shelf, or permanently deleted after confirmation. Note and bookmark query keys separate entry types within the signed-in account and session.
+- The web build, lint, formatting, and all 31 Chromium tests passed. The Notes cases cover 1440px light mode and 320px dark mode, multiline text after reload, validation with the draft intact, keyboard focus, and Trash recovery and deletion.
+- The user confirmed that the live Notes check passed. The Notes slice is complete.
+
 ## Next
 
 1. Review the [Module 2 frontend](cabinets-and-shelves-spec.md) in the signed-in app, including a hosted photo upload.
-2. Review the [Notes slice](entry-notes-spec.md) before starting its backend. Later Entries slices cover movies and series, physical items, classification, and moving entries between shelves.
+2. Review the next Entries slice. The remaining scope includes movies and series, physical items, categories and tags, entry filters, and moving entries between shelves. [Module roadmap](module-roadmap.md)
 
 ## Carried forward
 
