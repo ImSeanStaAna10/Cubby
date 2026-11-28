@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: cubby-staana-api
+    name: cubby-personal-digital-cabinet-api
     runtime: node
     plan: free
     region: singapore
@@ -30,7 +30,7 @@ services:
         sync: false
 
   - type: web
-    name: cubby-staana
+    name: cubby-personal-digital-cabinet
     runtime: static
     branch: main
     rootDir: web

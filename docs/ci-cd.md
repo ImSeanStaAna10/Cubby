@@ -22,8 +22,8 @@ The [Render Blueprint](../render.yaml) defines an Express web service and a Reac
    | API | `DATABASE_URL` | Supabase PostgreSQL **Session pooler** connection URL, on port `5432`. Percent-encode special characters in the database password and include `sslmode=verify-full` in the URL query. |
    | API | `SUPABASE_URL` | Supabase project URL |
    | API | `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
-   | API | `WEB_ORIGIN` | Frontend HTTPS origin, expected `https://cubby-staana.onrender.com` |
-   | Web | `VITE_API_ORIGIN` | API HTTPS origin, expected `https://cubby-staana-api.onrender.com` |
+   | API | `WEB_ORIGIN` | Frontend HTTPS origin, expected `https://cubby-personal-digital-cabinet.onrender.com` |
+   | Web | `VITE_API_ORIGIN` | API HTTPS origin, expected `https://cubby-personal-digital-cabinet-api.onrender.com` |
    | Web | `VITE_SUPABASE_URL` | Same Supabase project URL used by the API |
    | Web | `VITE_SUPABASE_PUBLISHABLE_KEY` | Same Supabase publishable key used by the API |
 
