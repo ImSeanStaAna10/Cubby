@@ -1,7 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Archive,
+  ArrowLeft,
+  Bookmark,
+  Film,
+  Image,
+  Layers,
+  Package,
+  RotateCcw,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import cubbyLogo from "../assets/cubby-logo.png";
 import { PageHeader } from "../components/PageHeader";
 import { TrashedEntries } from "../entries/TrashedEntries";
 import {
@@ -21,12 +33,24 @@ import { CabinetCollection } from "./CabinetCollection";
 import { ConfirmCabinetAction } from "./CabinetDialog";
 import { cabinetErrorMessage } from "./cabinets-api";
 import type { Cabinet } from "./cabinets-api";
-import { useCabinetAccess } from "./use-cabinets";
+import { useCabinetAccess, useCabinetList } from "./use-cabinets";
 import "./cabinets.css";
-import "./trash-undo.css";
+import "./trash.css";
 
 type TrashCabinet = Pick<Cabinet, "id" | "name">;
 type TrashAction = { cabinet: TrashCabinet; kind: "restore" | "delete" };
+
+const trashFilters = [
+  { value: "all", label: "All", Icon: Layers },
+  { value: "cabinet", label: "Cabinets", Icon: Archive },
+  { value: "bookmark", label: "Links", Icon: Bookmark },
+  { value: "note", label: "Notes", Icon: StickyNote },
+  { value: "movie", label: "Watchlist", Icon: Film },
+  { value: "physical_item", label: "Items", Icon: Package },
+  { value: "image", label: "Images", Icon: Image },
+] as const;
+
+type TrashFilter = (typeof trashFilters)[number]["value"];
 
 export function TrashPage() {
   const { pathname, search, hash, state } = useLocation();
@@ -38,12 +62,15 @@ export function TrashPage() {
   );
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState<TrashCabinet | null>(null);
+  const [filter, setFilter] = useState<TrashFilter>("all");
+  const cabinetHeading = useRef<HTMLHeadingElement>(null);
   const { client, listKey, cabinetKey } = useCabinetAccess();
   const bookmarkAccess = useBookmarkAccess();
   const noteAccess = useNoteAccess();
   const movieAccess = useMovieAccess();
   const physicalItemAccess = usePhysicalItemAccess();
   const imageAccess = useImageAccess();
+  const cabinets = useCabinetList("trash");
   const bookmarks = useBookmarkList({ trash: true });
   const notes = useNoteList({ trash: true });
   const movies = useMovieList({ trash: true });
@@ -56,6 +83,12 @@ export function TrashPage() {
       void navigate({ pathname, search, hash }, { replace: true, state: null });
     }
   }, [arrivingCabinet, hash, navigate, pathname, search]);
+
+  useEffect(() => {
+    if (notice && document.activeElement === document.body) {
+      cabinetHeading.current?.focus({ preventScroll: true });
+    }
+  }, [notice]);
 
   const action = useMutation({
     mutationFn: ({ cabinet, kind }: TrashAction) =>
@@ -101,157 +134,209 @@ export function TrashPage() {
     action.isPending &&
     action.variables?.kind === "restore" &&
     action.variables.cabinet.id === undoCabinet?.id;
-  const noTrashedEntries = [
-    bookmarks,
-    notes,
-    movies,
-    physicalItems,
-    images,
-  ].every(
+  const entrySections = [
+    { type: "bookmark", query: bookmarks, access: bookmarkAccess },
+    { type: "note", query: notes, access: noteAccess },
+    { type: "movie", query: movies, access: movieAccess },
+    { type: "physical_item", query: physicalItems, access: physicalItemAccess },
+    { type: "image", query: images, access: imageAccess },
+  ] as const;
+  const allQueries = [cabinets, ...entrySections.map(({ query }) => query)];
+  const isEmpty = allQueries.every(
     (query) =>
       query.isSuccess &&
+      !query.hasNextPage &&
       query.data.pages.every(({ items }) => items.length === 0),
   );
+  const showCabinets =
+    filter === "cabinet" ||
+    (filter === "all" &&
+      (cabinets.data?.pages.some(({ items }) => items.length > 0) ||
+        cabinets.hasNextPage ||
+        cabinets.isError ||
+        action.isPending ||
+        undoCabinet ||
+        notice ||
+        error));
 
   return (
     <div className="cabinet-page">
       <Link className="cabinet-back" to="/dashboard">
         <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
       </Link>
-      <PageHeader
-        title="Trash"
-        description="Restore or permanently delete cabinets and saved entries."
-      />
-      <div className="cabinet-trash-layout">
-        <section
-          className="content-panel cabinet-panel cabinet-recovery-panel"
-          aria-labelledby="trash-heading"
-        >
-          <div className="panel-heading">
-            <span
-              className="section-icon cabinet-section-icon"
-              aria-hidden="true"
-            >
-              <Trash2 size={22} />
-            </span>
-            <h2 id="trash-heading">Trashed cabinets</h2>
+      <div className="trash-intro">
+        <PageHeader
+          title="Trash"
+          description="Restore cabinets and items you moved here, or delete them for good."
+        />
+        <div className="trash-illustration" aria-hidden="true">
+          <div className="trash-illustration-box">
+            <RotateCcw size={30} strokeWidth={2.3} />
           </div>
-          {undoCabinet && (
-            <div className="cabinet-notice cabinet-trash-undo">
-              <p id="trash-undo-status" role="status">
-                {undoCabinet.name} moved to Trash.
-              </p>
-              <button
-                className="cabinet-button"
-                type="button"
-                aria-describedby="trash-undo-status"
-                disabled={action.isPending}
-                onClick={() => begin(undoCabinet, "restore")}
-              >
-                <RotateCcw size={16} aria-hidden="true" />
-                {undoPending ? "Undoing…" : "Undo"}
-              </button>
+          <img src={cubbyLogo} alt="" width={96} height={96} />
+        </div>
+      </div>
+      <div className="trash-workbench">
+        <fieldset className="trash-filters">
+          <legend>Filter by type</legend>
+          <div className="trash-filter-options">
+            {trashFilters.map(({ value, label, Icon }) => (
+              <label className="trash-filter" key={value}>
+                <input
+                  type="radio"
+                  name="trash-type"
+                  value={value}
+                  checked={filter === value}
+                  onChange={() => setFilter(value)}
+                />
+                <span>
+                  <Icon size={17} aria-hidden="true" />
+                  {label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {filter === "all" && allQueries.some((query) => query.isPending) && (
+          <p className="trash-loading" role="status">
+            Loading Trash…
+          </p>
+        )}
+        {filter === "all" && isEmpty && (
+          <div className="trash-empty">
+            <Trash2 size={26} aria-hidden="true" />
+            <div>
+              <h2>Trash is empty</h2>
+              <p>Cabinets and items you move to Trash will appear here.</p>
             </div>
-          )}
-          {notice && (
-            <p className="cabinet-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {error && !confirm && (
-            <p className="cabinet-error" role="alert">
-              {error}
-            </p>
-          )}
-          <CabinetCollection
-            kind="trash"
-            empty={
-              <div className="cabinet-empty">
-                <Trash2 size={26} aria-hidden="true" />
-                <div>
-                  <strong>
-                    {noTrashedEntries
-                      ? "Trash is empty"
-                      : "No trashed cabinets"}
-                  </strong>
-                  <p>Cabinets you move to Trash will appear here.</p>
-                </div>
+          </div>
+        )}
+        <div className="cabinet-trash-layout">
+          {showCabinets && (
+            <section
+              className="content-panel cabinet-panel cabinet-recovery-panel"
+              aria-labelledby="trash-heading"
+            >
+              <div className="panel-heading">
+                <span
+                  className="section-icon cabinet-section-icon"
+                  aria-hidden="true"
+                >
+                  <Archive size={22} />
+                </span>
+                <h2 id="trash-heading" ref={cabinetHeading} tabIndex={-1}>
+                  Trashed cabinets
+                </h2>
               </div>
-            }
-          >
-            {(items) => (
-              <ul className="cabinet-trash-list">
-                {items.map((cabinet) => (
-                  <li className="cabinet-trash-row" key={cabinet.id}>
-                    <CabinetArtwork
-                      color={cabinet.color}
-                      icon={cabinet.icon}
-                      finish={cabinet.finish}
-                      stickers={cabinet.stickers}
-                    />
-                    <div className="cabinet-trash-name">
-                      <h3>{cabinet.name}</h3>
-                      {cabinet.purgePending && (
-                        <p>Deletion started. Retry permanent deletion.</p>
-                      )}
-                      {cabinet.trashedAt && (
-                        <p>
-                          Moved on{" "}
-                          <time dateTime={cabinet.trashedAt}>
-                            {new Date(cabinet.trashedAt).toLocaleDateString(
-                              undefined,
-                              { dateStyle: "medium" },
-                            )}
-                          </time>
-                        </p>
-                      )}
+              {undoCabinet && (
+                <div className="cabinet-notice cabinet-trash-undo">
+                  <p id="trash-undo-status" role="status">
+                    {undoCabinet.name} moved to Trash.
+                  </p>
+                  <button
+                    className="cabinet-button"
+                    type="button"
+                    aria-describedby="trash-undo-status"
+                    disabled={action.isPending}
+                    onClick={() => begin(undoCabinet, "restore")}
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                    {undoPending ? "Undoing…" : "Undo"}
+                  </button>
+                </div>
+              )}
+              {notice && (
+                <p className="cabinet-notice" role="status">
+                  {notice}
+                </p>
+              )}
+              {error && !confirm && (
+                <p className="cabinet-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <CabinetCollection
+                kind="trash"
+                query={cabinets}
+                empty={
+                  filter === "cabinet" && (
+                    <div className="cabinet-empty">
+                      <Archive size={26} aria-hidden="true" />
+                      <div>
+                        <strong>No trashed cabinets</strong>
+                      </div>
                     </div>
-                    <div className="cabinet-actions">
-                      <button
-                        className="cabinet-button"
-                        type="button"
-                        aria-label={`Restore ${cabinet.name}`}
-                        disabled={action.isPending || cabinet.purgePending}
-                        onClick={() => begin(cabinet, "restore")}
-                      >
-                        <RotateCcw size={16} aria-hidden="true" />{" "}
-                        {action.isPending &&
-                        action.variables?.kind === "restore" &&
-                        action.variables.cabinet.id === cabinet.id
-                          ? "Restoring…"
-                          : "Restore"}
-                      </button>
-                      <button
-                        className="cabinet-button cabinet-button-danger"
-                        type="button"
-                        aria-label={`Delete ${cabinet.name} permanently`}
-                        disabled={action.isPending}
-                        onClick={() => begin(cabinet, "delete")}
-                      >
-                        <Trash2 size={16} aria-hidden="true" /> Delete
-                        permanently
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CabinetCollection>
-        </section>
-        <div className="cabinet-trash-entries">
-          <TrashedEntries
-            type="bookmark"
-            query={bookmarks}
-            access={bookmarkAccess}
-          />
-          <TrashedEntries type="note" query={notes} access={noteAccess} />
-          <TrashedEntries type="movie" query={movies} access={movieAccess} />
-          <TrashedEntries
-            type="physical_item"
-            query={physicalItems}
-            access={physicalItemAccess}
-          />
-          <TrashedEntries type="image" query={images} access={imageAccess} />
+                  )
+                }
+              >
+                {(items) => (
+                  <ul className="cabinet-trash-list">
+                    {items.map((cabinet) => (
+                      <li className="cabinet-trash-row" key={cabinet.id}>
+                        <CabinetArtwork
+                          color={cabinet.color}
+                          icon={cabinet.icon}
+                          finish={cabinet.finish}
+                          stickers={cabinet.stickers}
+                        />
+                        <div className="cabinet-trash-name">
+                          <h3>{cabinet.name}</h3>
+                          {cabinet.purgePending && (
+                            <p>Deletion started. Retry permanent deletion.</p>
+                          )}
+                          {cabinet.trashedAt && (
+                            <p>
+                              Moved on{" "}
+                              <time dateTime={cabinet.trashedAt}>
+                                {new Date(cabinet.trashedAt).toLocaleDateString(
+                                  undefined,
+                                  { dateStyle: "medium" },
+                                )}
+                              </time>
+                            </p>
+                          )}
+                        </div>
+                        <div className="cabinet-actions">
+                          <button
+                            className="cabinet-button trash-restore-button"
+                            type="button"
+                            aria-label={`Restore ${cabinet.name}`}
+                            disabled={action.isPending || cabinet.purgePending}
+                            onClick={() => begin(cabinet, "restore")}
+                          >
+                            <RotateCcw size={16} aria-hidden="true" />{" "}
+                            {action.isPending &&
+                            action.variables?.kind === "restore" &&
+                            action.variables.cabinet.id === cabinet.id
+                              ? "Restoring…"
+                              : "Restore"}
+                          </button>
+                          <button
+                            className="cabinet-button cabinet-button-danger"
+                            type="button"
+                            aria-label={`Delete ${cabinet.name} permanently`}
+                            disabled={action.isPending}
+                            onClick={() => begin(cabinet, "delete")}
+                          >
+                            <Trash2 size={16} aria-hidden="true" /> Delete
+                            permanently
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CabinetCollection>
+            </section>
+          )}
+          {entrySections.map((section) => (
+            <TrashedEntries
+              key={section.type}
+              {...section}
+              visible={filter === "all" || filter === section.type}
+              showEmpty={filter === section.type}
+            />
+          ))}
         </div>
       </div>
       {confirm && (

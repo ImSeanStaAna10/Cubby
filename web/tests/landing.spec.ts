@@ -15,7 +15,13 @@ test("shows the public landing and side-mounted account switcher", async ({
   await expect(intro).toContainText("Group things by trip, project, or hobby");
   const header = page.getByRole("banner");
   const footer = page.getByRole("contentinfo");
-  await expect(header.getByRole("link", { name: "Cubby home" })).toBeVisible();
+  const brand = header.getByRole("link", { name: "Cubby home" });
+  await expect(brand).toBeVisible();
+  await expect(brand.locator("img")).toHaveJSProperty("naturalWidth", 96);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    "href",
+    /cubby-logo.*\.png$/,
+  );
   await header.getByRole("link", { name: "See a cabinet" }).click();
   await expect(page).toHaveURL(/#cabinet-example$/);
   await expect(
@@ -66,6 +72,9 @@ test("shows the public landing and side-mounted account switcher", async ({
   await expect(
     page.getByRole("heading", { name: "Cabinet room" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Cubby home" }).locator("img"),
+  ).toHaveJSProperty("naturalWidth", 96);
 });
 
 test("keeps the account panel reachable on narrow screens", async ({

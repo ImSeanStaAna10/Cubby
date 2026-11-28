@@ -67,7 +67,9 @@ export function TrashedEntries({
   type,
   query,
   access: { client, shelfKey, trashKey },
-}: TrashSection) {
+  visible,
+  showEmpty,
+}: TrashSection & { visible: boolean; showEmpty: boolean }) {
   const queryClient = useQueryClient();
   const heading = useRef<HTMLHeadingElement>(null);
   const [confirm, setConfirm] = useState<TrashEntry | null>(null);
@@ -118,6 +120,20 @@ export function TrashedEntries({
         .message
     : undefined;
 
+  if (
+    !visible ||
+    (!showEmpty &&
+      !items.length &&
+      !query.hasNextPage &&
+      !query.isError &&
+      !actionError &&
+      !action.isPending &&
+      !notice &&
+      !confirm)
+  ) {
+    return null;
+  }
+
   return (
     <section
       className="content-panel cabinet-panel cabinet-recovery-panel"
@@ -167,7 +183,7 @@ export function TrashedEntries({
           </button>
         </div>
       )}
-      {query.isSuccess && items.length === 0 && (
+      {showEmpty && query.isSuccess && items.length === 0 && (
         <div className="cabinet-empty">
           <Icon size={26} aria-hidden="true" />
           <strong>No trashed {label}</strong>
@@ -208,7 +224,7 @@ export function TrashedEntries({
               </div>
               <div className="cabinet-actions">
                 <button
-                  className="cabinet-button"
+                  className="cabinet-button trash-restore-button"
                   type="button"
                   aria-label={`Restore ${entry.title}`}
                   disabled={

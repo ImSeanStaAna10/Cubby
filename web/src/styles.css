@@ -148,16 +148,11 @@ button {
 }
 
 .brand-icon {
-  display: grid;
-  width: 2.65rem;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 0.95rem;
-  background: var(--brand-fill);
-  color: var(--brand-ink);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 45%),
-    0 2px 0 var(--press-edge);
+  display: block;
+  width: 2.9rem;
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgb(50 31 15 / 25%));
 }
 
 .room-toolbar .app-brand {
@@ -167,10 +162,7 @@ button {
 }
 
 .room-toolbar .brand-icon {
-  width: 2.4rem;
-  border: 1px solid var(--press-edge);
-  border-radius: 0.74rem;
-  box-shadow: 0 2px 0 var(--press-edge);
+  width: 2.8rem;
 }
 
 .shell-profile {
@@ -560,8 +552,7 @@ button {
   }
 
   .room-toolbar .brand-icon {
-    width: 2.2rem;
-    border-radius: 0.73rem;
+    width: 2.55rem;
   }
 
   .main-navigation {

@@ -577,6 +577,12 @@ test("switches the cabinet display and keeps Trash reachable from the room dock"
   await expect(
     navigation.getByRole("link", { name: "Trash", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("heading", { name: "Trash is empty" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });
 
 test("keeps shelf tools reachable while browsing a long collection", async ({
@@ -775,6 +781,21 @@ for (const { width, theme } of [
     await page.getByRole("button", { name: "Move to Trash" }).click();
     await dialog.getByRole("button", { name: "Move to Trash" }).click();
     await expect(page).toHaveURL(/\/trash$/);
+    await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+    const filters = page.getByRole("group", { name: "Filter by type" });
+    const all = filters.getByRole("radio", { name: "All", exact: true });
+    await expect(all).toBeChecked();
+    await expect(page.getByText("No trashed bookmarks")).toHaveCount(0);
+    await expect(page.getByText("Trash is empty")).toHaveCount(0);
+    await all.press("ArrowRight");
+    await expect(
+      filters.getByRole("radio", { name: "Cabinets" }),
+    ).toBeChecked();
+    await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+    await filters.getByText("Links", { exact: true }).click();
+    await expect(page.getByText("No trashed bookmarks")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
+    await filters.getByText("All", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

@@ -285,16 +285,17 @@
 .cabinet-gallery-wall {
   display: grid;
   min-width: 0;
-  min-height: clamp(9.65rem, 24vw, 16rem);
-  align-content: center;
   gap: 0.85rem;
+  color: var(--workshop-ink);
+}
+
+.cabinet-gallery-wall:not(:has(.cabinet-grid)) {
+  min-height: 9.65rem;
+  align-content: center;
   padding: clamp(0.8rem, 2.5vw, 1.4rem);
   border: 1px solid var(--workshop-line);
-  border-bottom: 6px solid var(--workshop-wood);
-  border-radius: 0.55rem 0.55rem 0.2rem 0.2rem;
+  border-radius: 0.75rem;
   background: var(--workshop-wall);
-  color: var(--workshop-ink);
-  box-shadow: 0 2px 0 var(--workshop-ledge);
 }
 
 .cabinet-view-toggle {
@@ -342,15 +343,86 @@
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
-  gap: 1rem 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: clamp(0.6rem, 2vw, 1.1rem);
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-grid:has(> :only-child) {
+  max-width: 24rem;
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-card {
+  height: 100%;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.85rem;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--panel-depth);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.cabinet-gallery-wall[data-view="room"]
+  .cabinet-card:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 0 var(--panel-depth);
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-display-slot {
-  border: 1px solid var(--workshop-line);
-  border-bottom-width: 6px;
-  border-radius: 0.75rem 0.75rem 0.35rem 0.35rem;
-  background: color-mix(in srgb, var(--surface) 50%, var(--workshop-wall));
+  container-type: inline-size;
+  overflow: hidden;
+  border-block-end: 5px solid var(--workshop-wood);
+  border-radius: 0.8rem 0.8rem 0 0;
+  background: var(--workshop-wall);
+  box-shadow: none;
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-display-slot::before {
+  position: absolute;
+  inset: 12% 13% 0;
+  border: 1px solid var(--border);
+  border-block-end: 0;
+  border-radius: 5rem 5rem 0 0;
+  background: color-mix(in srgb, var(--surface) 55%, var(--workshop-wall));
+  content: "";
+}
+
+.cabinet-gallery-wall[data-view="room"]
+  .cabinet-display-slot
+  .cabinet-scene[data-variant="card"] {
+  height: clamp(5.6rem, 60cqw, 11.8rem);
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-furniture {
+  width: min(82%, 15rem);
+  margin-block-end: 0.2rem;
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-card-name {
+  width: 100%;
+  max-width: none;
+  min-height: 3.35rem;
+  justify-content: space-between;
+  padding: 0.65rem clamp(0.55rem, 2vw, 1rem);
+  border: 0;
+  border-radius: 0 0 0.8rem 0.8rem;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  text-align: start;
+}
+
+.cabinet-gallery-wall[data-view="room"]
+  .cabinet-card:is(:hover, :focus-visible)
+  .cabinet-card-name {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-card-name svg {
+  color: var(--active-ink);
 }
 
 .cabinet-gallery-wall[data-view="list"] .cabinet-grid {
@@ -401,6 +473,11 @@
 @media (max-width: 33rem) {
   .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cabinet-gallery-wall[data-view="room"] .cabinet-grid:has(> :only-child) {
+    max-width: 16rem;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1178,6 +1255,7 @@ body:has(.cabinet-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cabinet-gallery-wall[data-view="room"] .cabinet-card,
   .cabinet-display-slot .cabinet-furniture,
   .cabinet-stage-label,
   .cabinet-interior-panel,
