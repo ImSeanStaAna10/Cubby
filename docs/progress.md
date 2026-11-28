@@ -90,9 +90,10 @@
 
 ## Render deployment setup
 
-- The Render Blueprint defines a Node 24 API web service and a Vite static site. Both deploy from `main` after GitHub Actions checks pass. The API uses the existing Supabase database. The initial service creation and signed-in live checks happen in Render. [Deployment guide](ci-cd.md#first-render-deploy) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
+- The original Render Blueprint defined a Node 24 API web service and a Vite static site on `main`. The API uses the existing Supabase database. [Deployment guide](ci-cd.md#deploy-the-api-manually) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
 - The hosted frontend build includes its configured API origin. All 35 browser tests passed with fixtures. The existing Supabase session pooler passed a certificate-verified TLS check and reported all eight migrations applied.
 - Prisma was patched to 7.10.1 and its config package uses a patched Effect dependency. The API runtime dependency audit reported zero vulnerabilities.
+- The API now has a Node 24 Docker image for manual Render deploys from `main`. The Linux build passed. The container returned `200` and `503` for the disposable database health checks, and `200` against Supabase with verified TLS through the Render certificate path.
 
 ## Next
 
