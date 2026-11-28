@@ -12,6 +12,7 @@ import type {
   Bookmark,
   Entry,
   EntryLabel,
+  ImageEntry,
   Movie,
   Note,
   PhysicalItem,
@@ -35,6 +36,7 @@ async function cabinetFixture(
     failBookmarkSaveOnce?: boolean;
     failNoteSaveOnce?: boolean;
     failPhysicalItemSaveOnce?: boolean;
+    failImageSaveOnce?: boolean;
     seedShelf?: (shelf: Shelf) => Entry[];
   } = {},
 ) {
@@ -93,6 +95,54 @@ async function cabinetFixture(
             : null,
         },
       });
+    }
+    if (id === "image" && method === "POST") {
+      const payload = request.postDataBuffer();
+      expect(payload).toBeTruthy();
+      const form = await new Request(request.url(), {
+        method,
+        headers: request.headers(),
+        body: Uint8Array.from(payload!),
+      }).formData();
+      const shelfId = String(form.get("shelfId"));
+      if (!isActiveShelf(shelfId)) return notFound();
+      expect(form.get("image")).toMatchObject({
+        name: "reference.webp",
+        type: "image/webp",
+      });
+      if (options.failImageSaveOnce) {
+        options.failImageSaveOnce = false;
+        return route.fulfill({
+          status: 503,
+          json: {
+            error: { message: "Image storage is unavailable. Try again." },
+          },
+        });
+      }
+      const classification = JSON.parse(
+        String(form.get("classification") ?? "{}"),
+      ) as { category?: string; tags?: string[] };
+      const record: ImageEntry = {
+        id: randomUUID(),
+        shelfId,
+        type: "image",
+        title: String(form.get("title")),
+        description: form.has("description")
+          ? String(form.get("description"))
+          : null,
+        width: 640,
+        height: 480,
+        sizeBytes: payload!.length,
+        purgePending: false,
+        category: classification.category
+          ? labelFor(classification.category, categories)
+          : null,
+        tags: classification.tags?.map((tag) => labelFor(tag, tags)),
+        trashedAt: null,
+        ...timestamps,
+      };
+      entries.set(record.id, record);
+      return route.fulfill({ status: 201, json: record });
     }
     if (!id && method === "POST") {
       const fields = request.postDataJSON();
@@ -182,7 +232,9 @@ async function cabinetFixture(
       const type = url.searchParams.get("type") ?? "bookmark";
       const categoryId = url.searchParams.get("categoryId");
       const tagId = url.searchParams.get("tagId");
-      expect(["bookmark", "note", "movie", "physical_item"]).toContain(type);
+      expect(["bookmark", "note", "movie", "physical_item", "image"]).toContain(
+        type,
+      );
       const items = [...entries.values()]
         .filter(
           (item) =>
@@ -229,6 +281,9 @@ async function cabinetFixture(
         : null;
       record.tags = data.tags.map((name) => labelFor(name, tags));
       return route.fulfill({ json: record });
+    }
+    if (trashId === "image" && method === "GET" && record.type === "image") {
+      return route.fulfill({ json: { imageUrl: manualPoster } });
     }
     if (trashId === "move" && method === "POST") {
       const { shelfId } = request.postDataJSON();
@@ -1585,6 +1640,110 @@ test("keeps physical item quantity, condition and Trash state on mobile", async 
     .click();
   await expect(
     trash.getByText("USB adapters was permanently deleted."),
+  ).toBeVisible();
+});
+
+test("previews, saves, reopens, and restores an image on a narrow shelf", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await cabinetFixture(page, { failImageSaveOnce: true });
+  await page.route(`${fixturePhotoOrigin}/**`, async (route) =>
+    route.fulfill({
+      contentType: "image/webp",
+      body: await readFile(fixturePhoto),
+    }),
+  );
+  await login(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = (name: string) =>
+    page.getByRole("dialog", { name, exact: true });
+  await button("Create cabinet").click();
+  await dialog("Create cabinet")
+    .getByRole("textbox", { name: "Cabinet name" })
+    .fill("Programming");
+  await dialog("Create cabinet")
+    .getByRole("button", { name: "Create cabinet" })
+    .click();
+  await page.getByRole("link", { name: "Programming", exact: true }).click();
+  await button("Open cabinet").click();
+  await button("Add shelf").click();
+  await dialog("Add shelf")
+    .getByRole("textbox", { name: "Shelf name" })
+    .fill("References");
+  await dialog("Add shelf").getByRole("button", { name: "Add shelf" }).click();
+  const shelf = page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: "View shelf References" });
+  await shelf.click();
+  const panel = dialog("References");
+  await addShelfEntry(panel, "Image");
+  const editor = dialog("Add an image");
+  const input = editor.locator('input[aria-label="Image file"]');
+  const title = editor.getByRole("textbox", { name: "Title" });
+  await title.fill("SQL cheat sheet");
+  await input.setInputFiles({
+    name: "reference.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("unsupported"),
+  });
+  await expect(editor.getByRole("alert")).toContainText(
+    "Choose a JPEG, PNG, or WebP",
+  );
+  await expect(title).toHaveValue("SQL cheat sheet");
+  await input.setInputFiles({
+    name: "reference.webp",
+    mimeType: "image/webp",
+    buffer: await readFile(fixturePhoto),
+  });
+  await expect(
+    editor.getByRole("img", { name: "Selected image preview" }),
+  ).toBeVisible();
+  await editor.getByText("Category and tags", { exact: true }).click();
+  await editor.getByRole("textbox", { name: "Category" }).fill("References");
+  await editor.getByRole("textbox", { name: "Tags" }).fill("SQL, Learning");
+  const save = editor.getByRole("button", { name: "Save image" });
+  await save.click();
+  await expect(editor.getByRole("alert")).toHaveText(
+    "Image storage is unavailable. Try again.",
+  );
+  await expect(title).toHaveValue("SQL cheat sheet");
+  await save.click();
+  const group = page.getByRole("region", { name: "Images", exact: true });
+  await expect(group.getByText("Image saved.")).toBeVisible();
+  await expect(group.getByText("Learning")).toBeVisible();
+  await page.reload();
+  await button("Open cabinet").click();
+  await shelf.click();
+  await pickEntryView(panel, "Images");
+  await button("View image SQL cheat sheet").click();
+  const viewer = dialog("SQL cheat sheet");
+  await expect(
+    viewer.getByRole("img", { name: "SQL cheat sheet" }),
+  ).toHaveAttribute("src", manualPoster);
+  await expect
+    .poll(() =>
+      viewer
+        .locator("img")
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.keyboard.press("Escape");
+  await openEntryActions(page, "SQL cheat sheet");
+  await button("Move SQL cheat sheet to Trash").click();
+  await dialog("Move SQL cheat sheet to Trash?")
+    .getByRole("button", { name: "Move to Trash" })
+    .click();
+  await group.getByRole("link", { name: "Open Trash" }).click();
+  const trash = page.getByRole("region", { name: "Trashed images" });
+  await trash.getByRole("button", { name: "Restore SQL cheat sheet" }).click();
+  await expect(
+    trash.getByText("SQL cheat sheet was restored to its shelf."),
   ).toBeVisible();
 });
 

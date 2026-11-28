@@ -145,11 +145,18 @@ List matching entries on a shelf with `GET /api/entries?shelfId=<shelf-uuid>&typ
 
 Send `{"shelfId":"<destination-shelf-uuid>"}` to `POST /api/entries/:entryId/move` to move an active entry to an active shelf you own. The response retains the entry ID, labels, and type-specific fields. If you trash the entry later, restore uses the new shelf.
 
+### Images
+
+In Postman, send `POST /api/entries/image` with the owner's bearer token. Under **Body → form-data**, use `image` as a File field and `shelfId` and `title` as Text fields. Optional Text fields include `description` and `classification`. The `classification` value is JSON such as `{"category":"References","tags":["SQL"]}`. Let Postman generate the multipart boundary.
+
+The API accepts one JPEG, PNG, or WebP up to 5 MiB. A successful upload returns `201` with the saved entry and the resized image's dimensions and byte count. An unsupported or unreadable image returns `415`. An oversized image returns `413`. Use `type=image` to list saved or trashed images. `GET /api/entries/:entryId/image` returns `{ "imageUrl": "…" }` for an active image owned by the caller. The link expires after five minutes.
+
+Use `PATCH /api/entries/:entryId` to edit the title and description. Entry and cabinet Trash preserve the stored file. Permanent deletion with `confirm=true` removes the file. Storage failures during deletion return `503` and leave the item available for a retry. Once cleanup starts, restore returns `409` until deletion is completed.
+
 ## Planned endpoints
 
 | Area | Draft endpoints |
 |---|---|
-| Media | POST /api/media |
 | AI | POST /api/ai/image-suggestions; Express forwards request to FastAPI |
 | Analytics | GET /api/analytics/summary, /by-type, /by-category |
 

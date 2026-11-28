@@ -1,5 +1,6 @@
 import { json, Router } from "express";
 import type { RequestHandler } from "express";
+import { imageUpload } from "../../media/image-upload.js";
 import { requireAuthenticatedUser } from "../../middleware/auth.js";
 import { RequestError } from "../../middleware/errors.js";
 import type { VerifyAccessToken } from "../auth/auth.service.js";
@@ -23,12 +24,18 @@ export function entryRoutes(
   router.use(requireAuthenticatedUser(verifyAccessToken));
   router.get("/", controller.list);
   router.post("/", ...jsonFields, controller.create);
+  router.post(
+    "/image",
+    imageUpload("image", "image", 4),
+    controller.createImage,
+  );
   router.post("/movie-preview", ...jsonFields, controller.moviePreview);
   router.get("/classification", controller.listLabels);
   router.get("/trash", controller.listTrash);
   router.post("/trash/:entryId/restore", controller.restore);
   router.delete("/trash/:entryId", controller.removePermanently);
   router.get("/:entryId", controller.read);
+  router.get("/:entryId/image", controller.readImage);
   router.patch("/:entryId/classification", ...jsonFields, controller.classify);
   router.post("/:entryId/move", ...jsonFields, controller.move);
   router.patch("/:entryId", ...jsonFields, controller.update);

@@ -88,16 +88,22 @@
 - The shelf panel now keeps **Add Anything**, entry types, and filters in reach as results scroll. All groups saved items by type, applied category and tag filters can be removed individually, and each card groups editing, labels and moving, and Trash behind a single action menu. [Shelf browsing criteria](entry-organization-spec.md#shelf-browsing)
 - The production build, type check, lint, and formatting checks passed. All 35 Playwright cases passed across the full suite and a focused organizer rerun. The shelf checks cover scrolling at 1440px and 320px, keyboard navigation, dismissing menus, and removable filters.
 
+## Module 4 Images
+
+- **Add Anything → Image** supports a local file or mobile camera, a preview, and manual entry details. A shelf's Images tab reopens saved photos and screenshots. Users can edit metadata, filter, move, and restore image entries through the shared controls. [Images spec](entry-images-spec.md)
+- The API stores normalized WebP files in a private Supabase bucket and issues five-minute signed URLs for active entries. PostgreSQL stores the object path and metadata. Entry and cabinet Trash preserve the image, and a failed permanent deletion can be retried. [API and Postman examples](api-overview.md#images) · [Storage decision](architecture/decisions/ADR-011-private-entry-images.md)
+- The ninth migration applied to disposable PostgreSQL 17 with no schema drift. All 51 Vitest and 36 Playwright tests passed. The 320px Chromium flow verified file validation, preview, retry after a Storage error, reload, and restore.
+
 ## Render deployment setup
 
-- Render settings are managed in the dashboard. The API uses the existing Supabase database and the repository's Dockerfile for manual releases from `main`. [Deployment guide](ci-cd.md#deploy-the-api-manually) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
+- Render settings are managed in the dashboard. Both services release from `main` after GitHub checks pass. The API builds the repository's Dockerfile and uses the existing Supabase database. [Deployment guide](ci-cd.md) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
 - The hosted frontend build includes its configured API origin. All 35 browser tests passed with fixtures. The existing Supabase session pooler passed a certificate-verified TLS check and reported all eight migrations applied.
 - Prisma was patched to 7.10.1 and its config package uses a patched Effect dependency. The API runtime dependency audit reported zero vulnerabilities.
 - The API now has a Node 24 Docker image for manual Render deploys from `main`. The Linux build passed. The container returned `200` and `503` for the disposable database health checks, and `200` against Supabase with verified TLS through the Render certificate path.
 
 ## Next
 
-1. Draft the Module 4 Images spec for picture and screenshot uploads, validation, storage, and previews. [Module roadmap](module-roadmap.md)
+1. Draft the Module 5 AI Smart Add spec for optional analysis, suggestion review, and manual fallback. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
 
@@ -105,10 +111,11 @@
 2. Review the [Movies & Series workflow](entry-movies-spec.md) with a signed-in account against hosted Supabase.
 3. Verify the [Physical Items workflow](entry-physical-items-spec.md) with a signed-in hosted account.
 4. Verify [entry organization](entry-organization-spec.md) with a signed-in hosted account.
+5. Save, open, trash, and restore a photo in the hosted Images flow. Verify real mobile camera capture on a supported device.
 
 ## Carried forward
 
-- Images and AI Smart Add own the remaining add-photo flow details. Show a preview after validation, route AI timeouts and errors to manual entry, allow users to discard suggestions, and let users correct validation errors before retrying a save. The diagrams.net visual review can happen alongside those modules.
+- AI Smart Add owns the remaining suggestion flow. Route timeouts and errors to manual entry, allow users to discard suggestions, and preserve corrections when a save needs to be retried. The diagrams.net visual review can happen alongside that module.
 
 ## Decision log
 

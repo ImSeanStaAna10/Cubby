@@ -3,9 +3,19 @@ import multer from "multer";
 import { RequestError } from "../middleware/errors.js";
 import { maxImageBytes } from "./normalize-image.js";
 
-export function imageUpload(field: string, label: string): RequestHandler {
+export function imageUpload(
+  field: string,
+  label: string,
+  fields = 0,
+): RequestHandler {
   const parse = multer({
-    limits: { fileSize: maxImageBytes + 1, files: 1, fields: 0, parts: 2 },
+    limits: {
+      fileSize: maxImageBytes + 1,
+      files: 1,
+      fields,
+      parts: fields + 2,
+      fieldSize: 8192,
+    },
   }).single(field);
 
   return (request, response, next) => {

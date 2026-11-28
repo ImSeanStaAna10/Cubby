@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import {
   transactionOptions,
   withActiveCabinet,
@@ -8,9 +10,14 @@ import type {
   PrismaClient,
 } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
+import type { AuthLocals } from "../../middleware/auth.js";
+import { maxImageBytes, normalizeImage } from "../../media/normalize-image.js";
+import { requireEntryImageStorage } from "../../media/entry-image-storage.js";
+import type { PrivateImageStorageFactory } from "../../media/private-image-storage.js";
 import {
   classificationUpdate,
   listEntryLabels,
+  resolveClassification,
 } from "./entries.organization.js";
 import type {
   EntryClassification,
@@ -51,6 +58,7 @@ const entryFields = {
   title: true,
   description: true,
   trashedAt: true,
+  purgeStartedAt: true,
   createdAt: true,
   updatedAt: true,
   bookmark: { select: { url: true } },
@@ -58,6 +66,7 @@ const entryFields = {
     select: { kind: true, watchStatus: true, sourceUrl: true, posterUrl: true },
   },
   physicalItem: { select: { quantity: true, condition: true } },
+  attachment: { select: { width: true, height: true, sizeBytes: true } },
   category: { select: { id: true, name: true } },
   tags: {
     select: { tag: { select: { id: true, name: true } } },
@@ -72,14 +81,25 @@ function entryNotFound() {
 }
 
 function presentEntry({
+  attachment,
   bookmark,
   movie,
   physicalItem,
   tags,
   type,
+  purgeStartedAt,
   ...base
 }: EntryRow) {
   const entry = { ...base, tags: tags.map(({ tag }) => tag) };
+  if (type === "image") {
+    if (!attachment) throw new Error("Image attachment is missing.");
+    return {
+      ...entry,
+      type,
+      ...attachment,
+      purgePending: Boolean(purgeStartedAt),
+    };
+  }
   if (type === "physical_item") {
     if (!physicalItem) throw new Error("Physical item detail is missing.");
     return { ...entry, type, ...physicalItem };
@@ -97,7 +117,10 @@ function presentEntry({
   return { ...entry, type, url, hostname: new URL(url).hostname };
 }
 
-export function createEntryService(prisma: PrismaClient) {
+export function createEntryService(
+  prisma: PrismaClient,
+  makeImageStorage?: PrivateImageStorageFactory,
+) {
   async function listEntries(
     where: Prisma.EntryWhereInput,
     { limit, offset }: EntryPage,
@@ -120,7 +143,11 @@ export function createEntryService(prisma: PrismaClient) {
     ownerId: string,
     id: string,
     trashed: boolean,
-    write: (tx: Prisma.TransactionClient, type: EntryType) => Promise<T>,
+    write: (
+      tx: Prisma.TransactionClient,
+      type: EntryType,
+      purgeStartedAt: Date | null,
+    ) => Promise<T>,
   ) {
     return withActiveCabinet(
       prisma,
@@ -133,15 +160,112 @@ export function createEntryService(prisma: PrismaClient) {
             shelf: { cabinetId },
             trashedAt: trashed ? { not: null } : null,
           },
-          select: { type: true },
+          select: { type: true, purgeStartedAt: true },
         });
         if (!entry) throw entryNotFound();
-        return write(tx, entry.type);
+        return write(tx, entry.type, entry.purgeStartedAt);
       },
     );
   }
 
   return {
+    async createImage(
+      { authUser: { id: ownerId }, accessToken }: AuthLocals,
+      {
+        shelfId,
+        title,
+        description,
+        classification,
+      }: EntryFields & {
+        shelfId: string;
+        classification?: EntryClassification;
+      },
+      file: Express.Multer.File,
+    ) {
+      const shelf = await prisma.shelf.findFirst({
+        where: { id: shelfId, cabinet: { ownerId, trashedAt: null } },
+        select: { id: true },
+      });
+      if (!shelf) throw new RequestError(404, "Shelf not found.");
+
+      const image = await normalizeImage(file, 2048);
+      const { width, height } = await sharp(image).metadata();
+      const sizeBytes = image.length;
+      if (sizeBytes > maxImageBytes)
+        throw new RequestError(413, "Choose a smaller image.", "image");
+      const storagePath = `${ownerId}/${randomUUID()}.webp`;
+      const storage = requireEntryImageStorage(makeImageStorage, accessToken);
+
+      try {
+        await storage.upload(storagePath, image);
+        return await withActiveCabinet(
+          prisma,
+          ownerId,
+          { shelfId },
+          async (tx, cabinetId) => {
+            const shelf = await tx.shelf.findFirst({
+              where: { id: shelfId, cabinetId },
+              select: { id: true },
+            });
+            if (!shelf) throw new RequestError(404, "Shelf not found.");
+            const labels = classification
+              ? await resolveClassification(tx, ownerId, classification)
+              : undefined;
+            return presentEntry(
+              await tx.entry.create({
+                data: {
+                  shelfId,
+                  type: "image",
+                  title,
+                  description,
+                  categoryId: labels?.categoryId,
+                  tags: labels && { create: labels.tags },
+                  attachment: {
+                    create: { storagePath, width, height, sizeBytes },
+                  },
+                },
+                select: entryFields,
+              }),
+            );
+          },
+        );
+      } catch (error) {
+        try {
+          // A failed acknowledgement can follow a committed database write.
+          const saved = await prisma.attachment.findUnique({
+            where: { storagePath },
+            select: { entryId: true },
+          });
+          if (!saved) await storage.remove(storagePath);
+        } catch {
+          console.error(
+            "Could not reconcile the failed entry image upload:",
+            storagePath,
+          );
+        }
+        throw error;
+      }
+    },
+
+    async readImage(
+      { authUser: { id: ownerId }, accessToken }: AuthLocals,
+      id: string,
+    ) {
+      const attachment = await prisma.attachment.findFirst({
+        where: {
+          entryId: id,
+          entry: {
+            type: "image",
+            trashedAt: null,
+            shelf: { cabinet: { ownerId, trashedAt: null } },
+          },
+        },
+        select: { storagePath: true },
+      });
+      if (!attachment) throw entryNotFound();
+      const storage = requireEntryImageStorage(makeImageStorage, accessToken);
+      return { imageUrl: await storage.sign(attachment.storagePath) };
+    },
     async list(
       ownerId: string,
       shelfId: string,
@@ -318,21 +442,64 @@ export function createEntryService(prisma: PrismaClient) {
     },
 
     restore(ownerId: string, id: string) {
-      return withEntry(ownerId, id, true, async (tx) =>
-        presentEntry(
+      return withEntry(ownerId, id, true, async (tx, _type, purgeStartedAt) => {
+        if (purgeStartedAt)
+          throw new RequestError(
+            409,
+            "Deletion has started. Retry permanent deletion.",
+          );
+        return presentEntry(
           await tx.entry.update({
             where: { id },
             data: { trashedAt: null },
             select: entryFields,
           }),
-        ),
-      );
+        );
+      });
     },
 
-    removePermanently(ownerId: string, id: string) {
-      return withEntry(ownerId, id, true, async (tx) => {
-        await tx.entry.delete({ where: { id } });
+    async removePermanently(
+      { authUser: { id: ownerId }, accessToken }: AuthLocals,
+      id: string,
+    ) {
+      const path = await withEntry(
+        ownerId,
+        id,
+        true,
+        async (tx, type, purgeStartedAt) => {
+          if (type !== "image") {
+            await tx.entry.delete({ where: { id } });
+            return null;
+          }
+          if (!makeImageStorage)
+            throw new RequestError(
+              503,
+              "Image storage is unavailable. Try again.",
+            );
+          const { storagePath } = await tx.attachment.findUniqueOrThrow({
+            where: { entryId: id },
+            select: { storagePath: true },
+          });
+          if (!purgeStartedAt)
+            await tx.entry.update({
+              where: { id },
+              data: { purgeStartedAt: new Date() },
+            });
+          return storagePath;
+        },
+      );
+      if (!path) return;
+      await requireEntryImageStorage(makeImageStorage, accessToken).remove(
+        path,
+      );
+      const { count } = await prisma.entry.deleteMany({
+        where: {
+          id,
+          purgeStartedAt: { not: null },
+          shelf: { cabinet: { ownerId } },
+        },
       });
+      if (!count) throw entryNotFound();
     },
   };
 }

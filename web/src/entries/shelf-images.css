@@ -1,0 +1,50 @@
+.entry-image-picker,
+.entry-image-labels {
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.entry-image-picker .cabinet-description {
+  margin-top: 0.5rem;
+}
+
+.entry-image-frame {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.65rem;
+  padding: 0.5rem;
+  border-radius: 0.55rem;
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+}
+
+.entry-image-frame img {
+  max-width: 100%;
+  max-height: min(53dvh, 32rem);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0.25rem;
+}
+
+.entry-image-frame figcaption {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.entry-image-labels summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.entry-image-labels .cabinet-field {
+  margin-top: 0.65rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .entry-image-picker .entry-image-camera {
+    display: none;
+  }
+}

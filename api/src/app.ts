@@ -23,6 +23,7 @@ export function createApp(
   avatarStorage?: PrivateImageStorageFactory,
   cabinetPhotoStorage?: PrivateImageStorageFactory,
   webOrigin?: string,
+  entryImageStorage?: PrivateImageStorageFactory,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -42,12 +43,19 @@ export function createApp(
     "/api/profile",
     profileRoutes(prisma, verifyAccessToken, avatarStorage),
   );
-  const cabinets = createCabinetService(prisma, cabinetPhotoStorage);
+  const cabinets = createCabinetService(
+    prisma,
+    cabinetPhotoStorage,
+    entryImageStorage,
+  );
   app.use("/api/cabinets", cabinetRoutes(cabinets, verifyAccessToken));
   app.use("/api/shelves", shelfRoutes(cabinets, verifyAccessToken));
   app.use(
     "/api/entries",
-    entryRoutes(createEntryService(prisma), verifyAccessToken),
+    entryRoutes(
+      createEntryService(prisma, entryImageStorage),
+      verifyAccessToken,
+    ),
   );
   app.use(notFound);
   app.use(handleError);

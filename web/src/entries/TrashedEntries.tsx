@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark as BookmarkIcon,
   Film,
+  Image as ImageIcon,
   Package,
   RotateCcw,
   StickyNote,
@@ -15,6 +16,8 @@ import type { Entry } from "./entries-api";
 import type {
   useBookmarkAccess,
   useBookmarkList,
+  useImageAccess,
+  useImageList,
   useMovieAccess,
   useMovieList,
   useNoteAccess,
@@ -45,6 +48,11 @@ type TrashSection =
       type: "physical_item";
       query: ReturnType<typeof usePhysicalItemList>;
       access: ReturnType<typeof usePhysicalItemAccess>;
+    }
+  | {
+      type: "image";
+      query: ReturnType<typeof useImageList>;
+      access: ReturnType<typeof useImageAccess>;
     };
 
 const entryGroups = {
@@ -52,6 +60,7 @@ const entryGroups = {
   note: { label: "notes", Icon: StickyNote },
   movie: { label: "movies and series", Icon: Film },
   physical_item: { label: "physical items", Icon: Package },
+  image: { label: "images", Icon: ImageIcon },
 } as const;
 
 export function TrashedEntries({
@@ -69,6 +78,11 @@ export function TrashedEntries({
   const action = useMutation({
     mutationFn: ({ entry, kind }: TrashAction) =>
       kind === "restore" ? client.restore(entry.id) : client.purge(entry.id),
+    onError: (_, { kind }) => {
+      if (type === "image" && kind === "purge") {
+        void queryClient.invalidateQueries({ queryKey: trashKey, exact: true });
+      }
+    },
     onSuccess: async (_, { entry, kind }) => {
       await Promise.all([
         queryClient.invalidateQueries({
@@ -178,6 +192,9 @@ export function TrashedEntries({
                     Quantity {entry.quantity} · {entry.condition}
                   </p>
                 )}
+                {entry.type === "image" && entry.purgePending && (
+                  <p>Deletion started. Retry permanent deletion.</p>
+                )}
                 {entry.trashedAt && (
                   <p>
                     Moved on{" "}
@@ -194,7 +211,10 @@ export function TrashedEntries({
                   className="cabinet-button"
                   type="button"
                   aria-label={`Restore ${entry.title}`}
-                  disabled={action.isPending}
+                  disabled={
+                    action.isPending ||
+                    (entry.type === "image" && entry.purgePending)
+                  }
                   onClick={() => begin(entry, "restore")}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
@@ -231,7 +251,11 @@ export function TrashedEntries({
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.title} permanently?`}
-          description={`This permanently removes the ${type} from Cubby.`}
+          description={
+            type === "image"
+              ? "This permanently deletes the entry and its image."
+              : `This permanently removes the ${type} from Cubby.`
+          }
           label="Delete permanently"
           danger
           pending={action.isPending}

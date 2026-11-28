@@ -14,6 +14,7 @@ const detailFields: Record<EntryType, string[]> = {
   note: ["url"],
   movie: movieFields,
   physical_item: physicalItemFields,
+  image: [],
 };
 
 function readQuantity(value: unknown) {
@@ -133,12 +134,13 @@ function readEntryType(value: unknown): EntryType {
     value === "bookmark" ||
     value === "note" ||
     value === "movie" ||
-    value === "physical_item"
+    value === "physical_item" ||
+    value === "image"
   )
     return value;
   throw new RequestError(
     400,
-    "Choose bookmark, note, movie, or physical_item as the entry type.",
+    "Choose bookmark, note, movie, physical_item, or image as the entry type.",
     "type",
   );
 }
@@ -206,6 +208,34 @@ export function readEntryDestination(body: unknown) {
   return readId(readBody(body, ["shelfId"]).shelfId);
 }
 
+export function readNewImageEntry(body: unknown) {
+  const input = readBody(body, ["shelfId", ...entryFields, "classification"]);
+  let classification: EntryClassification | undefined;
+  if (input.classification !== undefined) {
+    let value: unknown;
+    try {
+      if (typeof input.classification !== "string") throw new Error();
+      value = JSON.parse(input.classification);
+    } catch {
+      throw new RequestError(
+        400,
+        "Send classification as JSON.",
+        "classification",
+      );
+    }
+    classification = readEntryClassification(value);
+  }
+  return {
+    shelfId: readId(input.shelfId),
+    title: readTitle(input.title),
+    description:
+      input.description === undefined
+        ? null
+        : readDescription(input.description),
+    classification,
+  };
+}
+
 export function readEntryPage({
   type = "bookmark",
   ...page
@@ -224,6 +254,13 @@ export function readNewEntry(body: unknown): {
     ...physicalItemFields,
   ]);
   const type = readEntryType(input.type);
+  if (type === "image") {
+    throw new RequestError(
+      415,
+      "Upload an image at /api/entries/image.",
+      "image",
+    );
+  }
   readBody(input, [...createFields, ...detailFields[type]]);
   const shelfId = readId(input.shelfId);
   const title = readTitle(input.title);

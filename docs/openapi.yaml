@@ -588,6 +588,58 @@ paths:
         "413": *entryRequestError
         "415": *entryRequestError
         default: *entryRequestError
+  /api/entries/image:
+    post:
+      operationId: createImageEntry
+      summary: Save a private image to an active shelf
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [image, shelfId, title]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: One JPEG, PNG, or WebP file up to 5 MiB.
+                shelfId: { type: string, format: uuid }
+                title: { $ref: "#/components/schemas/BookmarkTitle" }
+                description: { type: string, maxLength: 2000 }
+                classification:
+                  type: string
+                  description: Optional JSON text with a nullable category and an array of up to 12 tag names.
+      responses:
+        "201": *entryResponse
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        "413": *entryRequestError
+        "415": *entryRequestError
+        "503": *entryRequestError
+  /api/entries/{entryId}/image:
+    get:
+      operationId: readEntryImage
+      summary: Get a five-minute signed URL for an active image entry
+      security: *cabinetSecurity
+      parameters:
+        - $ref: "#/components/parameters/EntryId"
+      responses:
+        "200":
+          description: A private signed image URL. Avoid caching the response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imageUrl]
+                properties:
+                  imageUrl: { type: string, format: uri }
+        "401": *cabinetUnauthorized
+        "404": *entryMissing
+        "503": *entryRequestError
   /api/entries/movie-preview:
     post:
       operationId: findMoviePoster
@@ -691,6 +743,7 @@ paths:
                 - $ref: "#/components/schemas/UpdateNote"
                 - $ref: "#/components/schemas/UpdateMovie"
                 - $ref: "#/components/schemas/UpdatePhysicalItem"
+                - $ref: "#/components/schemas/UpdateImage"
       responses:
         "200": *entryResponse
         "400": *entryRequestError
@@ -799,7 +852,7 @@ components:
       name: type
       in: query
       description: The entry type to list. With the parameter omitted, the list contains bookmarks.
-      schema: { type: string, enum: [bookmark, note, movie, physical_item], default: bookmark }
+      schema: { type: string, enum: [bookmark, note, movie, physical_item, image], default: bookmark }
   securitySchemes:
     SupabaseBearer:
       type: http
@@ -936,6 +989,7 @@ components:
         stickers:
           $ref: "#/components/schemas/CabinetStickers"
         trashedAt: { type: [string, "null"], format: date-time }
+        purgePending: { type: boolean, description: True during retryable permanent deletion. }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     CabinetPhoto:
@@ -1190,12 +1244,39 @@ components:
           maxItems: 12
           description: Tag names after trimming. An empty array clears all tags.
           items: { type: string, minLength: 1, maxLength: 40 }
+    UpdateImage:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+    ImageEntry:
+      type: object
+      additionalProperties: false
+      required: [id, shelfId, type, title, description, width, height, sizeBytes, purgePending, category, tags, trashedAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        shelfId: { type: string, format: uuid }
+        type: { type: string, const: image }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        description: { $ref: "#/components/schemas/BookmarkDescription" }
+        width: { type: integer, minimum: 1, maximum: 2048 }
+        height: { type: integer, minimum: 1, maximum: 2048 }
+        sizeBytes: { type: integer, minimum: 1, maximum: 5242880 }
+        purgePending: { type: boolean }
+        category: *entryCategory
+        tags: *entryTags
+        trashedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     Entry:
       oneOf:
         - $ref: "#/components/schemas/Bookmark"
         - $ref: "#/components/schemas/Note"
         - $ref: "#/components/schemas/Movie"
         - $ref: "#/components/schemas/PhysicalItem"
+        - $ref: "#/components/schemas/ImageEntry"
     EntryPage:
       type: object
       required: [items, nextOffset]

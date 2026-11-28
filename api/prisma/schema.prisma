@@ -24,17 +24,18 @@ model AppUser {
 }
 
 model Cabinet {
-  id        String        @id @default(uuid()) @db.Uuid
-  ownerId   String        @map("owner_id") @db.Uuid
-  name      String        @db.VarChar(80)
-  color     String        @db.VarChar(7)
-  icon      String        @db.VarChar(32)
-  finish    CabinetFinish @default(painted)
-  stickers  Json          @default("[]")
-  photoPath String?       @map("photo_path")
-  trashedAt DateTime?     @map("trashed_at")
-  createdAt DateTime      @default(now()) @map("created_at")
-  updatedAt DateTime      @updatedAt @map("updated_at")
+  id             String        @id @default(uuid()) @db.Uuid
+  ownerId        String        @map("owner_id") @db.Uuid
+  name           String        @db.VarChar(80)
+  color          String        @db.VarChar(7)
+  icon           String        @db.VarChar(32)
+  finish         CabinetFinish @default(painted)
+  stickers       Json          @default("[]")
+  photoPath      String?       @map("photo_path")
+  trashedAt      DateTime?     @map("trashed_at")
+  purgeStartedAt DateTime?     @map("purge_started_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
   owner   AppUser @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   shelves Shelf[]
@@ -67,20 +68,22 @@ model Shelf {
 }
 
 model Entry {
-  id          String    @id @default(uuid()) @db.Uuid
-  shelfId     String    @map("shelf_id") @db.Uuid
-  categoryId  String?   @map("category_id") @db.Uuid
-  type        EntryType
-  title       String    @db.VarChar(160)
-  description String?   @db.VarChar(2000)
-  trashedAt   DateTime? @map("trashed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id             String    @id @default(uuid()) @db.Uuid
+  shelfId        String    @map("shelf_id") @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  type           EntryType
+  title          String    @db.VarChar(160)
+  description    String?   @db.VarChar(2000)
+  trashedAt      DateTime? @map("trashed_at")
+  purgeStartedAt DateTime? @map("purge_started_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   shelf        Shelf               @relation(fields: [shelfId], references: [id], onDelete: Cascade)
   bookmark     BookmarkDetail?
   movie        MovieDetail?
   physicalItem PhysicalItemDetail?
+  attachment   Attachment?
   category     EntryCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags         EntryTag[]
 
@@ -94,8 +97,21 @@ enum EntryType {
   note
   movie
   physical_item
+  image
 
   @@map("entry_type")
+}
+
+model Attachment {
+  entryId     String @id @map("entry_id") @db.Uuid
+  storagePath String @unique @map("storage_path")
+  width       Int
+  height      Int
+  sizeBytes   Int    @map("size_bytes")
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
 }
 
 model BookmarkDetail {

@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
+import sharp from "sharp";
 import { expect, test } from "vitest";
 import { createApp } from "../dist/app.js";
 import { createPrisma } from "../dist/database/prisma.js";
+import { RequestError } from "../dist/middleware/errors.js";
 import { posterFromHtml } from "../dist/modules/entries/movie-preview.js";
 
 const ownerToken = "entry.owner.signature";
@@ -25,7 +27,7 @@ async function expectJson(response, status) {
   return body;
 }
 
-async function startFixture(onTestFinished) {
+async function startFixture(onTestFinished, makeImageStorage) {
   expect(
     process.env.TEST_DATABASE_URL,
     "Use a migrated disposable database.",
@@ -46,12 +48,19 @@ async function startFixture(onTestFinished) {
   });
 
   const server = createServer(
-    createApp(prisma, async (token) => {
-      const user = users.get(token);
-      return user
-        ? { outcome: "authenticated", user }
-        : { outcome: "unauthenticated" };
-    }),
+    createApp(
+      prisma,
+      async (token) => {
+        const user = users.get(token);
+        return user
+          ? { outcome: "authenticated", user }
+          : { outcome: "unauthenticated" };
+      },
+      undefined,
+      undefined,
+      undefined,
+      makeImageStorage,
+    ),
   );
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -60,11 +69,13 @@ async function startFixture(onTestFinished) {
 
   function request(method, path, body, token = ownerToken) {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const multipart = body instanceof FormData;
+    if (body !== undefined && !multipart)
+      headers["Content-Type"] = "application/json";
     return fetch(base + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || multipart ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
     });
   }
@@ -118,6 +129,192 @@ async function startFixture(onTestFinished) {
     prisma,
   };
 }
+
+function imageStorageFixture() {
+  const files = new Map();
+  let failAfterFirst = false;
+  return {
+    files,
+    failNextRemoval() {
+      failAfterFirst = true;
+    },
+    storage: (token) => {
+      expect(token).toBe(ownerToken);
+      async function removeMany(paths) {
+        for (const path of paths) {
+          files.delete(path);
+          if (failAfterFirst) {
+            failAfterFirst = false;
+            throw new RequestError(
+              503,
+              "Image storage is unavailable. Try again.",
+            );
+          }
+        }
+      }
+      return {
+        async upload(path, bytes) {
+          files.set(path, bytes);
+        },
+        async sign(path) {
+          expect(files.has(path)).toBe(true);
+          return "https://example.test/private-image";
+        },
+        remove: (path) => removeMany([path]),
+        removeMany,
+      };
+    },
+  };
+}
+
+async function picture(shelfId, bytes, mime = "image/png") {
+  const upload = new FormData();
+  upload.set("shelfId", shelfId);
+  upload.set("title", "SQL cheat sheet");
+  upload.set(
+    "classification",
+    JSON.stringify({ category: "References", tags: ["SQL"] }),
+  );
+  const image =
+    bytes ??
+    (await sharp({
+      create: { width: 2500, height: 100, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer());
+  upload.set("image", new Blob([image], { type: mime }), "reference.png");
+  return upload;
+}
+
+test("image uploads validate content, store normalized private media, and reopen for the owner", async ({
+  onTestFinished,
+}) => {
+  const fixture = imageStorageFixture();
+  const { request, createCabinet, prisma } = await startFixture(
+    onTestFinished,
+    fixture.storage,
+  );
+  const { shelf } = await createCabinet(ownerToken);
+  const invalid = await picture(shelf.id, "bad bytes");
+  await expectJson(await request("POST", "/entries/image", invalid), 415);
+  await expectJson(
+    await request(
+      "POST",
+      "/entries/image",
+      await picture(shelf.id, Buffer.alloc(5 * 1024 * 1024 + 1)),
+    ),
+    413,
+  );
+  const file = await picture(shelf.id);
+  await expectJson(
+    await request("POST", "/entries/image", file, otherToken),
+    404,
+  );
+  expect(fixture.files.size).toBe(0);
+
+  const entry = await expectJson(
+    await request("POST", "/entries/image", file),
+    201,
+  );
+  expect(entry).toMatchObject({
+    type: "image",
+    title: "SQL cheat sheet",
+    width: 2048,
+    height: 82,
+    category: { name: "References" },
+    tags: [{ name: "SQL" }],
+  });
+  expect(entry).not.toHaveProperty("storagePath");
+  const [attachment] = await prisma.attachment.findMany({
+    where: { entryId: entry.id },
+  });
+  expect(attachment.storagePath).toMatch(/^[\w-]+\/[\w-]+\.webp$/);
+  expect(
+    await sharp(fixture.files.get(attachment.storagePath)).metadata(),
+  ).toMatchObject({ format: "webp", width: 2048 });
+  await expectJson(
+    await request("GET", `/entries/${entry.id}/image`, undefined, otherToken),
+    404,
+  );
+  await expectJson(
+    await request("GET", `/entries/${entry.id}/image`, undefined, null),
+    401,
+  );
+  expect(
+    await expectJson(await request("GET", `/entries/${entry.id}/image`), 200),
+  ).toEqual({ imageUrl: "https://example.test/private-image" });
+  expect(
+    await expectJson(
+      await request(
+        "GET",
+        `/entries?shelfId=${shelf.id}&type=image&tagId=${entry.tags[0].id}`,
+      ),
+      200,
+    ),
+  ).toMatchObject({ items: [entry] });
+  expect(
+    await expectJson(
+      await request("PATCH", `/entries/${entry.id}`, {
+        description: "Handy reference",
+      }),
+      200,
+    ),
+  ).toMatchObject({ description: "Handy reference" });
+});
+
+test("image and cabinet Trash preserve files and retry interrupted permanent deletion", async ({
+  onTestFinished,
+}) => {
+  const fixture = imageStorageFixture();
+  const { request, createCabinet } = await startFixture(
+    onTestFinished,
+    fixture.storage,
+  );
+  const { cabinet, shelf } = await createCabinet(ownerToken);
+  const saved = await expectJson(
+    await request("POST", "/entries/image", await picture(shelf.id)),
+    201,
+  );
+  const entry = `/entries/${saved.id}`;
+  const trashEntry = `/entries/trash/${saved.id}`;
+  expect((await request("DELETE", entry)).status).toBe(204);
+  expect(fixture.files.size).toBe(1);
+  await expectJson(await request("GET", `${entry}/image`), 404);
+  await expectJson(await request("POST", `${trashEntry}/restore`), 200);
+  await expectJson(await request("GET", `${entry}/image`), 200);
+  expect((await request("DELETE", entry)).status).toBe(204);
+  fixture.failNextRemoval();
+  await expectJson(await request("DELETE", `${trashEntry}?confirm=true`), 503);
+  await expectJson(await request("POST", `${trashEntry}/restore`), 409);
+  expect((await request("DELETE", `${trashEntry}?confirm=true`)).status).toBe(
+    204,
+  );
+
+  await expectJson(
+    await request("POST", "/entries/image", await picture(shelf.id)),
+    201,
+  );
+  await expectJson(
+    await request("POST", "/entries/image", await picture(shelf.id)),
+    201,
+  );
+  const trashCabinet = `/cabinets/trash/${cabinet.id}`;
+  expect((await request("DELETE", `/cabinets/${cabinet.id}`)).status).toBe(204);
+  expect(fixture.files.size).toBe(2);
+  await expectJson(await request("POST", `${trashCabinet}/restore`), 200);
+  expect(fixture.files.size).toBe(2);
+  expect((await request("DELETE", `/cabinets/${cabinet.id}`)).status).toBe(204);
+  fixture.failNextRemoval();
+  await expectJson(
+    await request("DELETE", `${trashCabinet}?confirm=true`),
+    503,
+  );
+  await expectJson(await request("POST", `${trashCabinet}/restore`), 409);
+  expect((await request("DELETE", `${trashCabinet}?confirm=true`)).status).toBe(
+    204,
+  );
+  expect(fixture.files.size).toBe(0);
+});
 
 test("bookmark fields persist through read and edit and pages stay on the selected shelf", async ({
   onTestFinished,
@@ -511,7 +708,7 @@ test("notes keep their text and appear only in the requested entry type and shel
     ),
   ).toEqual({ items: [edited], nextOffset: null });
   for (const listPath of [list, "/entries/trash?limit=1"]) {
-    for (const filter of ["type=image", "type=", "type=note&type=bookmark"]) {
+    for (const filter of ["type=video", "type=", "type=note&type=bookmark"]) {
       expect((await request("GET", `${listPath}&${filter}`)).status).toBe(400);
     }
   }

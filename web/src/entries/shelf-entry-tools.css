@@ -115,7 +115,8 @@
   color: var(--entry-type-ink, var(--active-ink));
 }
 
-[data-entry-type="bookmark"] {
+[data-entry-type="bookmark"],
+[data-entry-type="image"] {
   --entry-type-bg: var(--sky-bg);
   --entry-type-ink: var(--sky-ink);
 }
@@ -128,7 +129,7 @@
 
 .entry-view-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.22rem;
   min-inline-size: 0;
   padding: 0.24rem;
@@ -136,6 +137,12 @@
   border-block-end: 0.24rem solid var(--workshop-wood);
   border-radius: 0.57rem;
   background: var(--workshop-wall);
+}
+
+@media (min-width: 720px) {
+  .entry-view-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .entry-view-tabs label > span {

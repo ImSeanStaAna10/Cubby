@@ -2,6 +2,7 @@ import {
   Bookmark,
   ChevronDown,
   Film,
+  Image as ImageIcon,
   Layers3,
   Package,
   Plus,
@@ -13,6 +14,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { EntryOrganizer } from "./EntryOrganization";
 import { ShelfBookmarks } from "./ShelfBookmarks";
+import { ShelfImages } from "./ShelfImages";
 import { ShelfMovies } from "./ShelfMovies";
 import { ShelfNotes } from "./ShelfNotes";
 import { ShelfPhysicalItems } from "./ShelfPhysicalItems";
@@ -50,6 +52,13 @@ const entryTypes = [
     tab: "Items",
     Icon: Package,
     Section: ShelfPhysicalItems,
+  },
+  {
+    type: "image",
+    title: "Image",
+    tab: "Images",
+    Icon: ImageIcon,
+    Section: ShelfImages,
   },
 ] as const;
 

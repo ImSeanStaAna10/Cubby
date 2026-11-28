@@ -6,6 +6,7 @@ export type PrivateImageStorage = {
   upload: (path: string, image: Buffer) => Promise<void>;
   sign: (path: string) => Promise<string>;
   remove: (path: string) => Promise<void>;
+  removeMany: (paths: string[]) => Promise<void>;
 };
 
 export type PrivateImageStorageFactory = (
@@ -31,6 +32,14 @@ export function createPrivateImageStorage(
       },
     });
     const images = storage.from(bucket);
+    async function removeMany(paths: string[]) {
+      for (let offset = 0; offset < paths.length; offset += 100) {
+        const { error } = await images.remove(
+          paths.slice(offset, offset + 100),
+        );
+        if (error) throw new RequestError(503, unavailableMessage);
+      }
+    }
 
     return {
       async upload(path, image) {
@@ -45,10 +54,8 @@ export function createPrivateImageStorage(
         if (error) throw new RequestError(503, unavailableMessage);
         return data.signedUrl;
       },
-      async remove(path) {
-        const { error } = await images.remove([path]);
-        if (error) throw new RequestError(503, unavailableMessage);
-      },
+      remove: (path) => removeMany([path]),
+      removeMany,
     };
   };
 }

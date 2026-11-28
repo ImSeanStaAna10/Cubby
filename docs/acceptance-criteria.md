@@ -40,7 +40,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 ## Images
 
 - On a supported mobile device a user can take a picture or select one from the device, and on desktop they can choose a local file. A valid image shows a preview before save. After saving and reopening the entry, the owner can view the image.
-- An unsupported type or a file above the configured size limit is rejected with a reason. The flow returns the user to image selection so they can choose a replacement.
+- One JPEG, PNG, or WebP up to 5 MiB is allowed per entry. An unsupported, unreadable, or oversized file is rejected with a reason and the user can choose a replacement.
 - A successful upload stores the file in Supabase Storage and its URL and metadata in PostgreSQL. An authorized request resolves the saved image reference, and an unauthorized request is denied.
 
 ## AI Smart Add
@@ -64,8 +64,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 | Decision | What needs confirmation |
 | --- | --- |
-| Media cleanup | Trashed cabinets and entries retain their media for restore. Permanent deletion removes the associated media. The Images spec needs to define cleanup and retry behavior for permanent deletion and cover replacement. |
-| Entry image limits | Confirm supported formats, the maximum size, and the number of images allowed per entry. The cabinet photo limits are in the Module 2 spec. |
+| Cabinet photo cleanup | Cabinet framed photo replacement still uses best-effort cleanup. Image entry cleanup and retry behavior are defined in the [Images spec](entry-images-spec.md). |
 | Accepted AI suggestions | The scope includes extracted text and a summary, and the ERD has no dedicated fields for either. Decide whether accepted values go in the description, are stored separately, or appear only during review. Confirm whether suggestions can be accepted individually. |
 | Search and recent entries | Confirm case and partial-match rules, how multiple filters combine, and the recent-entry limit. The roadmap includes pagination and sorting, while the scope leaves those details open. Confirm page size, default order, and any user-facing sort options. |
 | Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |

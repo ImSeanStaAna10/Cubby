@@ -36,11 +36,11 @@ async function categoryIdFor(
   return category.id;
 }
 
-export async function classificationUpdate(
+export async function resolveClassification(
   tx: Prisma.TransactionClient,
   ownerId: string,
   classification: EntryClassification,
-): Promise<Prisma.EntryUncheckedUpdateInput> {
+) {
   const categoryId = classification.category
     ? await categoryIdFor(tx, ownerId, classification.category)
     : null;
@@ -64,8 +64,18 @@ export async function classificationUpdate(
         select: { id: true },
       })
     : [];
-  return {
-    categoryId,
-    tags: { deleteMany: {}, create: tags.map(({ id }) => ({ tagId: id })) },
-  };
+  return { categoryId, tags: tags.map(({ id }) => ({ tagId: id })) };
+}
+
+export async function classificationUpdate(
+  tx: Prisma.TransactionClient,
+  ownerId: string,
+  classification: EntryClassification,
+): Promise<Prisma.EntryUncheckedUpdateInput> {
+  const { categoryId, tags } = await resolveClassification(
+    tx,
+    ownerId,
+    classification,
+  );
+  return { categoryId, tags: { deleteMany: {}, create: tags } };
 }

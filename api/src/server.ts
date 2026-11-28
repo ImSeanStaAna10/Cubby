@@ -34,6 +34,13 @@ async function start() {
     avatarStorage,
     cabinetPhotoStorage,
     webOrigin,
+    supabaseAuth
+      ? createPrivateImageStorage(
+          supabaseAuth,
+          "entry-images",
+          "Image storage is unavailable. Try again.",
+        )
+      : undefined,
   ).listen(port);
   await once(server, "listening");
   console.log("Cubby API listening on port", port);

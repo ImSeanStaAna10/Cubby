@@ -11,6 +11,7 @@ import {
   readEntryUpdate,
   readMoviePreview,
   readNewEntry,
+  readNewImageEntry,
 } from "./entries.validation.js";
 import { findMoviePoster } from "./movie-preview.js";
 
@@ -76,6 +77,25 @@ export function entryController(service: EntryService) {
       .json(await service.create(response.locals.authUser.id, shelfId, fields));
   };
 
+  const createImage: EntryHandler = async (request, response) => {
+    if (!request.file) throw new RequestError(400, "Choose an image.", "image");
+    response
+      .status(201)
+      .json(
+        await service.createImage(
+          response.locals,
+          readNewImageEntry(request.body),
+          request.file,
+        ),
+      );
+  };
+
+  const readImage: EntryHandler = async (request, response) => {
+    response.json(
+      await service.readImage(response.locals, readId(request.params.entryId)),
+    );
+  };
+
   const moviePreview: EntryHandler = async (request, response) => {
     const source = readMoviePreview(request.body);
     response.json({ posterUrl: await findMoviePoster(source) });
@@ -117,7 +137,7 @@ export function entryController(service: EntryService) {
         "Set confirm=true to permanently delete this entry.",
       );
     }
-    await service.removePermanently(response.locals.authUser.id, id);
+    await service.removePermanently(response.locals, id);
     response.status(204).end();
   };
 
@@ -128,6 +148,8 @@ export function entryController(service: EntryService) {
     move,
     listTrash,
     create,
+    createImage,
+    readImage,
     moviePreview,
     read,
     update,

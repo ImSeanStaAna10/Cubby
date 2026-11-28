@@ -3,7 +3,7 @@ erDiagram
     CABINET ||--o{ SHELF : contains
     SHELF ||--o{ ENTRY : stores
     CATEGORY ||--o{ ENTRY : classifies
-    ENTRY ||--o{ ATTACHMENT : has
+    ENTRY ||--o| ATTACHMENT : has
     ENTRY ||--o{ ENTRY_TAG : labeled_with
     TAG ||--o{ ENTRY_TAG : applied_to
     ENTRY ||--o| BOOKMARK_DETAIL : has

@@ -50,7 +50,21 @@ export type PhysicalItemFields = {
 };
 export type PhysicalItem = EntryMetadata &
   PhysicalItemFields & { type: "physical_item" };
-export type Entry = Bookmark | Note | Movie | PhysicalItem;
+export type ImageFields = { title: string; description: string | null };
+export type ImageDraft = ImageFields & {
+  file: File;
+  category: string | null;
+  tags: string[];
+};
+export type ImageEntry = EntryMetadata &
+  ImageFields & {
+    type: "image";
+    width: number;
+    height: number;
+    sizeBytes: number;
+    purgePending: boolean;
+  };
+export type Entry = Bookmark | Note | Movie | PhysicalItem | ImageEntry;
 export type EntryType = Entry["type"];
 export type EntryList = ({ shelfId: string } & EntryFilters) | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
@@ -61,7 +75,8 @@ type FieldError = {
     | keyof MovieFields
     | keyof PhysicalItemFields
     | "category"
-    | "tags";
+    | "tags"
+    | "image";
 };
 
 export const maxItemQuantity = 2_147_483_647;
@@ -271,6 +286,58 @@ export function physicalItemsApi(accessToken: string) {
   );
 }
 
+function readImage(data: ImageEntry): ImageEntry {
+  checkEntry(data);
+  if (
+    data.type !== "image" ||
+    typeof data.purgePending !== "boolean" ||
+    ![data.width, data.height, data.sizeBytes].every(
+      (value) => Number.isSafeInteger(value) && value > 0,
+    ) ||
+    (data.description !== null && typeof data.description !== "string")
+  ) {
+    throw new Error("Invalid image entry response.");
+  }
+  return data;
+}
+
+export function imagesApi(accessToken: string) {
+  const config = entryConfig(accessToken);
+  return {
+    ...entryApi<ImageFields, ImageEntry>(accessToken, "image", readImage),
+    async create(
+      shelfId: string,
+      { file, title, description, category, tags }: ImageDraft,
+    ) {
+      const body = new FormData();
+      body.set("image", file);
+      body.set("shelfId", shelfId);
+      body.set("title", title);
+      if (description) body.set("description", description);
+      if (category || tags.length)
+        body.set("classification", JSON.stringify({ category, tags }));
+      const { data } = await api.post<ImageEntry>(
+        "/entries/image",
+        body,
+        config,
+      );
+      return readImage(data);
+    },
+    async view(id: string, signal: AbortSignal) {
+      const { data } = await api.get<{ imageUrl: string }>(
+        `/entries/${encodeURIComponent(id)}/image`,
+        { ...config, signal },
+      );
+      if (
+        typeof data?.imageUrl !== "string" ||
+        URL.parse(data.imageUrl)?.protocol !== "https:"
+      )
+        throw new Error("Invalid image URL.");
+      return data.imageUrl;
+    },
+  };
+}
+
 export function entryOrganizationApi(accessToken: string) {
   const config = entryConfig(accessToken);
   const path = (id: string) => `/entries/${encodeURIComponent(id)}`;
@@ -303,7 +370,14 @@ export function entryError(error: unknown, fallback: string): FieldError {
   if (status === 401 || status === 403) {
     return { message: "Sign in again to access your entries." };
   }
-  if (status !== 400 && status !== 404 && status !== 409) {
+  if (
+    status !== 400 &&
+    status !== 404 &&
+    status !== 409 &&
+    status !== 413 &&
+    status !== 415 &&
+    status !== 503
+  ) {
     return { message: fallback };
   }
   const { message, field } = error.response?.data?.error ?? {};
@@ -320,7 +394,8 @@ export function entryError(error: unknown, fallback: string): FieldError {
       field === "quantity" ||
       field === "condition" ||
       field === "category" ||
-      field === "tags"
+      field === "tags" ||
+      field === "image"
         ? field
         : undefined,
   };

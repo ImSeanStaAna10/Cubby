@@ -11,6 +11,7 @@ export type CabinetFields = {
 };
 export type Cabinet = Required<CabinetFields> & {
   id: string;
+  purgePending?: boolean;
   trashedAt: string | null;
   createdAt: string;
   updatedAt: string;

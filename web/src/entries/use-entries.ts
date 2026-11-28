@@ -4,6 +4,7 @@ import { useAuth } from "../auth/session-context";
 import {
   bookmarksApi,
   entryOrganizationApi,
+  imagesApi,
   moviesApi,
   notesApi,
   physicalItemsApi,
@@ -42,6 +43,10 @@ export function useMovieAccess() {
 
 export function usePhysicalItemAccess() {
   return useEntryAccess("physical_item", physicalItemsApi);
+}
+
+export function useImageAccess() {
+  return useEntryAccess("image", imagesApi);
 }
 
 type EntryListAccess<Item> = Pick<
@@ -118,4 +123,8 @@ export function useMovieList(target: EntryList) {
 
 export function usePhysicalItemList(target: EntryList) {
   return useEntryList(target, usePhysicalItemAccess());
+}
+
+export function useImageList(target: EntryList) {
+  return useEntryList(target, useImageAccess());
 }

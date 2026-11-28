@@ -7,6 +7,8 @@ import { TrashedEntries } from "../entries/TrashedEntries";
 import {
   useBookmarkAccess,
   useBookmarkList,
+  useImageAccess,
+  useImageList,
   useMovieAccess,
   useMovieList,
   useNoteAccess,
@@ -41,10 +43,12 @@ export function TrashPage() {
   const noteAccess = useNoteAccess();
   const movieAccess = useMovieAccess();
   const physicalItemAccess = usePhysicalItemAccess();
+  const imageAccess = useImageAccess();
   const bookmarks = useBookmarkList({ trash: true });
   const notes = useNoteList({ trash: true });
   const movies = useMovieList({ trash: true });
   const physicalItems = usePhysicalItemList({ trash: true });
+  const images = useImageList({ trash: true });
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -58,6 +62,10 @@ export function TrashPage() {
       kind === "restore"
         ? client.restore(cabinet.id)
         : client.removePermanently(cabinet.id),
+    onError: (_, { kind }) => {
+      if (kind === "delete")
+        void queryClient.invalidateQueries({ queryKey: listKey });
+    },
     onSuccess: async (_, { cabinet, kind }) => {
       void queryClient.invalidateQueries({ queryKey: cabinetKey(cabinet.id) });
       await Promise.all([
@@ -93,7 +101,13 @@ export function TrashPage() {
     action.isPending &&
     action.variables?.kind === "restore" &&
     action.variables.cabinet.id === undoCabinet?.id;
-  const noTrashedEntries = [bookmarks, notes, movies, physicalItems].every(
+  const noTrashedEntries = [
+    bookmarks,
+    notes,
+    movies,
+    physicalItems,
+    images,
+  ].every(
     (query) =>
       query.isSuccess &&
       query.data.pages.every(({ items }) => items.length === 0),
@@ -174,6 +188,9 @@ export function TrashPage() {
                   />
                   <div className="cabinet-trash-name">
                     <h3>{cabinet.name}</h3>
+                    {cabinet.purgePending && (
+                      <p>Deletion started. Retry permanent deletion.</p>
+                    )}
                     {cabinet.trashedAt && (
                       <p>
                         Moved on{" "}
@@ -191,7 +208,7 @@ export function TrashPage() {
                       className="cabinet-button"
                       type="button"
                       aria-label={`Restore ${cabinet.name}`}
-                      disabled={action.isPending}
+                      disabled={action.isPending || cabinet.purgePending}
                       onClick={() => begin(cabinet, "restore")}
                     >
                       <RotateCcw size={16} aria-hidden="true" />{" "}
@@ -229,6 +246,7 @@ export function TrashPage() {
         query={physicalItems}
         access={physicalItemAccess}
       />
+      <TrashedEntries type="image" query={images} access={imageAccess} />
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}

@@ -12,6 +12,7 @@ import type {
   PrivateImageStorage,
   PrivateImageStorageFactory,
 } from "../../media/private-image-storage.js";
+import { requireEntryImageStorage } from "../../media/entry-image-storage.js";
 import type { AuthLocals } from "../../middleware/auth.js";
 import { RequestError } from "../../middleware/errors.js";
 
@@ -43,6 +44,7 @@ function requireFound<T>(value: T | null | undefined, resource: string): T {
 export function createCabinetService(
   prisma: PrismaClient,
   makePhotoStorage?: PrivateImageStorageFactory,
+  makeImageStorage?: PrivateImageStorageFactory,
 ) {
   function photoStorage(accessToken: string) {
     if (!makePhotoStorage) {
@@ -111,10 +113,14 @@ export function createCabinetService(
         ],
         skip: offset,
         take: limit + 1,
-        select: cabinetFields,
+        select: { ...cabinetFields, purgeStartedAt: true },
       });
       return {
-        items: rows.slice(0, limit),
+        items: rows
+          .slice(0, limit)
+          .map(({ purgeStartedAt, ...cabinet }) =>
+            purgeStartedAt ? { ...cabinet, purgePending: true } : cabinet,
+          ),
         nextOffset: rows.length > limit ? offset + limit : null,
       };
     },
@@ -160,23 +166,67 @@ export function createCabinetService(
     },
 
     async restore(ownerId: string, id: string) {
+      const where = { id, ownerId, trashedAt: { not: null } };
       const [cabinet] = await prisma.cabinet.updateManyAndReturn({
-        where: { id, ownerId, trashedAt: { not: null } },
+        where: { ...where, purgeStartedAt: null },
         data: { trashedAt: null },
         select: cabinetFields,
       });
+      if (
+        !cabinet &&
+        (await prisma.cabinet.count({
+          where: { ...where, purgeStartedAt: { not: null } },
+        }))
+      ) {
+        throw new RequestError(
+          409,
+          "Deletion has started. Retry permanent deletion.",
+        );
+      }
       return requireFound(cabinet, "Cabinet");
     },
 
     async removePermanently({ authUser, accessToken }: AuthLocals, id: string) {
-      // The delete and returned path share the same row lock as restore.
-      const [cabinet] = await prisma.$queryRaw<{ photo_path: string | null }[]>`
-        DELETE FROM cabinets
-        WHERE id = ${id}::uuid AND owner_id = ${authUser.id}::uuid
-          AND trashed_at IS NOT NULL
-        RETURNING photo_path
-      `;
-      const path = requireFound(cabinet, "Cabinet").photo_path;
+      const { path, imagePaths } = await prisma.$transaction(async (tx) => {
+        const [locked] = await tx.$queryRaw<{ photo_path: string | null }[]>`
+          SELECT photo_path FROM cabinets
+          WHERE id = ${id}::uuid AND owner_id = ${authUser.id}::uuid
+            AND trashed_at IS NOT NULL
+          FOR UPDATE
+        `;
+        const path = requireFound(locked, "Cabinet").photo_path;
+        const attachments = await tx.attachment.findMany({
+          where: { entry: { shelf: { cabinetId: id } } },
+          select: { storagePath: true },
+        });
+        if (attachments.length) {
+          if (!makeImageStorage)
+            throw new RequestError(
+              503,
+              "Image storage is unavailable. Try again.",
+            );
+          await tx.cabinet.update({
+            where: { id },
+            data: { purgeStartedAt: new Date() },
+          });
+        } else {
+          await tx.cabinet.delete({ where: { id } });
+        }
+        return {
+          path,
+          imagePaths: attachments.map(({ storagePath }) => storagePath),
+        };
+      }, transactionOptions);
+      if (imagePaths.length) {
+        await requireEntryImageStorage(
+          makeImageStorage,
+          accessToken,
+        ).removeMany(imagePaths);
+        const { count } = await prisma.cabinet.deleteMany({
+          where: { id, ownerId: authUser.id, purgeStartedAt: { not: null } },
+        });
+        if (!count) throw new RequestError(404, "Cabinet not found.");
+      }
       if (path) {
         if (makePhotoStorage)
           await removeUnusedPhoto(photoStorage(accessToken), path);
