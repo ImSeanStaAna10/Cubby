@@ -49,6 +49,19 @@ test("rejects invalid ports", () => {
   }
 });
 
+test("allows one exact HTTPS frontend origin for hosting", () => {
+  const origin = "https://cubby-web.example";
+  expect(
+    readEnvironment({ DATABASE_URL: databaseUrl, WEB_ORIGIN: origin + "/" })
+      .webOrigin,
+  ).toBe(origin);
+  for (const invalid of ["*", origin + "/login", "http://cubby-web.example"]) {
+    expect(() =>
+      readEnvironment({ DATABASE_URL: databaseUrl, WEB_ORIGIN: invalid }),
+    ).toThrow(/^WEB_ORIGIN must be an HTTPS site origin\.$/);
+  }
+});
+
 const supabaseUrl = "https://example-project.supabase.co";
 const publishableKey = "sb_publishable_fixture_only";
 

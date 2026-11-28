@@ -1,3 +1,8 @@
 import axios from "axios";
 
-export const api = axios.create({ baseURL: "/api", timeout: 8000 });
+const apiOrigin = import.meta.env.VITE_API_ORIGIN?.trim();
+
+export const api = axios.create({
+  baseURL: apiOrigin ? new URL("/api", apiOrigin).href : "/api",
+  timeout: 8000,
+});

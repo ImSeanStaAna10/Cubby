@@ -1,3 +1,4 @@
+import cors from "cors";
 import express from "express";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import type { PrivateImageStorageFactory } from "./media/private-image-storage.js";
@@ -21,9 +22,20 @@ export function createApp(
   }),
   avatarStorage?: PrivateImageStorageFactory,
   cabinetPhotoStorage?: PrivateImageStorageFactory,
+  webOrigin?: string,
 ) {
   const app = express();
   app.disable("x-powered-by");
+  if (webOrigin) {
+    app.use(
+      "/api",
+      cors({
+        origin: [webOrigin],
+        allowedHeaders: ["Authorization", "Content-Type"],
+        maxAge: 600,
+      }),
+    );
+  }
   app.use("/api/health", healthRoutes(prisma));
   app.use("/api/auth", authRoutes(verifyAccessToken));
   app.use(

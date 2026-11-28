@@ -22,12 +22,15 @@ async function listen(onTestFinished, server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-async function startApi(onTestFinished, verifier) {
+async function startApi(onTestFinished, verifier, webOrigin) {
   const prisma = createPrisma(
     "postgresql://cubby_test@127.0.0.1:5432/cubby_test",
   );
   onTestFinished(() => prisma.$disconnect());
-  return listen(onTestFinished, createServer(createApp(prisma, verifier)));
+  return listen(
+    onTestFinished,
+    createServer(createApp(prisma, verifier, undefined, undefined, webOrigin)),
+  );
 }
 
 async function authFixture(onTestFinished, status, payload) {
@@ -53,6 +56,41 @@ function requestMe(api, authorization) {
     signal: AbortSignal.timeout(10000),
   });
 }
+
+test("only the configured site can read cross-origin API responses", async ({
+  onTestFinished,
+}) => {
+  const deployedWeb = "https://cubby-web.example";
+  const api = await startApi(onTestFinished, undefined, deployedWeb);
+  const preflightHeaders = {
+    Origin: deployedWeb,
+    "Access-Control-Request-Method": "PUT",
+    "Access-Control-Request-Headers": "authorization,content-type",
+  };
+  const response = await fetch(api + "/api/profile/avatar", {
+    method: "OPTIONS",
+    headers: preflightHeaders,
+  });
+  expect(response.status).toBe(204);
+  expect(response.headers.get("access-control-allow-origin")).toBe(deployedWeb);
+  expect(response.headers.get("access-control-allow-methods")).toContain("PUT");
+  expect(response.headers.get("access-control-allow-headers")).toBe(
+    "Authorization,Content-Type",
+  );
+  expect(response.headers.get("vary")).toContain("Origin");
+  const other = await fetch(api + "/api/profile/avatar", {
+    method: "OPTIONS",
+    headers: { ...preflightHeaders, Origin: deployedWeb + ".example" },
+  });
+  expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  const withoutToken = await fetch(api + "/api/auth/me", {
+    headers: { Origin: deployedWeb },
+  });
+  expect(withoutToken.status).toBe(401);
+  expect(withoutToken.headers.get("access-control-allow-origin")).toBe(
+    deployedWeb,
+  );
+});
 
 test("GET /api/auth/me returns the verified ID and email only", async ({
   onTestFinished,

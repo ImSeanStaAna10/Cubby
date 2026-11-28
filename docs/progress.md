@@ -88,6 +88,12 @@
 - The shelf panel now keeps **Add Anything**, entry types, and filters in reach as results scroll. All groups saved items by type, applied category and tag filters can be removed individually, and each card groups editing, labels and moving, and Trash behind a single action menu. [Shelf browsing criteria](entry-organization-spec.md#shelf-browsing)
 - The production build, type check, lint, and formatting checks passed. All 35 Playwright cases passed across the full suite and a focused organizer rerun. The shelf checks cover scrolling at 1440px and 320px, keyboard navigation, dismissing menus, and removable filters.
 
+## Render deployment setup
+
+- The Render Blueprint defines a Node 24 API web service and a Vite static site. Both deploy from `main` after GitHub Actions checks pass. The API uses the existing Supabase database. The initial service creation and signed-in live checks happen in Render. [Deployment guide](ci-cd.md#first-render-deploy) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
+- The hosted frontend build includes its configured API origin. All 35 browser tests passed with fixtures. The existing Supabase session pooler passed a certificate-verified TLS check and reported all eight migrations applied.
+- Prisma was patched to 7.10.1 and its config package uses a patched Effect dependency. The API runtime dependency audit reported zero vulnerabilities.
+
 ## Next
 
 1. Draft the Module 4 Images spec for picture and screenshot uploads, validation, storage, and previews. [Module roadmap](module-roadmap.md)

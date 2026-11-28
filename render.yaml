@@ -1,0 +1,58 @@
+services:
+  - type: web
+    name: cubby-staana-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: api
+    autoDeployTrigger: checksPass
+    buildCommand: >-
+      : "${DATABASE_URL:?Set DATABASE_URL}"
+      "${SUPABASE_URL:?Set SUPABASE_URL}"
+      "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY}"
+      "${WEB_ORIGIN:?Set WEB_ORIGIN}"
+      && npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.x"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+
+  - type: web
+    name: cubby-staana
+    runtime: static
+    branch: main
+    rootDir: web
+    autoDeployTrigger: checksPass
+    buildCommand: >-
+      : "${VITE_API_ORIGIN:?Set VITE_API_ORIGIN}"
+      "${VITE_SUPABASE_URL:?Set VITE_SUPABASE_URL}"
+      "${VITE_SUPABASE_PUBLISHABLE_KEY:?Set VITE_SUPABASE_PUBLISHABLE_KEY}"
+      && npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.x"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: VITE_API_ORIGIN
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

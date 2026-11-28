@@ -14,6 +14,8 @@ npm run dev
 
 Vite prints the local URL. The default is `http://localhost:5173`. To run the browser tests from `web/`, install Chromium with `npx playwright install chromium --only-shell` and run `npm test`.
 
+For hosting, the [Render deployment guide](docs/ci-cd.md#first-render-deploy) covers the API and frontend services and the Supabase settings.
+
 ### Email and password
 
 Use the same Supabase project URL and publishable key in `api/.env` and `web/.env.local`. The API reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. The web app reads the corresponding `VITE_` variables from [the web environment example](web/.env.example).

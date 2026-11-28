@@ -7,7 +7,9 @@ import { createPrivateImageStorage } from "./media/private-image-storage.js";
 import { createSupabaseTokenVerifier } from "./modules/auth/auth.service.js";
 
 async function start() {
-  const { databaseUrl, port, supabaseAuth } = readEnvironment(process.env);
+  const { databaseUrl, port, supabaseAuth, webOrigin } = readEnvironment(
+    process.env,
+  );
   const prisma = createPrisma(databaseUrl);
   const verifier = supabaseAuth
     ? createSupabaseTokenVerifier(supabaseAuth)
@@ -31,6 +33,7 @@ async function start() {
     verifier,
     avatarStorage,
     cabinetPhotoStorage,
+    webOrigin,
   ).listen(port);
   await once(server, "listening");
   console.log("Cubby API listening on port", port);

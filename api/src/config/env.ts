@@ -7,9 +7,26 @@ type Environment = {
   port: number;
   databaseUrl: string;
   supabaseAuth?: SupabaseAuthConfig;
+  webOrigin?: string;
 };
 
 export class EnvironmentError extends Error {}
+
+function readHttpsOrigin(value: string, errorMessage: string) {
+  const url = URL.parse(value);
+  if (
+    !url ||
+    url.protocol !== "https:" ||
+    url.pathname !== "/" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new EnvironmentError(errorMessage);
+  }
+  return url.origin;
+}
 
 export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
   const portSetting = env.PORT ?? "3000";
@@ -36,10 +53,19 @@ export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
     );
   }
 
+  const settings: Environment = { port, databaseUrl };
+  const webOrigin = env.WEB_ORIGIN?.trim();
+  if (webOrigin) {
+    settings.webOrigin = readHttpsOrigin(
+      webOrigin,
+      "WEB_ORIGIN must be an HTTPS site origin.",
+    );
+  }
+
   const supabaseUrl = env.SUPABASE_URL?.trim();
   const publishableKey = env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!supabaseUrl && !publishableKey) {
-    return { port, databaseUrl };
+    return settings;
   }
   if (!supabaseUrl || !publishableKey) {
     throw new EnvironmentError(
@@ -47,18 +73,10 @@ export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
     );
   }
 
-  const project = URL.parse(supabaseUrl);
-  if (
-    !project ||
-    project.protocol !== "https:" ||
-    project.pathname !== "/" ||
-    project.username ||
-    project.password ||
-    project.search ||
-    project.hash
-  ) {
-    throw new EnvironmentError("SUPABASE_URL must be an HTTPS project origin.");
-  }
+  const projectOrigin = readHttpsOrigin(
+    supabaseUrl,
+    "SUPABASE_URL must be an HTTPS project origin.",
+  );
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
     throw new EnvironmentError(
       "SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key.",
@@ -66,8 +84,7 @@ export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
   }
 
   return {
-    port,
-    databaseUrl,
-    supabaseAuth: { url: project.origin, publishableKey },
+    ...settings,
+    supabaseAuth: { url: projectOrigin, publishableKey },
   };
 }
