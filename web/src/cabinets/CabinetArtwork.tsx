@@ -17,6 +17,8 @@ import {
   Star,
 } from "lucide-react";
 import type { CSSProperties } from "react";
+import type { Entry } from "../entries/entries-api";
+import { ShelfObjects } from "./ShelfObjects";
 import "./cabinet-furniture.css";
 
 export const cabinetIcons = [
@@ -80,34 +82,29 @@ function FurnitureSticker({ slot, sticker }: CabinetStickerPlacement) {
 }
 
 function FurnitureInterior({
-  shelfNames,
+  shelves,
   selectedShelfIndex,
+  selectedEntryId,
   onShelfSelect,
+  onEntrySelect,
 }: {
-  shelfNames: readonly string[];
+  shelves: readonly { id: string; name: string }[];
   selectedShelfIndex?: number;
+  selectedEntryId?: string;
   onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
+  onEntrySelect?: (entry: Entry, trigger: HTMLButtonElement) => void;
 }) {
-  const shelves = shelfNames.length ? shelfNames.slice(0, 3) : [null];
+  const compartments = shelves.length ? shelves : [null];
   return (
     <span className="cabinet-furniture-interior">
-      {shelves.map((name, index) => (
-        <span className="cabinet-furniture-shelf" key={index}>
-          <span
-            className="cabinet-furniture-props"
-            data-layout={index % 2}
-            aria-hidden="true"
-          >
-            <span className="cabinet-furniture-prop-books" />
-            <span className="cabinet-furniture-prop-vase" />
-            <span className="cabinet-furniture-prop-parcel" />
-          </span>
-          {name &&
+      {compartments.map((shelf, index) => (
+        <span className="cabinet-furniture-shelf" key={shelf?.id ?? "empty"}>
+          {shelf &&
             (onShelfSelect ? (
               <button
                 type="button"
                 className="cabinet-furniture-shelf-button"
-                aria-label={`View shelf ${name}`}
+                aria-label={`View shelf ${shelf.name}`}
                 aria-pressed={index === selectedShelfIndex}
                 onClick={(event) => onShelfSelect(index, event.currentTarget)}
               >
@@ -115,13 +112,22 @@ function FurnitureInterior({
                   className="cabinet-furniture-shelf-label"
                   aria-hidden="true"
                 >
-                  <span>{name}</span>
+                  <span>{shelf.name}</span>
                   <ChevronRight size={13} strokeWidth={2.5} />
                 </span>
               </button>
             ) : (
-              <span className="cabinet-furniture-shelf-label">{name}</span>
+              <span className="cabinet-furniture-shelf-label">
+                {shelf.name}
+              </span>
             ))}
+          {shelf && onEntrySelect && (
+            <ShelfObjects
+              shelfId={shelf.id}
+              selectedEntryId={selectedEntryId}
+              onOpen={onEntrySelect}
+            />
+          )}
         </span>
       ))}
     </span>
@@ -136,9 +142,11 @@ export function CabinetArtwork({
   photoUrl,
   variant = "card",
   open = false,
-  shelfNames = [],
+  shelves = [],
   selectedShelfIndex,
+  selectedEntryId,
   onShelfSelect,
+  onEntrySelect,
 }: {
   color: string;
   icon: string;
@@ -147,16 +155,17 @@ export function CabinetArtwork({
   photoUrl?: string | null;
   variant?: "card" | "showcase" | "preview";
   open?: boolean;
-  shelfNames?: readonly string[];
+  shelves?: readonly { id: string; name: string }[];
   selectedShelfIndex?: number;
+  selectedEntryId?: string;
   onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
+  onEntrySelect?: (entry: Entry, trigger: HTMLButtonElement) => void;
 }) {
   const Icon =
     cabinetIcons.find(({ value }) => value === icon)?.Icon ?? Archive;
   const accent = /^#[0-9a-f]{6}$/i.test(color) ? color : "#eb843d";
   const showcase = variant === "showcase";
-  const interactive =
-    showcase && open && !!onShelfSelect && shelfNames.length > 0;
+  const interactive = showcase && open && !!onShelfSelect && shelves.length > 0;
 
   function doorStickers(slot: CabinetStickerSlot) {
     return (
@@ -185,9 +194,11 @@ export function CabinetArtwork({
         <span className="cabinet-furniture-case">
           {showcase && (
             <FurnitureInterior
-              shelfNames={shelfNames}
+              shelves={shelves}
               selectedShelfIndex={selectedShelfIndex}
+              selectedEntryId={selectedEntryId}
               onShelfSelect={interactive ? onShelfSelect : undefined}
+              onEntrySelect={interactive ? onEntrySelect : undefined}
             />
           )}
           <span

@@ -13,11 +13,13 @@ for (const width of [320, 768]) {
     const wave = page.getByRole("button", { name: "Wave to Cubby" });
     await wave.focus();
     await expect(wave).toBeFocused();
+    const controlPosition = await wave.boundingBox();
     await page.keyboard.press("Enter");
     await expect(
       page.getByText("Cubby waves back!", { exact: true }),
     ).toBeVisible();
     await expect(wave).toBeFocused();
+    expect(await wave.boundingBox()).toEqual(controlPosition);
     expect(
       await page
         .locator(".dashboard-scene")
@@ -41,3 +43,35 @@ for (const width of [320, 768]) {
     await expect(page).toHaveURL(/\/settings$/);
   });
 }
+
+test("animates Cubby and the profile character's wave on demand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await signIntoDashboard(page);
+  const scene = page.locator(".dashboard-scene");
+  expect(
+    await scene.evaluate(
+      (element) => element.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+
+  const activeAnimations = await scene.evaluate((element) => {
+    const wave =
+      element.parentElement?.querySelector<HTMLButtonElement>(
+        ".dashboard-wave",
+      );
+    wave?.click();
+    return [
+      ".dashboard-scene-cubby",
+      ".dashboard-friend",
+      ".dashboard-friend-arm",
+    ].map(
+      (selector) => element.querySelector(selector)?.getAnimations().length,
+    );
+  });
+
+  expect(activeAnimations).toEqual([1, 1, 1]);
+  await expect(scene.getByRole("status")).toHaveText("Cubby waves back!");
+});

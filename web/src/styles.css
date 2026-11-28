@@ -39,6 +39,10 @@
   --shadow: 0 14px 35px -23px rgb(106 66 36 / 45%);
   --display-font: "Nunito Variable", ui-rounded, system-ui, sans-serif;
   --body-font: "DM Sans Variable", system-ui, sans-serif;
+  --motion-quick: 150ms;
+  --motion-reveal: 240ms;
+  --motion-door: 420ms;
+  --motion-ease: cubic-bezier(0.2, 0.72, 0.25, 1);
 
   background: var(--canvas);
   color: var(--ink);
@@ -47,19 +51,19 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #122522;
-  --surface: #203630;
-  --sidebar: #192e28;
-  --ink: #fff3df;
-  --muted: #dad2bb;
-  --border: #536558;
-  --outline: #a8a68c;
-  --hover: #314740;
+  --canvas: #15151b;
+  --surface: #22222b;
+  --sidebar: #1b1b23;
+  --ink: #f2eee8;
+  --muted: #cbc2cc;
+  --border: #534b58;
+  --outline: #a095a3;
+  --hover: #34313e;
   --brand-fill: #f8c681;
   --brand-ink: #372817;
-  --active-bg: #355448;
-  --active-ink: #d6f4df;
-  --focus: #9bd5ff;
+  --active-bg: #40354e;
+  --active-ink: #eee2ff;
+  --focus: #dac3ff;
   --cabinet-bg: #342820;
   --cabinet-border: #604733;
   --cabinet-ink: #ffbf96;
@@ -67,16 +71,16 @@
   --sun-line: #b97855;
   --sun-bg: #53442d;
   --sun-ink: #ffe3b0;
-  --sky-bg: #284a49;
-  --sky-ink: #c2eee7;
-  --panel-depth: #0c1a18;
+  --sky-bg: #303a50;
+  --sky-ink: #d1e2ff;
+  --panel-depth: #100e15;
   --panel-highlight: #303951;
   --room-warmth: #37263a;
   --room-sky: #222c51;
   --press-edge: #a65436;
-  --game-frame: #778f79;
-  --game-night: #182e28;
-  --game-paper: #283e34;
+  --game-frame: #927e9d;
+  --game-night: #221e2c;
+  --game-paper: #2c2935;
   --shadow: 0 16px 35px -24px rgb(0 0 0 / 70%);
 }
 

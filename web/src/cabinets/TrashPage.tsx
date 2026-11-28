@@ -160,11 +160,11 @@ export function TrashPage() {
         error));
 
   return (
-    <div className="cabinet-page">
-      <Link className="cabinet-back" to="/dashboard">
-        <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
-      </Link>
+    <div className="workshop-page">
       <div className="trash-intro">
+        <Link className="cabinet-back" to="/dashboard">
+          <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
+        </Link>
         <PageHeader
           title="Trash"
           description="Restore cabinets and items you moved here, or delete them for good."

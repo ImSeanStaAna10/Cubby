@@ -6,6 +6,7 @@ import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { PhysicalItemEditor } from "./PhysicalItemEditor";
 import { EntryCardActions } from "./EntryCardActions";
 import { EntryLabelsDisplay } from "./EntryOrganization";
+import { ShelfInventoryGroup } from "./ShelfInventoryGroup";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -80,13 +81,15 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
     ? entryError(mutation.error, "Could not save that change. Try again.")
     : undefined;
   return (
-    <section
-      className="shelf-bookmarks shelf-physical-items"
-      aria-labelledby={id}
-
-      data-empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+    <ShelfInventoryGroup
+      id={id}
+      type="physical_item"
+      title="Physical items"
+      count={list.data ? items.length : undefined}
+      hasMore={list.hasNextPage}
+      empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+      keepExpanded={list.isError || Boolean(dialog)}
     >
-      <h3 id={id}>Physical items</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message} {notice.moved && <Link to="/trash">Open Trash</Link>}
@@ -120,7 +123,12 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
       {items.length > 0 && (
         <ul className="shelf-bookmarks-list" aria-label="Physical items">
           {items.map((item) => (
-            <li className="bookmark-card" key={item.id}>
+            <li
+              className="bookmark-card"
+              key={item.id}
+              data-entry-id={item.id}
+              tabIndex={-1}
+            >
               <div className="bookmark-card-heading">
                 <span className="bookmark-card-badge" aria-hidden="true">
                   <Package size={19} />
@@ -195,6 +203,6 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
           }
         />
       )}
-    </section>
+    </ShelfInventoryGroup>
   );
 }

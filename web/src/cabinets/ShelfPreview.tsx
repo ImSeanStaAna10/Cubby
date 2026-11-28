@@ -1,14 +1,27 @@
-import { ArrowLeft, ExternalLink, Layers3, Link2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ExternalLink,
+  Layers3,
+  Link2,
+  X,
+} from "lucide-react";
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ShelfEntries } from "../entries/ShelfEntries";
+import type { Entry } from "../entries/entries-api";
 import { CabinetDialog } from "./CabinetDialog";
+import type { Shelf } from "./cabinets-api";
 import { readShelfLink } from "./shelf-link";
+import "./shelf-drawer.css";
 
 type ShelfPreviewProps = {
   cabinetId: string;
   shelfId: string;
   name: string;
+  shelves: readonly Shelf[];
+  entry?: Pick<Entry, "id" | "type">;
+  onShelfChange: (id: string) => void;
   onClose: () => void;
 };
 
@@ -24,6 +37,9 @@ export function ShelfPreview({
   cabinetId,
   shelfId,
   name,
+  shelves,
+  entry,
+  onShelfChange,
   onClose,
 }: ShelfPreviewProps) {
   const showPanel = useSyncExternalStore(
@@ -32,20 +48,53 @@ export function ShelfPreview({
   );
   const link = readShelfLink(name);
   const title = link?.title ?? name;
+  const shelfPicker = shelves.length > 1 && (
+    <label className="wardrobe-shelf-switch">
+      <span aria-hidden="true">
+        <Layers3 size={17} />
+        <span>Shelves</span>
+        <ChevronDown size={13} />
+      </span>
+      <select
+        aria-label="Switch shelf"
+        title="Switch shelf"
+        value={shelfId}
+        onChange={(event) => onShelfChange(event.target.value)}
+      >
+        {shelves.map((shelf) => (
+          <option key={shelf.id} value={shelf.id}>
+            {readShelfLink(shelf.name)?.title ?? shelf.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const entries = (
     <ShelfEntries
+      key={entry?.id ?? shelfId}
       cabinetId={cabinetId}
       shelfId={shelfId}
+      entry={entry}
       shelfLink={link && <ShelfPreviewLink link={link} />}
     />
   );
 
   return showPanel ? (
-    <ShelfPreviewPanel title={title} onClose={onClose}>
+    <ShelfPreviewPanel
+      title={title}
+      onClose={onClose}
+      shelfPicker={shelfPicker}
+    >
       {entries}
     </ShelfPreviewPanel>
   ) : (
-    <CabinetDialog title={title} pending={false} onClose={onClose} sheet>
+    <CabinetDialog
+      title={title}
+      pending={false}
+      onClose={onClose}
+      sheet
+      headerAction={shelfPicker}
+    >
       {entries}
       <button
         type="button"
@@ -62,16 +111,20 @@ function ShelfPreviewPanel({
   title,
   onClose,
   children,
+  shelfPicker,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  shelfPicker: ReactNode;
 }) {
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
-    heading.current?.focus();
+    if (!heading.current?.closest("aside")?.contains(document.activeElement)) {
+      heading.current?.focus();
+    }
   }, [title]);
 
   return (
@@ -88,12 +141,10 @@ function ShelfPreviewPanel({
       }}
     >
       <header className="cabinet-dialog-header">
-        <span className="cabinet-shelf-heading-icon" aria-hidden="true">
-          <Layers3 size={20} />
-        </span>
         <h2 ref={heading} id={titleId} tabIndex={-1}>
           {title}
         </h2>
+        {shelfPicker}
         <button
           type="button"
           className="cabinet-icon-button"

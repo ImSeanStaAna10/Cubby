@@ -6,6 +6,7 @@ import { CabinetDialog, ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { NoteEditor } from "./NoteEditor";
 import { EntryCardActions } from "./EntryCardActions";
 import { EntryLabelsDisplay } from "./EntryOrganization";
+import { ShelfInventoryGroup } from "./ShelfInventoryGroup";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -87,13 +88,15 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section
-      className="shelf-bookmarks shelf-notes"
-      aria-labelledby={headingId}
-
-      data-empty={list.isSuccess && notes.length === 0 && !dialog && !notice}
+    <ShelfInventoryGroup
+      id={headingId}
+      type="note"
+      title="Notes"
+      count={list.data ? notes.length : undefined}
+      hasMore={list.hasNextPage}
+      empty={list.isSuccess && notes.length === 0 && !dialog && !notice}
+      keepExpanded={list.isError || Boolean(dialog)}
     >
-      <h3 id={headingId}>Notes</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message}
@@ -134,7 +137,12 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
       {notes.length > 0 && (
         <ul className="shelf-bookmarks-list" aria-label="Notes">
           {notes.map((note) => (
-            <li className="bookmark-card note-card" key={note.id}>
+            <li
+              className="bookmark-card note-card"
+              key={note.id}
+              data-entry-id={note.id}
+              tabIndex={-1}
+            >
               <div className="bookmark-card-heading">
                 <span className="bookmark-card-badge" aria-hidden="true">
                   <StickyNote size={19} />
@@ -223,6 +231,6 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
           onConfirm={() => action.mutate({ kind: "trash", note: dialog.note })}
         />
       )}
-    </section>
+    </ShelfInventoryGroup>
   );
 }

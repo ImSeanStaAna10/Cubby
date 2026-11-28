@@ -605,8 +605,45 @@ test("keeps shelf tools reachable while browsing a long collection", async ({
         hostname: "example.org",
       })),
   });
+  const portraitUrl = "https://cubby-cabinet-photos.test/studio-avatar.webp";
+  await page.route(portraitUrl, async (route) =>
+    route.fulfill({
+      body: await readFile(fixturePhoto),
+      contentType: "image/webp",
+    }),
+  );
+  await page.route("**/api/profile", (route) =>
+    route.fulfill({
+      json: { displayName: "Mika", avatarUrl: portraitUrl },
+    }),
+  );
   await login(page);
   await createShelfForEntry(page, "Design studio", "Reference links");
+
+  const wave = page.getByRole("button", { name: "Wave to Cubby" });
+  const profileImage = wave.locator(".profile-avatar img");
+  await expect(profileImage).toHaveJSProperty("naturalWidth", 512);
+  await wave.press("Enter");
+  await expect(page.getByText("Cubby waves back!")).toBeVisible();
+  await expect(wave).toBeFocused();
+  expect(
+    await wave.evaluate(
+      (element) => element.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await expect(
+    page.getByRole("button", { name: "Close cabinet" }),
+  ).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const animatedStickers = await wave.evaluate((element) => {
+    if (!(element instanceof HTMLButtonElement)) return [];
+    element.click();
+    return [".cabinet-wave-portrait", ":scope > img"].map(
+      (selector) => element.querySelector(selector)?.getAnimations().length,
+    );
+  });
+  expect(animatedStickers).toEqual([1, 1]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 860 });
@@ -617,7 +654,18 @@ test("keeps shelf tools reachable while browsing a long collection", async ({
     });
     const toolbar = panel.getByText("Add Anything", { exact: true });
     const collection = panel.locator(".entry-shelf-results");
-    await expect(panel.getByRole("list", { name: "Bookmarks" })).toBeVisible();
+    const savedLinks = panel.getByRole("button", {
+      name: "Saved links",
+      exact: true,
+    });
+    const bookmarks = panel.getByRole("list", { name: "Bookmarks" });
+    await expect(bookmarks).toBeVisible();
+    await expect(savedLinks).toHaveAccessibleDescription("9 entries");
+    await savedLinks.press("Enter");
+    await expect(savedLinks).toHaveAttribute("aria-expanded", "false");
+    await expect(bookmarks).toBeHidden();
+    await savedLinks.press("Enter");
+    await expect(bookmarks).toBeVisible();
     await expect(panel.getByText("No notes yet")).toBeHidden();
     const toolTop = (await toolbar.boundingBox())?.y;
     expect(toolTop).toBeGreaterThanOrEqual(0);
@@ -636,6 +684,124 @@ test("keeps shelf tools reachable while browsing a long collection", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
   }
+});
+
+test("opens a saved wardrobe object at its inventory row and switches shelves inside the panel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page, {
+    seedShelf: ({ id, name, createdAt, updatedAt }) =>
+      name === "References"
+        ? [
+            {
+              id: randomUUID(),
+              shelfId: id,
+              createdAt,
+              updatedAt,
+              trashedAt: null,
+              type: "bookmark",
+              title: "Joinery guide",
+              description: null,
+              url: "https://example.org/joinery",
+              hostname: "example.org",
+            },
+            {
+              id: randomUUID(),
+              shelfId: id,
+              createdAt,
+              updatedAt,
+              trashedAt: null,
+              type: "note",
+              title: "Paint colors",
+              description: "Warm amber",
+            },
+          ]
+        : [],
+  });
+  await login(page);
+  const { shelfTrigger } = await createShelfForEntry(
+    page,
+    "Wardrobe",
+    "References",
+  );
+  const panel = page.getByRole("complementary", { name: "References" });
+  await panel.getByRole("button", { name: "Close shelf details" }).click();
+  const wardrobe = page.locator('.cabinet-scene[data-variant="showcase"]');
+  const note = wardrobe.getByRole("button", {
+    name: "Find Paint colors on this shelf",
+  });
+  const widthBeforeOpeningDrawer = (await wardrobe.boundingBox())?.width;
+  await expect(
+    wardrobe.getByRole("button", { name: "Find Joinery guide on this shelf" }),
+  ).toBeVisible();
+  await note.press("Enter");
+  await expect(panel).toHaveCSS("animation-name", "none");
+  expect((await wardrobe.boundingBox())?.width).toBe(widthBeforeOpeningDrawer);
+  await expect(note).toHaveAttribute("aria-current", "true");
+  const row = panel.getByRole("listitem").filter({ hasText: "Paint colors" });
+  await expect(row).toBeFocused();
+  await expect(panel.getByRole("radio", { name: "Notes" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(note).toBeFocused();
+  await expect(note).not.toHaveAttribute("aria-current", "true");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await note.press("Enter");
+  await expect(panel).toHaveCSS("animation-name", "shelf-drawer-arrive");
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  const newShelf = page.getByRole("dialog", { name: "Add shelf" });
+  for (const name of ["Supplies", "Plans", "Archive", "Hardware"]) {
+    await page.getByRole("button", { name: "Add shelf", exact: true }).click();
+    await newShelf.getByRole("textbox", { name: "Shelf name" }).fill(name);
+    await newShelf.getByRole("button", { name: "Add shelf" }).click();
+    await expect(newShelf).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Next compartments" }).click();
+  await expect(
+    wardrobe.getByRole("button", { name: "View shelf Archive" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Previous compartments" }).click();
+  const index = page.getByRole("region", { name: "Shelf inventory" });
+  const search = index.getByRole("searchbox", { name: "Find a shelf" });
+  await search.fill("nothing here");
+  await expect(index.getByText("No shelves match your search.")).toBeVisible();
+  await search.fill("suppl");
+  const shelf = index.getByRole("button", { name: "Supplies", exact: true });
+  await expect(
+    index.getByRole("list", { name: "Browse shelves" }).getByRole("button"),
+  ).toHaveCount(1);
+  await shelf.click();
+  const supplies = page.getByRole("complementary", { name: "Supplies" });
+  await expect(supplies).toBeVisible();
+  await supplies.getByRole("button", { name: "Close shelf details" }).click();
+  await expect(search).toHaveValue("suppl");
+  await expect(shelf).toBeFocused();
+  await shelf.click();
+  await expect(supplies).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page
+    .getByRole("dialog", { name: "Supplies" })
+    .getByRole("button", { name: "Close dialog" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Close cabinet" }),
+  ).toBeFocused();
+  await shelfTrigger.click();
+  const sheet = page.getByRole("dialog", { name: "References" });
+  const switcher = sheet.getByRole("combobox", { name: "Switch shelf" });
+  await switcher.selectOption({ label: "Supplies" });
+  await expect(page.getByRole("dialog", { name: "Supplies" })).toBeVisible();
+  await expect(
+    page.getByText("This shelf is empty", { exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });
 
 for (const { width, theme } of [

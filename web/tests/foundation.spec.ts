@@ -14,19 +14,10 @@ test("navigates desktop screens and preserves the theme within the tab", async (
   await expect(
     page.getByRole("complementary", { name: "Cubby and your character" }),
   ).toBeVisible();
-  await expect(page.locator(".mascot-frame img")).toHaveJSProperty(
-    "complete",
-    true,
+  await expect(page.locator(".dashboard-scene-cubby img")).toHaveJSProperty(
+    "naturalWidth",
+    512,
   );
-  await expect
-    .poll(() =>
-      page
-        .locator(".mascot-frame img")
-        .evaluate((image) =>
-          image instanceof HTMLImageElement ? image.naturalWidth : 0,
-        ),
-    )
-    .toBeGreaterThan(0);
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   await navigation.getByRole("link", { name: "Settings" }).click();

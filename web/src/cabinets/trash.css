@@ -1,12 +1,28 @@
 .trash-intro {
   position: relative;
   isolation: isolate;
-  padding: clamp(1.15rem, 3.5vw, 2.25rem);
+  padding: var(--workshop-padding);
   border: 1px solid var(--game-frame);
-  border-block-end: 5px solid var(--workshop-wood);
-  border-radius: 1rem;
+  border-block-end: 4px solid var(--workshop-wood);
+  border-radius: var(--workshop-radius);
   background: var(--game-night);
-  box-shadow: 0 3px 0 var(--workshop-ledge);
+  box-shadow: 0 2px 0 var(--panel-depth);
+}
+
+.trash-intro .cabinet-back {
+  position: relative;
+  z-index: 1;
+  margin-block: -0.3rem 0.35rem;
+  color: var(--game-cream-muted);
+  font-size: 0.86rem;
+}
+
+.trash-intro .cabinet-back:hover {
+  color: var(--game-cream);
+}
+
+.trash-intro :focus-visible {
+  outline-color: var(--game-highlight);
 }
 
 .trash-intro .page-header {
@@ -16,6 +32,7 @@
 
 .trash-intro .page-header h1 {
   color: var(--game-cream);
+  font-size: clamp(2.4rem, 5vw, 3.65rem);
 }
 
 .trash-intro .page-header p {
@@ -72,22 +89,21 @@
 .trash-workbench {
   display: grid;
   min-width: 0;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
-  padding: clamp(0.75rem, 2.5vw, 1.4rem);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--surface);
-  box-shadow: 0 3px 0 var(--panel-depth);
+  gap: var(--workshop-gap);
 }
 
 .trash-filters {
   min-width: 0;
-  padding-block-end: clamp(0.75rem, 2vw, 1.25rem);
-  border-block-end: 1px solid var(--border);
+  padding: 0 var(--workshop-padding) var(--workshop-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .trash-filters legend {
-  margin-block-end: 0.45rem;
+  margin-block-end: var(--workshop-control-gap);
+  padding-inline: 0.25rem;
   color: var(--muted);
   font: 850 0.9rem/1.2 var(--display-font);
 }
@@ -95,7 +111,7 @@
 .trash-filter-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--workshop-control-gap);
 }
 
 .trash-filter {
@@ -187,7 +203,7 @@
   min-width: 0;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   align-items: start;
-  gap: 1rem;
+  gap: var(--workshop-gap);
 }
 
 .cabinet-trash-layout:empty {
@@ -196,8 +212,10 @@
 
 .trash-workbench .cabinet-recovery-panel {
   container-type: inline-size;
-  gap: 0.8rem;
+  gap: var(--workshop-padding);
+  padding: var(--workshop-padding);
   border-color: var(--border);
+  border-radius: var(--workshop-radius);
   background: var(--workshop-wall);
   box-shadow: 0 2px 0 var(--panel-depth);
 }
@@ -236,7 +254,7 @@
 
 @media (width < 48rem) {
   .trash-illustration {
-    inset: 0.4rem 4.45rem auto auto;
+    inset: 2.9rem 4.45rem auto auto;
     width: 4rem;
     height: 2.8rem;
   }
@@ -248,5 +266,29 @@
   .trash-illustration::before,
   .trash-illustration-box {
     display: none;
+  }
+}
+
+@media (width < 33rem) {
+  .trash-filter-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .trash-filter:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .trash-filter span {
+    width: 100%;
+    justify-content: center;
+    gap: 0.24rem;
+    padding-inline: 0.2rem;
+    font-size: 0.79rem;
+  }
+
+  .trash-filter span svg {
+    width: 0.9rem;
+    flex: none;
   }
 }

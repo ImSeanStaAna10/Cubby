@@ -16,6 +16,9 @@ export function DashboardCabinets() {
   const queryClient = useQueryClient();
   const { client, listKey } = useCabinetAccess();
   const cabinets = useCabinetList("active");
+  const hasCabinets = cabinets.data?.pages.some(
+    ({ items }) => items.length > 0,
+  );
   const create = useMutation({
     mutationFn: client.create,
     onSuccess: async (cabinet) => {
@@ -32,21 +35,42 @@ export function DashboardCabinets() {
       aria-labelledby="cabinet-heading"
       tabIndex={-1}
     >
-      <div className="cabinet-section-header">
+      <div className="cabinet-gallery-toolbar">
         <h2 id="cabinet-heading">Your cabinets</h2>
-        <div className="cabinet-actions">
-          <button
-            className="cabinet-button cabinet-button-primary"
-            type="button"
-            onClick={() => {
-              create.reset();
-              setNotice("");
-              setEditing(true);
-            }}
+        <button
+          className="cabinet-button cabinet-button-primary"
+          type="button"
+          onClick={() => {
+            create.reset();
+            setNotice("");
+            setEditing(true);
+          }}
+        >
+          <Plus size={18} aria-hidden="true" /> Create cabinet
+        </button>
+        {hasCabinets && (
+          <div
+            className="cabinet-view-toggle"
+            role="group"
+            aria-label="Cabinet display"
           >
-            <Plus size={18} aria-hidden="true" /> Create cabinet
-          </button>
-        </div>
+            <button
+              type="button"
+              aria-pressed={view === "room"}
+              onClick={() => setView("room")}
+            >
+              <LayoutGrid size={16} aria-hidden="true" />
+              <span>Room view</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              <List size={16} aria-hidden="true" /> <span>List view</span>
+            </button>
+          </div>
+        )}
       </div>
       {notice && (
         <p className="cabinet-notice" role="status">
@@ -72,52 +96,26 @@ export function DashboardCabinets() {
           }
         >
           {(items) => (
-            <>
-              <div
-                className="cabinet-view-toggle"
-                role="group"
-                aria-label="Cabinet display"
-              >
-                <button
-                  type="button"
-                  aria-pressed={view === "room"}
-                  onClick={() => setView("room")}
-                >
-                  <LayoutGrid size={16} aria-hidden="true" />{" "}
-                  <span>Room view</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "list"}
-                  onClick={() => setView("list")}
-                >
-                  <List size={16} aria-hidden="true" /> <span>List view</span>
-                </button>
-              </div>
-              <ul className="cabinet-grid">
-                {items.map((cabinet) => (
-                  <li key={cabinet.id}>
-                    <Link
-                      className="cabinet-card"
-                      to={`/cabinets/${cabinet.id}`}
-                    >
-                      <div className="cabinet-display-slot">
-                        <CabinetArtwork
-                          color={cabinet.color}
-                          icon={cabinet.icon}
-                          finish={cabinet.finish}
-                          stickers={cabinet.stickers}
-                        />
-                      </div>
-                      <span className="cabinet-card-name">
-                        <span>{cabinet.name}</span>
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul className="cabinet-grid">
+              {items.map((cabinet) => (
+                <li key={cabinet.id}>
+                  <Link className="cabinet-card" to={`/cabinets/${cabinet.id}`}>
+                    <div className="cabinet-display-slot">
+                      <CabinetArtwork
+                        color={cabinet.color}
+                        icon={cabinet.icon}
+                        finish={cabinet.finish}
+                        stickers={cabinet.stickers}
+                      />
+                    </div>
+                    <span className="cabinet-card-name">
+                      <span>{cabinet.name}</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </CabinetCollection>
       </div>

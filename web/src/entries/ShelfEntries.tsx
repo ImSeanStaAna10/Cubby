@@ -71,15 +71,17 @@ export function ShelfEntries({
   cabinetId,
   shelfId,
   shelfLink,
+  entry,
 }: {
   cabinetId: string;
   shelfId: string;
   shelfLink?: ReactNode;
+  entry?: Pick<Entry, "id" | "type">;
 }) {
   const toolbarId = useId();
   const labels = useEntryLabels();
   const [filters, setFilters] = useState<EntryFilters>({});
-  const [type, setType] = useState<EntryType | "">("");
+  const [type, setType] = useState<EntryType | "">(entry?.type ?? "");
   const [openTool, setOpenTool] = useState<"add" | "filters">();
   const [addType, setAddType] = useState<EntryType>();
   const [organizedEntry, setOrganizedEntry] = useState<Entry>();
@@ -119,6 +121,18 @@ export function ShelfEntries({
     if (results.current) results.current.scrollTop = 0;
   }, [type, filters.categoryId, filters.tagId]);
 
+  useLayoutEffect(() => {
+    if (!entry) return;
+    const frame = requestAnimationFrame(() => {
+      const row = results.current?.querySelector<HTMLElement>(
+        `[data-entry-id="${CSS.escape(entry.id)}"]`,
+      );
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entry]);
+
   function startAdd(next: EntryType) {
     focusAdd();
     setOpenTool(undefined);
@@ -132,6 +146,7 @@ export function ShelfEntries({
     <ShelfEntryContext.Provider
       value={{
         filters,
+        browseAll: type === "",
         addType,
         finishAdd: () => setAddType(undefined),
         focusAdd,

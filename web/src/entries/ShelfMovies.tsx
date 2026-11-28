@@ -6,6 +6,7 @@ import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { MovieEditor } from "./MovieEditor";
 import { EntryCardActions } from "./EntryCardActions";
 import { EntryLabelsDisplay } from "./EntryOrganization";
+import { ShelfInventoryGroup } from "./ShelfInventoryGroup";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -81,12 +82,15 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section
-      className="shelf-bookmarks shelf-movies"
-      aria-labelledby={id}
-      data-empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+    <ShelfInventoryGroup
+      id={id}
+      type="movie"
+      title="Movies & series"
+      count={list.data ? items.length : undefined}
+      hasMore={list.hasNextPage}
+      empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+      keepExpanded={list.isError || Boolean(dialog)}
     >
-      <h3 id={id}>Movies &amp; Series</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message} {notice.moved && <Link to="/trash">Open Trash</Link>}
@@ -123,7 +127,12 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
       {items.length > 0 && (
         <ul className="shelf-bookmarks-list" aria-label="Movies and series">
           {items.map((entry) => (
-            <li className="bookmark-card" key={entry.id}>
+            <li
+              className="bookmark-card"
+              key={entry.id}
+              data-entry-id={entry.id}
+              tabIndex={-1}
+            >
               <div className="movie-card-heading">
                 <div className="movie-poster" aria-hidden="true">
                   <Film size={25} />
@@ -222,6 +231,6 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
           }
         />
       )}
-    </section>
+    </ShelfInventoryGroup>
   );
 }

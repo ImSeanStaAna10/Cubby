@@ -9,10 +9,10 @@
 }
 
 :root[data-theme="dark"] .settings-page {
-  --settings-frame: #899b80;
-  --settings-depth: #12241c;
-  --settings-board: #2b4336;
-  --settings-well: #21372d;
+  --settings-frame: var(--game-frame);
+  --settings-depth: var(--panel-depth);
+  --settings-board: var(--game-paper);
+  --settings-well: var(--surface);
 }
 
 .settings-sections {

@@ -81,8 +81,8 @@
 
 [data-theme="dark"] .cabinet-scene[data-variant="showcase"] {
   --furniture-lamp: #ffd7a0;
-  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 14%, #24382f);
-  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 16%, #674e39);
+  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 10%, #302a3c);
+  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 14%, #544134);
 }
 
 .cabinet-scene[data-variant="preview"] {
@@ -103,6 +103,7 @@
 
 [data-variant="showcase"] .cabinet-furniture {
   width: min(68%, 27rem);
+  aspect-ratio: 1.32;
   margin-top: 0;
 }
 
@@ -182,7 +183,7 @@
   z-index: 2;
   transform: rotateY(0deg);
   transform-style: preserve-3d;
-  transition: transform 520ms cubic-bezier(0.25, 0.73, 0.2, 1);
+  transition: transform var(--motion-door) var(--motion-ease);
 }
 
 [data-open="true"] .cabinet-furniture-hinge-left {
@@ -240,15 +241,17 @@
   content: "";
   opacity: 0;
   pointer-events: none;
-  transition: opacity 300ms ease-out;
+  transition: opacity var(--motion-reveal) var(--motion-ease);
 }
 
 [data-open="true"] .cabinet-furniture-interior::before {
   opacity: 0.19;
-  transition-delay: 90ms;
+  transition-delay: var(--motion-quick);
 }
 
 .cabinet-furniture-shelf {
+  --shelf-label-space: clamp(0.72rem, 2.65cqw, 1.45rem);
+
   position: relative;
   display: grid;
   min-height: 0;
@@ -282,11 +285,12 @@
 .cabinet-furniture-shelf-button {
   position: absolute;
   z-index: 3;
-  inset: 0;
+  inset: 0 0 auto;
   display: grid;
   min-width: 0;
+  height: var(--shelf-label-space);
   place-items: start;
-  padding: clamp(1px, 0.55cqw, 6px) 6%;
+  padding: clamp(1px, 0.33cqw, 3px) 6% 0;
   cursor: pointer;
 }
 
@@ -325,7 +329,9 @@
   outline-offset: -2px;
 }
 
-.cabinet-furniture-shelf-button[aria-pressed="true"] {
+.cabinet-furniture-shelf:has(
+  > .cabinet-furniture-shelf-button[aria-pressed="true"]
+) {
   box-shadow: inset 0 0 0 2px #ffe1a7;
   background: rgb(255 225 167 / 16%);
 }
@@ -334,76 +340,6 @@
   .cabinet-furniture-shelf-label {
   background: #ffe1a7;
   color: #40261e;
-}
-
-.cabinet-furniture-props {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cabinet-furniture-props[data-layout="1"] {
-  transform: scaleX(-1);
-}
-
-.cabinet-furniture-prop-books,
-.cabinet-furniture-prop-vase,
-.cabinet-furniture-prop-parcel {
-  position: absolute;
-  bottom: 2%;
-  border: 1px solid #4b3540;
-  box-shadow: 0 1px 1px #2e14244d;
-}
-
-.cabinet-furniture-prop-parcel {
-  left: 46%;
-  width: 17%;
-  height: 27%;
-  border-radius: 0.26em 0.26em 0.12em 0.12em;
-  background: linear-gradient(
-    90deg,
-    #e09275 0 43%,
-    #ffe0a8 43% 56%,
-    #ca7892 56%
-  );
-}
-
-.cabinet-furniture-prop-books {
-  left: 17%;
-  width: 21%;
-  height: 41%;
-  transform: skew(-11deg);
-  border-radius: 0.2em 0.2em 0 0;
-  background: linear-gradient(
-    90deg,
-    #c07891 0 25%,
-    #f8c4c4 25% 29%,
-    #ca935e 29% 62%,
-    #f6d294 62% 66%,
-    #76a897 66% 100%
-  );
-}
-
-.cabinet-furniture-prop-vase {
-  right: 18%;
-  width: 16%;
-  height: 34%;
-  border-radius: 70% 70% 40% 40%;
-  background: #84b39a;
-  box-shadow:
-    inset -2px -1px 0 #5f8f77,
-    0 1px 1px #2e14244d;
-}
-
-.cabinet-furniture-prop-vase::before {
-  position: absolute;
-  inset: -37% 33% auto;
-  height: 59%;
-  border: 1px solid #496458;
-  border-radius: 75% 29%;
-  background: #9dbf95;
-  content: "";
 }
 
 [data-variant="showcase"]
