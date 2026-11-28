@@ -1,18 +1,56 @@
 .settings-page {
-  --settings-frame: #876450;
-  --settings-depth: #c5957b;
-  --settings-board: #f0dbc2;
-  --settings-well: #fff7e9;
+  --settings-frame: #728268;
+  --settings-depth: #c0b38e;
+  --settings-board: #e7ebd9;
+  --settings-well: #fff9e9;
 
   display: grid;
   gap: clamp(1.15rem, 3vw, 2rem);
 }
 
 :root[data-theme="dark"] .settings-page {
-  --settings-frame: #887696;
-  --settings-depth: #181329;
-  --settings-board: #38304a;
-  --settings-well: #272239;
+  --settings-frame: #899b80;
+  --settings-depth: #12241c;
+  --settings-board: #2b4336;
+  --settings-well: #21372d;
+}
+
+.settings-sections {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.settings-sections a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem clamp(0.48rem, 1.25vw, 0.85rem);
+  border: 1px solid var(--settings-frame);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--settings-depth);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.settings-sections a:hover {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.settings-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  align-items: start;
+  gap: clamp(0.9rem, 2.5vw, 1.3rem);
+}
+
+.settings-board h2[id] {
+  scroll-margin-block-start: 1rem;
 }
 
 .settings-page .content-panel {
@@ -65,7 +103,7 @@
 
 .settings-preferences {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: clamp(0.9rem, 2.5vw, 1.3rem);
 }
@@ -125,7 +163,7 @@
 }
 
 @media (max-width: 53rem) {
-  .settings-preferences {
+  .settings-board {
     grid-template-columns: minmax(0, 1fr);
   }
 }

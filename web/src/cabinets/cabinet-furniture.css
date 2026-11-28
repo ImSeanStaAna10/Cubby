@@ -61,13 +61,28 @@
   --furniture-lamp: #ffd694;
 
   min-height: clamp(13rem, 36vw, 22rem);
-  border-radius: 0.58rem;
+  border-radius: 0.75rem;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--workshop-line) 17%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 1.4rem 1.4rem;
+}
+
+.cabinet-scene[data-variant="showcase"]::before {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 4.45rem,
+    color-mix(in srgb, var(--workshop-ledge) 55%, transparent) 4.45rem 4.51rem,
+    transparent 4.51rem 4.6rem
+  );
 }
 
 [data-theme="dark"] .cabinet-scene[data-variant="showcase"] {
   --furniture-lamp: #ffd7a0;
-  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 14%, #302639);
-  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 16%, #504055);
+  --furniture-wall: color-mix(in srgb, var(--furniture-accent) 14%, #24382f);
+  --furniture-floor: color-mix(in srgb, var(--furniture-accent) 16%, #674e39);
 }
 
 .cabinet-scene[data-variant="preview"] {

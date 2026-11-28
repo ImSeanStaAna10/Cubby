@@ -1,8 +1,69 @@
 .entry-image-picker,
 .entry-image-labels {
   padding: 0.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
+}
+
+.entry-image-picker {
+  min-width: 0;
+  background: var(--workshop-wall);
+}
+
+.entry-image-empty {
+  display: grid;
+  width: 100%;
+  min-height: clamp(5rem, 18vw, 9rem);
+  align-content: center;
+  place-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border: 1px dashed var(--game-frame);
+  border-radius: 0.55rem;
+  color: var(--active-ink);
+  background: var(--surface);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.entry-image-empty:hover:not(:disabled) {
+  border-style: solid;
+  background: var(--active-bg);
+}
+
+.entry-image-details {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 0.85rem;
+}
+
+.entry-image-field-caption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.entry-image-field-caption small {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.entry-image-actions {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.4rem;
+  padding-block: 0.65rem 0.2rem;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.entry-image-actions .cabinet-actions {
+  justify-content: flex-end;
 }
 
 .entry-image-picker .cabinet-description {
@@ -41,6 +102,18 @@
 
 .entry-image-labels .cabinet-field {
   margin-top: 0.65rem;
+}
+
+@media (min-width: 42rem) {
+  .entry-image-editor[data-new="true"] {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+
+  .entry-image-picker .entry-image-frame img {
+    max-height: 44dvh;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

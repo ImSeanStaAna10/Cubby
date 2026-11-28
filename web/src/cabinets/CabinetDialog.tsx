@@ -35,7 +35,8 @@ export function CabinetDialog({
     dialog?.showModal();
     const firstControl = sheet
       ? dialog?.querySelector<HTMLElement>(".cabinet-dialog-header button")
-      : (dialog?.querySelector<HTMLElement>('input[type="text"]') ??
+      : (dialog?.querySelector<HTMLElement>("[data-dialog-initial]") ??
+        dialog?.querySelector<HTMLElement>('input[type="text"]') ??
         dialog?.querySelector<HTMLElement>("[data-dialog-cancel]"));
     firstControl?.focus();
     return () => {

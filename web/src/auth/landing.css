@@ -1,13 +1,9 @@
 .landing {
-  --landing-edge: #b79b86;
-  --landing-accent: #843e28;
-  --landing-frame: #765349;
-  --landing-depth: #b77e64;
-  --landing-board: #f0c7a3;
-  --mascot-stage: #c4dddf;
-  --mascot-line: #577777;
-  --mascot-paper: #e8f2e7;
-  --mascot-shadow: #a7c2bb;
+  --landing-edge: #a0967d;
+  --landing-accent: #346050;
+  --landing-frame: #5e735a;
+  --landing-depth: #ad9063;
+  --landing-board: #d9c397;
   --note-bg: #f3dfab;
   --note-ink: #614827;
 
@@ -21,15 +17,11 @@
 }
 
 :root[data-theme="dark"] .landing {
-  --landing-edge: #786d8c;
-  --landing-accent: #ffc09e;
-  --landing-frame: #a78db4;
-  --landing-depth: #151022;
-  --landing-board: #453152;
-  --mascot-stage: #374867;
-  --mascot-line: #9baac8;
-  --mascot-paper: #273550;
-  --mascot-shadow: #252b49;
+  --landing-edge: #878b72;
+  --landing-accent: #f3cd8e;
+  --landing-frame: #869271;
+  --landing-depth: #101f18;
+  --landing-board: #40523b;
   --note-bg: #503d38;
   --note-ink: #ffdfae;
 }
@@ -139,7 +131,7 @@
 .landing-example {
   display: grid;
   grid-area: example;
-  grid-template-columns: minmax(6rem, 0.66fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 1.08fr);
   align-self: start;
   gap: clamp(0.6rem, 1.5vw, 1rem);
   width: min(100%, 38rem);
@@ -152,44 +144,23 @@
 }
 
 .landing-mascot {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  place-items: center;
+  align-items: end;
+  justify-items: start;
   min-width: 0;
+  min-height: 11rem;
   overflow: hidden;
   padding: 0.4rem clamp(0.25rem, 1.25vw, 0.85rem) 0.65rem;
   border: 1px solid var(--landing-frame);
   border-radius: 0.74rem;
-  background: var(--mascot-stage);
-}
-
-.landing-mascot::before {
-  position: absolute;
-  z-index: -1;
-  inset: 13% 8%;
-  border: 1px solid var(--mascot-line);
-  border-radius: 5rem 5rem 0.4rem 0.4rem;
-  background: var(--mascot-paper);
-  box-shadow: inset 0 -5px 0 var(--mascot-shadow);
-  content: "";
-}
-
-.landing-mascot::after {
-  position: absolute;
-  z-index: -1;
-  inset: auto 10% 12%;
-  height: 11%;
-  border-radius: 50%;
-  background: var(--mascot-shadow);
-  content: "";
+  background: var(--game-night) var(--workshop-art) 53% 71% / cover no-repeat;
 }
 
 .landing-mascot img {
   display: block;
-  width: 100%;
-  max-width: 13rem;
+  width: clamp(3.7rem, 34%, 5.2rem);
   height: auto;
+  filter: drop-shadow(0 3px 0 rgb(25 42 25 / 44%));
 }
 
 .landing-preview {
@@ -527,14 +498,10 @@
   }
 
   .landing-mascot {
-    min-height: 7.4rem;
-  }
-
-  .landing-mascot::before {
-    inset: 8% 21%;
+    min-height: 9rem;
   }
 
   .landing-mascot img {
-    width: 7.6rem;
+    width: 4.5rem;
   }
 }

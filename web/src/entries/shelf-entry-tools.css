@@ -98,7 +98,10 @@
   align-items: center;
   gap: 0.42rem;
   padding: 0.32rem 0.4rem;
-  border-radius: 0.42rem;
+  border: 1px solid var(--border);
+  border-radius: 0.52rem;
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--panel-depth);
   text-align: start;
   font-size: 0.84rem;
   font-weight: 800;
@@ -115,10 +118,19 @@
   color: var(--entry-type-ink, var(--active-ink));
 }
 
-[data-entry-type="bookmark"],
-[data-entry-type="image"] {
+[data-entry-type="bookmark"] {
   --entry-type-bg: var(--sky-bg);
   --entry-type-ink: var(--sky-ink);
+}
+
+[data-entry-type="image"] {
+  --entry-type-bg: var(--active-bg);
+  --entry-type-ink: var(--active-ink);
+}
+
+[data-entry-type="movie"] {
+  --entry-type-bg: var(--cabinet-bg);
+  --entry-type-ink: var(--cabinet-ink);
 }
 
 [data-entry-type="note"],
@@ -135,7 +147,7 @@
   padding: 0.24rem;
   border: 1px solid var(--border);
   border-block-end: 0.24rem solid var(--workshop-wood);
-  border-radius: 0.57rem;
+  border-radius: 0.7rem;
   background: var(--workshop-wall);
 }
 

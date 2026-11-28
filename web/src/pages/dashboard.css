@@ -1,185 +1,111 @@
 .dashboard-page {
   display: grid;
-  gap: clamp(1.1rem, 3vw, 2rem);
+  gap: clamp(1.45rem, 3vw, 2.25rem);
 }
 
-.dashboard-room {
+.dashboard-hero {
   display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(15.5rem, 0.4fr);
+  grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);
   overflow: hidden;
-  border: 2px solid var(--outline);
-  border-radius: 1.14rem;
-  background: var(--surface);
-  box-shadow: 0 4px 0 var(--panel-depth);
+  border: 2px solid var(--game-frame);
+  border-radius: 1.28rem;
+  background: var(--game-night);
+  box-shadow: 0 5px 0 var(--panel-depth);
 }
 
-.dashboard-room > .cabinet-collection-panel {
+.dashboard-intro {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: clamp(1rem, 3vw, 1.65rem);
   min-width: 0;
-  padding: clamp(0.85rem, 2.2vw, 1.35rem);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  padding: clamp(1.1rem, 4vw, 2.7rem);
+}
+
+.dashboard-intro .page-header {
+  width: 100%;
+  gap: 0.7rem;
+}
+
+.dashboard-intro .page-header h1 {
+  max-width: 9ch;
+  color: var(--game-cream);
+  font-size: clamp(2.8rem, 5.8vw, 5.4rem);
+  line-height: 0.94;
+}
+
+.dashboard-intro .page-header p {
+  max-width: 29ch;
+  margin-block-start: 0.8rem;
+  color: var(--game-cream-muted);
+}
+
+.dashboard-intro .theme-toggle {
+  border-color: var(--game-highlight);
+  background: var(--game-cream);
+  color: var(--game-night);
+  box-shadow: 0 2px 0 var(--game-frame);
+}
+
+.dashboard-intro :focus-visible {
+  outline-color: var(--game-highlight);
+}
+
+.dashboard-jump {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #795723;
+  border-radius: 0.52rem;
+  background: var(--game-highlight);
+  color: #332818;
+  box-shadow: 0 3px 0 #132f2b;
+  font-size: 0.88rem;
+  font-weight: 850;
+}
+
+.dashboard-jump:hover {
+  background: var(--game-cream);
 }
 
 .dashboard-nook {
-  --nook-wall: #e9dced;
-  --nook-floor: #cc9d89;
-  --nook-skirt: #8f655b;
-  --nook-rug: #b98691;
-  --nook-window: #b8dcea;
-  --nook-frame: #f8e8cc;
-  --nook-line: #795769;
-  --nook-sun: #f5c969;
-  --nook-cloud: #f9f0dd;
-  --nook-stars: #ffd18c;
+  --nook-line: #27534a;
+  --nook-stars: #ffdd9a;
 
   display: grid;
   min-width: 0;
-  align-content: start;
-  gap: 0.7rem;
-  padding: clamp(0.8rem, 2vw, 1.3rem);
-  border-inline-start: 2px solid var(--outline);
-  background: var(--nook-wall);
-}
-
-:root[data-theme="dark"] .dashboard-nook {
-  --nook-wall: #302742;
-  --nook-floor: #594057;
-  --nook-skirt: #94718c;
-  --nook-rug: #714d76;
-  --nook-window: #292952;
-  --nook-frame: #ba8d83;
-  --nook-line: #a386a8;
-  --nook-sun: #ffd795;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-inline-start: 1px solid var(--game-frame);
 }
 
 .dashboard-scene {
   position: relative;
-  isolation: isolate;
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.78fr);
-  min-height: clamp(13rem, 22vw, 17rem);
+  grid-template-columns: minmax(0, 6.2rem) minmax(0, 4.7rem);
+  min-height: clamp(13.5rem, 26vw, 21rem);
   align-items: end;
-  justify-content: center;
-  gap: 0.15rem;
-  padding: clamp(1.05rem, 3vw, 1.65rem) 0.7rem;
+  align-content: end;
+  justify-content: start;
+  gap: 0.1rem;
+  padding: clamp(0.55rem, 1.7vw, 1.1rem);
   overflow: hidden;
-  border: 1px solid var(--nook-line);
-  border-radius: 0.8rem;
-  background: var(--nook-wall);
+  background: var(--game-night) var(--workshop-art) center 72% / cover no-repeat;
 }
 
-.dashboard-scene::before,
-.dashboard-scene::after {
-  position: absolute;
-  z-index: -2;
-  content: "";
-}
-
-.dashboard-scene::before {
-  inset: 69% 0 0;
-  border-top: 4px solid var(--nook-skirt);
-  background: var(--nook-floor);
-}
-
-.dashboard-scene::after {
-  inset: auto 9% 7%;
-  height: 18%;
-  border: 2px solid var(--nook-line);
-  border-radius: 50%;
-  background: var(--nook-rug);
-}
-
-.dashboard-window {
-  position: absolute;
-  z-index: -1;
-  inset: 8% 28% auto;
-  height: 48%;
-  overflow: hidden;
-  border: 4px solid var(--nook-frame);
-  border-radius: 48% 48% 0.4rem 0.4rem;
-  background: var(--nook-window);
-  box-shadow:
-    0 0 0 1px var(--nook-line),
-    0 5px 0 var(--nook-line);
-}
-
-.dashboard-window-orb {
-  position: absolute;
-  inset: 19% 18% auto auto;
-  width: 32%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--nook-sun);
-}
-
-:root[data-theme="dark"] .dashboard-window-orb::after {
-  position: absolute;
-  inset: -8% 28% 21% -12%;
-  border-radius: 50%;
-  background: var(--nook-window);
-  content: "";
-}
-
-.dashboard-window-cloud {
-  position: absolute;
-  inset: 43% auto auto 9%;
-  width: 37%;
-  height: 13%;
-  border-radius: 1rem;
-  background: var(--nook-cloud);
-  box-shadow: 0.27rem -0.32rem 0 -0.11rem var(--nook-cloud);
-}
-
-.dashboard-window-stars {
-  position: absolute;
-  inset: 21% 13% 14% 15%;
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--nook-stars);
-}
-
-.dashboard-window-stars svg:last-child {
-  align-self: end;
-}
-
-:root[data-theme="dark"] .dashboard-window-stars {
-  display: flex;
-}
-
-:root[data-theme="dark"] .dashboard-window-cloud {
-  display: none;
-}
-
-.dashboard-window-frame {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.dashboard-window-frame::before,
-.dashboard-window-frame::after {
-  position: absolute;
-  background: var(--nook-frame);
-  content: "";
-}
-
-.dashboard-window-frame::before {
-  inset: 0 auto 0 calc(50% - 2px);
-  width: 4px;
-}
-
-.dashboard-window-frame::after {
-  inset: 58% 0 auto;
-  height: 4px;
+:root[data-theme="dark"] .dashboard-scene {
+  background-color: #94a5ba;
+  background-blend-mode: multiply;
 }
 
 .dashboard-scene .mascot-frame {
-  width: min(100%, 10.8rem);
+  width: 100%;
+  flex: none;
+  margin: 0;
   transform-origin: 50% 90%;
+  filter: drop-shadow(0 3px 0 rgb(18 30 20 / 36%));
 }
 
 .dashboard-scene .mascot-frame::before,
@@ -293,7 +219,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
+  padding: 0.48rem clamp(0.65rem, 1.8vw, 1.1rem);
+  border-block-start: 1px solid var(--game-frame);
+  background: var(--game-paper);
 }
 
 .dashboard-nook-actions :is(a, button) {
@@ -302,9 +231,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.48rem 0.64rem;
-  border: 1px solid var(--nook-line);
-  border-radius: 0.6rem;
+  padding: 0.43rem 0.65rem;
+  border: 1px solid var(--game-frame);
+  border-radius: 0.52rem;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.84rem;
@@ -318,19 +247,13 @@
 .dashboard-nook-actions .dashboard-wave {
   background: var(--brand-fill);
   color: var(--brand-ink);
-  box-shadow: 0 2px 0 var(--nook-line);
-}
-
-.dashboard-nook-actions .dashboard-wave:hover {
-  background: var(--brand-fill);
-  box-shadow: 0 3px 0 var(--nook-line);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .dashboard-wave-reply {
-  min-height: 1.15rem;
   color: var(--ink);
   font-size: 0.83rem;
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .dashboard-wave-marks {
@@ -361,31 +284,42 @@
   }
 }
 
-@media (max-width: 54rem) {
-  .dashboard-room {
+@media (max-width: 47.99rem) {
+  .dashboard-hero {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-intro .page-header h1 {
+    max-width: none;
+    font-size: clamp(2.05rem, 10vw, 3.65rem);
   }
 
   .dashboard-nook {
     border-inline-start: 0;
-    border-block-start: 2px solid var(--outline);
+    border-block-start: 1px solid var(--game-frame);
   }
 
   .dashboard-scene {
-    grid-template-columns: minmax(0, 10rem) minmax(0, 6rem);
-  }
-
-  .dashboard-window {
-    inset-inline: max(28%, calc(50% - 4.8rem));
+    min-height: clamp(9.5rem, 39vw, 15rem);
+    grid-template-columns: minmax(0, 4.6rem) minmax(0, 3.4rem);
+    background-position: center 73%;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dashboard-nook-actions :is(a, button) {
+  :is(
+    .dashboard-nook-actions a,
+    .dashboard-nook-actions button,
+    .dashboard-jump
+  ) {
     transition: transform 145ms ease-out;
   }
 
-  .dashboard-nook-actions :is(a, button):active {
+  :is(
+    .dashboard-nook-actions a,
+    .dashboard-nook-actions button,
+    .dashboard-jump
+  ):active {
     transform: translateY(2px);
   }
 }

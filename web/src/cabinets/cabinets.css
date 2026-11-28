@@ -1,21 +1,21 @@
 :root {
-  --workshop-wall: #f8edda;
-  --workshop-paper: #fff7e5;
-  --workshop-line: #735368;
-  --workshop-ink: #402d43;
-  --workshop-wood: #d7ac87;
-  --workshop-ledge: #a57263;
-  --workshop-depth: #ddc5a9;
+  --workshop-wall: #e5e8d9;
+  --workshop-paper: #fff8e6;
+  --workshop-line: #68745d;
+  --workshop-ink: #303d30;
+  --workshop-wood: #c79965;
+  --workshop-ledge: #83603d;
+  --workshop-depth: #d4c3a2;
 }
 
 :root[data-theme="dark"] {
-  --workshop-wall: #312943;
-  --workshop-paper: #3c304b;
-  --workshop-line: #a38cae;
+  --workshop-wall: #263c31;
+  --workshop-paper: #2e4136;
+  --workshop-line: #a3a68a;
   --workshop-ink: #fff1e4;
-  --workshop-wood: #926961;
-  --workshop-ledge: #644755;
-  --workshop-depth: #1a172a;
+  --workshop-wood: #9a724a;
+  --workshop-ledge: #795337;
+  --workshop-depth: #132820;
 }
 
 .cabinet-page {
@@ -273,7 +273,8 @@
 .cabinet-collection-panel {
   min-width: 0;
   align-content: start;
-  gap: 0.8rem;
+  gap: 1rem;
+  scroll-margin-top: 1rem;
 }
 
 .cabinet-collection-panel h2 {
@@ -294,6 +295,113 @@
   background: var(--workshop-wall);
   color: var(--workshop-ink);
   box-shadow: 0 2px 0 var(--workshop-ledge);
+}
+
+.cabinet-view-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-self: start;
+  padding: 0.24rem;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.55rem;
+  background: var(--surface);
+}
+
+.cabinet-view-toggle button {
+  display: inline-flex;
+  min-height: 2.35rem;
+  align-items: center;
+  gap: 0.37rem;
+  padding: 0.35rem 0.52rem;
+  border: 1px solid transparent;
+  border-radius: 0.38rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.cabinet-view-toggle button:hover {
+  background: var(--hover);
+}
+
+.cabinet-view-toggle button[aria-pressed="true"] {
+  border-color: var(--game-frame);
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.cabinet-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cabinet-card-name svg {
+  flex: none;
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem 0.7rem;
+}
+
+.cabinet-gallery-wall[data-view="room"] .cabinet-display-slot {
+  border: 1px solid var(--workshop-line);
+  border-bottom-width: 6px;
+  border-radius: 0.75rem 0.75rem 0.35rem 0.35rem;
+  background: color-mix(in srgb, var(--surface) 50%, var(--workshop-wall));
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-card {
+  grid-template: auto / 4.9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--workshop-depth);
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-display-slot {
+  border: 0;
+  box-shadow: none;
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-display-slot::after {
+  content: none;
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-display-slot .cabinet-scene {
+  height: 3.15rem;
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-card-name {
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+  text-align: start;
+}
+
+.cabinet-gallery-wall[data-view="list"] .cabinet-card:hover {
+  background: var(--hover);
+}
+
+@media (max-width: 33rem) {
+  .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .cabinet-gallery-empty {
@@ -347,9 +455,25 @@
   gap: 0.7rem;
   padding: clamp(0.55rem, 1.8vw, 0.9rem);
   border: 1px solid var(--workshop-line);
-  border-radius: 0.65rem;
+  border-radius: 0.98rem;
   background: var(--workshop-paper);
   box-shadow: 0 3px 0 var(--workshop-depth);
+}
+
+.cabinet-workbench {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.cabinet-showcase-controls {
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface);
+}
+
+.cabinet-stage-layout:has(> .cabinet-shelf-panel) .cabinet-interior-panel {
+  padding: clamp(0.55rem, 1.4vw, 1rem);
 }
 
 .cabinet-stage {
@@ -359,7 +483,7 @@
 
 .cabinet-stage-layout:has(> .cabinet-shelf-panel) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.59fr);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.82fr);
   align-items: start;
   gap: clamp(0.65rem, 1.8vw, 1.3rem);
 }
@@ -661,8 +785,8 @@
   padding: clamp(0.7rem, 1.2vw, 1rem);
   overflow: auto;
   border: 1px solid var(--workshop-line);
-  border-block-start: 0.28rem solid var(--workshop-wood);
-  border-radius: 0.55rem;
+  border-block-start: 0.35rem solid var(--game-frame);
+  border-radius: 0.85rem;
   background: var(--surface);
   box-shadow: 0 3px 0 var(--workshop-depth);
   overscroll-behavior: contain;
@@ -708,7 +832,7 @@
   padding: clamp(0.92rem, 4vw, 1.5rem);
   overflow: auto;
   border: 2px solid var(--workshop-line);
-  border-radius: 0.65rem;
+  border-radius: 1.05rem;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 5px 0 var(--workshop-depth);
@@ -774,6 +898,11 @@ body:has(.cabinet-dialog[open]) {
   overflow-wrap: anywhere;
   font: 900 clamp(1.38rem, 5vw, 1.85rem)/1.13 var(--display-font);
   letter-spacing: -0.025em;
+}
+
+.cabinet-dialog:not(.cabinet-shelf-sheet) .cabinet-dialog-header {
+  padding-block-end: 0.6rem;
+  border-block-end: 1px solid var(--border);
 }
 
 .cabinet-dialog-header button {
@@ -894,7 +1023,7 @@ body:has(.cabinet-dialog[open]) {
   font-weight: 800;
 }
 
-.cabinet-field :is(input, select) {
+.cabinet-field :is(input, select, textarea) {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.65rem;
@@ -905,7 +1034,12 @@ body:has(.cabinet-dialog[open]) {
   font-weight: 550;
 }
 
-.cabinet-field :is(input, select):focus-visible,
+.cabinet-field textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.cabinet-field :is(input, select, textarea):focus-visible,
 .cabinet-finish-option input:focus-visible + span,
 .cabinet-option input:focus-visible + span,
 .cabinet-custom-color input:focus-visible {

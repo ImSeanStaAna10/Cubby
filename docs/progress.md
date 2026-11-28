@@ -94,6 +94,12 @@
 - The API stores normalized WebP files in a private Supabase bucket and issues five-minute signed URLs for active entries. PostgreSQL stores the object path and metadata. Entry and cabinet Trash preserve the image, and a failed permanent deletion can be retried. [API and Postman examples](api-overview.md#images) · [Storage decision](architecture/decisions/ADR-011-private-entry-images.md)
 - The ninth migration applied to disposable PostgreSQL 17 with no schema drift. All 51 Vitest and 36 Playwright tests passed. The 320px Chromium flow verified file validation, preview, retry after a Storage error, reload, and restore.
 
+## Frontend polish before Module 5
+
+- The local UI now uses an illustrated workshop across sign-in and the cabinet room. Cabinets can switch between the illustrated room and a compact list. The shared navigation gives direct access to Room, Trash, and Settings.
+- The cabinet workbench keeps shelves and customization alongside the selected shelf on desktop. The image editor pairs the preview with details on wide screens and keeps Save accessible while scrolling. Settings and Trash group their controls for each task.
+- All 37 Playwright feature checks passed locally. The checks cover the room and list switch, keyboard focus, reduced motion, cabinet and entry flows, and image uploads with fixtures. Desktop and mobile screenshots also passed visual review.
+
 ## Render deployment setup
 
 - Render settings are managed in the dashboard. Both services release from `main` after GitHub checks pass. The API builds the repository's Dockerfile and uses the existing Supabase database. [Deployment guide](ci-cd.md) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)

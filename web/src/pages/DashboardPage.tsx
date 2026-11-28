@@ -1,4 +1,4 @@
-import { ArrowUpRight, Hand, Sparkle } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Hand, Sparkle } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 
@@ -50,28 +50,22 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page">
-      <PageHeader
-        title="Cabinet room"
-        description={
-          displayName
-            ? "Hi, " + displayName + "! Welcome back to Cubby."
-            : "Pick a cabinet to open it, or build a new one."
-        }
-      />
-
-      <div className="dashboard-room">
-        <DashboardCabinets />
+      <div className="dashboard-hero">
+        <div className="dashboard-intro">
+          <PageHeader
+            title="Cabinet room"
+            description={
+              displayName
+                ? `Hi, ${displayName}! Welcome back to Cubby.`
+                : "Open a cabinet to browse your shelves, or build a new one."
+            }
+          />
+          <a className="dashboard-jump" href="#your-cabinets">
+            Your cabinets <ArrowDown size={17} aria-hidden="true" />
+          </a>
+        </div>
         <aside className="dashboard-nook" aria-label="Cubby and your character">
           <div className="dashboard-scene">
-            <div className="dashboard-window" aria-hidden="true">
-              <span className="dashboard-window-orb" />
-              <span className="dashboard-window-cloud" />
-              <span className="dashboard-window-stars">
-                <Sparkle size={12} />
-                <Sparkle size={9} />
-              </span>
-              <span className="dashboard-window-frame" />
-            </div>
             <div className="dashboard-scene-cubby mascot-frame" ref={mascot}>
               <img
                 src={cabinetMascot}
@@ -121,12 +115,13 @@ export function DashboardPage() {
             <Link className="dashboard-profile-link" to="/settings">
               Edit profile <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
+            <p className="dashboard-wave-reply" aria-live="polite">
+              {waves > 0 && <span key={waves}>Cubby waves back!</span>}
+            </p>
           </div>
-          <p className="dashboard-wave-reply" aria-live="polite">
-            {waves > 0 && <span key={waves}>Cubby waves back!</span>}
-          </p>
         </aside>
       </div>
+      <DashboardCabinets />
     </div>
   );
 }

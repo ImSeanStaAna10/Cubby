@@ -193,40 +193,103 @@ function CabinetDetails({ id }: { id: string }) {
         <>
           <div className="cabinet-detail-banner content-panel">
             <div className="cabinet-stage-layout">
-              <div className="cabinet-stage">
-                <button
-                  type="button"
-                  className="cabinet-stage-toggle"
-                  aria-expanded={isOpen}
-                  aria-controls={interiorId}
-                  onClick={toggleCabinet}
+              <div className="cabinet-workbench">
+                <div className="cabinet-stage">
+                  <button
+                    type="button"
+                    className="cabinet-stage-toggle"
+                    aria-expanded={isOpen}
+                    aria-controls={interiorId}
+                    onClick={toggleCabinet}
+                  >
+                    <span className="cabinet-stage-label">
+                      {isOpen ? (
+                        <DoorClosed size={18} aria-hidden="true" />
+                      ) : (
+                        <DoorOpen size={18} aria-hidden="true" />
+                      )}
+                      {isOpen ? "Close cabinet" : "Open cabinet"}
+                    </span>
+                  </button>
+                  <CabinetArtwork
+                    color={item.color}
+                    icon={item.icon}
+                    finish={item.finish}
+                    stickers={item.stickers}
+                    photoUrl={photoUrl}
+                    variant="showcase"
+                    open={isOpen}
+                    shelfNames={shelves
+                      ?.slice(0, 3)
+                      .map(({ name }) => readShelfLink(name)?.title ?? name)}
+                    selectedShelfIndex={selectedShelfIndex}
+                    onShelfSelect={(index, trigger) => {
+                      const shelf = shelves?.[index];
+                      if (shelf) selectShelf(shelf.id, trigger);
+                    }}
+                  />
+                </div>
+                <div className="cabinet-showcase-controls">
+                  {isOpen && (
+                    <div className="cabinet-showcase-caption">
+                      <span className="cabinet-showcase-count">
+                        <Layers size={17} aria-hidden="true" />
+                        {shelves
+                          ? `${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`
+                          : "Cabinet interior"}
+                      </span>
+                      {shelves && shelves.length > 0 && (
+                        <small>Choose a shelf label to peek inside.</small>
+                      )}
+                    </div>
+                  )}
+                  <div className="cabinet-actions">
+                    <CabinetCustomize
+                      hasPhoto={!!photoUrl}
+                      onEdit={() => openDialog("edit")}
+                      onPhoto={() => openDialog("photo")}
+                    />
+                    <button
+                      className="cabinet-button"
+                      type="button"
+                      onClick={() => openDialog("trash")}
+                    >
+                      <Trash2 size={17} aria-hidden="true" /> Move to Trash
+                    </button>
+                  </div>
+                </div>
+                {photo.isError && (
+                  <div className="cabinet-photo-error">
+                    <p className="cabinet-error" role="alert">
+                      {cabinetErrorMessage(
+                        photo.error,
+                        "Could not load the framed photo.",
+                      )}
+                    </p>
+                    <button
+                      className="cabinet-button"
+                      type="button"
+                      disabled={photo.isFetching}
+                      onClick={() => void photo.refetch()}
+                    >
+                      Retry photo
+                    </button>
+                  </div>
+                )}
+                <div
+                  id={interiorId}
+                  className="cabinet-interior-region"
+                  hidden={!isOpen}
                 >
-                  <span className="cabinet-stage-label">
-                    {isOpen ? (
-                      <DoorClosed size={18} aria-hidden="true" />
-                    ) : (
-                      <DoorOpen size={18} aria-hidden="true" />
-                    )}
-                    {isOpen ? "Close cabinet" : "Open cabinet"}
-                  </span>
-                </button>
-                <CabinetArtwork
-                  color={item.color}
-                  icon={item.icon}
-                  finish={item.finish}
-                  stickers={item.stickers}
-                  photoUrl={photoUrl}
-                  variant="showcase"
-                  open={isOpen}
-                  shelfNames={shelves
-                    ?.slice(0, 3)
-                    .map(({ name }) => readShelfLink(name)?.title ?? name)}
-                  selectedShelfIndex={selectedShelfIndex}
-                  onShelfSelect={(index, trigger) => {
-                    const shelf = shelves?.[index];
-                    if (shelf) selectShelf(shelf.id, trigger);
-                  }}
-                />
+                  {isOpen && (
+                    <ShelfSection
+                      id={id}
+                      details={details}
+                      selectedShelfId={previewShelf?.id}
+                      onPreview={selectShelf}
+                    />
+                  )}
+                </div>
               </div>
               {previewShelf && isOpen && (
                 <ShelfPreview
@@ -235,67 +298,6 @@ function CabinetDetails({ id }: { id: string }) {
                   shelfId={previewShelf.id}
                   name={previewShelf.name}
                   onClose={() => setPreviewShelfId(null)}
-                />
-              )}
-            </div>
-            <div className="cabinet-showcase-controls">
-              {isOpen && (
-                <div className="cabinet-showcase-caption">
-                  <span className="cabinet-showcase-count">
-                    <Layers size={17} aria-hidden="true" />
-                    {shelves
-                      ? `${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`
-                      : "Cabinet interior"}
-                  </span>
-                  {shelves && shelves.length > 0 && (
-                    <small>Choose a shelf label to peek inside.</small>
-                  )}
-                </div>
-              )}
-              <div className="cabinet-actions">
-                <CabinetCustomize
-                  hasPhoto={!!photoUrl}
-                  onEdit={() => openDialog("edit")}
-                  onPhoto={() => openDialog("photo")}
-                />
-                <button
-                  className="cabinet-button"
-                  type="button"
-                  onClick={() => openDialog("trash")}
-                >
-                  <Trash2 size={17} aria-hidden="true" /> Move to Trash
-                </button>
-              </div>
-            </div>
-            {photo.isError && (
-              <div className="cabinet-photo-error">
-                <p className="cabinet-error" role="alert">
-                  {cabinetErrorMessage(
-                    photo.error,
-                    "Could not load the framed photo.",
-                  )}
-                </p>
-                <button
-                  className="cabinet-button"
-                  type="button"
-                  disabled={photo.isFetching}
-                  onClick={() => void photo.refetch()}
-                >
-                  Retry photo
-                </button>
-              </div>
-            )}
-            <div
-              id={interiorId}
-              className="cabinet-interior-region"
-              hidden={!isOpen}
-            >
-              {isOpen && (
-                <ShelfSection
-                  id={id}
-                  details={details}
-                  selectedShelfId={previewShelf?.id}
-                  onPreview={selectShelf}
                 />
               )}
             </div>

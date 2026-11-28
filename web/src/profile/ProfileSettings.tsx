@@ -109,7 +109,9 @@ export function ProfileSettings({ account }: { account: VerifiedAccount }) {
         <span className="section-icon" aria-hidden="true">
           <UserRound size={21} />
         </span>
-        <h2 id="profile-heading">Profile</h2>
+        <h2 id="profile-heading" tabIndex={-1}>
+          Profile
+        </h2>
       </div>
 
       {!saved && query.isPending && (

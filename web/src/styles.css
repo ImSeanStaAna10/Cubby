@@ -2,31 +2,40 @@
 
 :root {
   color-scheme: light;
-  --canvas: #fcf8f1;
-  --surface: #fffdf9;
-  --sidebar: #fffaf3;
-  --ink: #34251e;
-  --muted: #64544b;
-  --border: #e9ddce;
-  --outline: #aa9587;
-  --hover: #f5ede3;
-  --brand-fill: #f8a66c;
-  --brand-ink: #412415;
-  --active-bg: #ffebdb;
-  --active-ink: #733719;
+  --canvas: #f6f1e4;
+  --surface: #fffcf3;
+  --sidebar: #fbf5e5;
+  --ink: #242f28;
+  --muted: #5e5545;
+  --border: #dfd2b8;
+  --outline: #8b795d;
+  --hover: #eee6d2;
+  --brand-fill: #f4c77b;
+  --brand-ink: #382a18;
+  --active-bg: #dcece0;
+  --active-ink: #264b3b;
   --focus: #075caf;
   --cabinet-bg: #fff0dc;
   --cabinet-border: #efd5ae;
   --cabinet-ink: #713b22;
   --sun: #ffdb91;
   --sun-line: #d4924a;
-  --sky-bg: #e3f3fc;
-  --sky-ink: #174965;
-  --panel-depth: #e3cfba;
+  --sun-bg: #f7e7bd;
+  --sun-ink: #60421c;
+  --sky-bg: #daeae9;
+  --sky-ink: #20504f;
+  --panel-depth: #dac9aa;
   --panel-highlight: #fff8eb;
   --room-warmth: #f4dec3;
   --room-sky: #e3e6f8;
   --press-edge: #b96839;
+  --game-frame: #587367;
+  --game-night: #1c3932;
+  --game-cream: #fff3d8;
+  --game-cream-muted: #e4ddc5;
+  --game-highlight: #f5cf88;
+  --game-paper: #e9dfc6;
+  --workshop-art: url("./assets/cubby-workshop.webp");
   --shadow: 0 14px 35px -23px rgb(106 66 36 / 45%);
   --display-font: "Nunito Variable", ui-rounded, system-ui, sans-serif;
   --body-font: "DM Sans Variable", system-ui, sans-serif;
@@ -38,31 +47,36 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #151827;
-  --surface: #22273a;
-  --sidebar: #1b2032;
-  --ink: #fff3e9;
-  --muted: #cbc6d9;
-  --border: #3b425a;
-  --outline: #918da7;
-  --hover: #2d344c;
-  --brand-fill: #ffad75;
-  --brand-ink: #422215;
-  --active-bg: #483025;
-  --active-ink: #ffc39d;
+  --canvas: #122522;
+  --surface: #203630;
+  --sidebar: #192e28;
+  --ink: #fff3df;
+  --muted: #dad2bb;
+  --border: #536558;
+  --outline: #a8a68c;
+  --hover: #314740;
+  --brand-fill: #f8c681;
+  --brand-ink: #372817;
+  --active-bg: #355448;
+  --active-ink: #d6f4df;
   --focus: #9bd5ff;
   --cabinet-bg: #342820;
   --cabinet-border: #604733;
   --cabinet-ink: #ffbf96;
   --sun: #664438;
   --sun-line: #b97855;
-  --sky-bg: #293d50;
-  --sky-ink: #b9e1fb;
-  --panel-depth: #121628;
+  --sun-bg: #53442d;
+  --sun-ink: #ffe3b0;
+  --sky-bg: #284a49;
+  --sky-ink: #c2eee7;
+  --panel-depth: #0c1a18;
   --panel-highlight: #303951;
   --room-warmth: #37263a;
   --room-sky: #222c51;
   --press-edge: #a65436;
+  --game-frame: #778f79;
+  --game-night: #182e28;
+  --game-paper: #283e34;
   --shadow: 0 16px 35px -24px rgb(0 0 0 / 70%);
 }
 
@@ -105,7 +119,7 @@ button {
 }
 
 .room-toolbar {
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--game-frame);
   background: var(--sidebar);
   box-shadow: 0 3px 0 var(--panel-depth);
 }
@@ -202,7 +216,7 @@ button {
 
 .main-navigation {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
   padding: 0.24rem;
   border: 1px solid var(--outline);
@@ -238,12 +252,12 @@ button {
   color: var(--ink);
 }
 
-.nav-link[aria-current="page"] {
-  border-color: var(--sun-line);
+.nav-link:is([aria-current="page"], [data-in-room="true"]) {
+  border-color: var(--game-frame);
   background: var(--active-bg);
   color: var(--active-ink);
   font-weight: 800;
-  box-shadow: 0 2px 0 var(--cabinet-border);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .page-content {
@@ -555,7 +569,7 @@ button {
     z-index: 2;
     inset-inline: max(0.65rem, calc(50% - 11rem));
     bottom: max(0.55rem, env(safe-area-inset-bottom));
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.25rem;
     padding: 0.28rem;
     border-radius: 0.9rem;

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, LayoutGrid, List, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CabinetArtwork } from "./CabinetArtwork";
@@ -12,6 +12,7 @@ import "./cabinets.css";
 export function DashboardCabinets() {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
+  const [view, setView] = useState<"room" | "list">("room");
   const queryClient = useQueryClient();
   const { client, listKey } = useCabinetAccess();
   const create = useMutation({
@@ -26,14 +27,13 @@ export function DashboardCabinets() {
   return (
     <section
       className="cabinet-panel cabinet-collection-panel"
+      id="your-cabinets"
       aria-labelledby="cabinet-heading"
+      tabIndex={-1}
     >
       <div className="cabinet-section-header">
         <h2 id="cabinet-heading">Your cabinets</h2>
         <div className="cabinet-actions">
-          <Link className="cabinet-button" to="/trash">
-            <Trash2 size={17} aria-hidden="true" /> Trash
-          </Link>
           <button
             className="cabinet-button cabinet-button-primary"
             type="button"
@@ -52,7 +52,7 @@ export function DashboardCabinets() {
           {notice}
         </p>
       )}
-      <div className="cabinet-gallery-wall">
+      <div className="cabinet-gallery-wall" data-view={view}>
         <CabinetCollection
           kind="active"
           empty={
@@ -70,23 +70,52 @@ export function DashboardCabinets() {
           }
         >
           {(items) => (
-            <ul className="cabinet-grid">
-              {items.map((cabinet) => (
-                <li key={cabinet.id}>
-                  <Link className="cabinet-card" to={`/cabinets/${cabinet.id}`}>
-                    <div className="cabinet-display-slot">
-                      <CabinetArtwork
-                        color={cabinet.color}
-                        icon={cabinet.icon}
-                        finish={cabinet.finish}
-                        stickers={cabinet.stickers}
-                      />
-                    </div>
-                    <span className="cabinet-card-name">{cabinet.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div
+                className="cabinet-view-toggle"
+                role="group"
+                aria-label="Cabinet display"
+              >
+                <button
+                  type="button"
+                  aria-pressed={view === "room"}
+                  onClick={() => setView("room")}
+                >
+                  <LayoutGrid size={16} aria-hidden="true" />{" "}
+                  <span>Room view</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "list"}
+                  onClick={() => setView("list")}
+                >
+                  <List size={16} aria-hidden="true" /> <span>List view</span>
+                </button>
+              </div>
+              <ul className="cabinet-grid">
+                {items.map((cabinet) => (
+                  <li key={cabinet.id}>
+                    <Link
+                      className="cabinet-card"
+                      to={`/cabinets/${cabinet.id}`}
+                    >
+                      <div className="cabinet-display-slot">
+                        <CabinetArtwork
+                          color={cabinet.color}
+                          icon={cabinet.icon}
+                          finish={cabinet.finish}
+                          stickers={cabinet.stickers}
+                        />
+                      </div>
+                      <span className="cabinet-card-name">
+                        <span>{cabinet.name}</span>
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </CabinetCollection>
       </div>

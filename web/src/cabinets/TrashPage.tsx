@@ -122,131 +122,138 @@ export function TrashPage() {
         title="Trash"
         description="Restore or permanently delete cabinets and saved entries."
       />
-      <section
-        className="content-panel cabinet-panel cabinet-recovery-panel"
-        aria-labelledby="trash-heading"
-      >
-        <div className="panel-heading">
-          <span
-            className="section-icon cabinet-section-icon"
-            aria-hidden="true"
-          >
-            <Trash2 size={22} />
-          </span>
-          <h2 id="trash-heading">Trashed cabinets</h2>
-        </div>
-        {undoCabinet && (
-          <div className="cabinet-notice cabinet-trash-undo">
-            <p id="trash-undo-status" role="status">
-              {undoCabinet.name} moved to Trash.
-            </p>
-            <button
-              className="cabinet-button"
-              type="button"
-              aria-describedby="trash-undo-status"
-              disabled={action.isPending}
-              onClick={() => begin(undoCabinet, "restore")}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-              {undoPending ? "Undoing…" : "Undo"}
-            </button>
-          </div>
-        )}
-        {notice && (
-          <p className="cabinet-notice" role="status">
-            {notice}
-          </p>
-        )}
-        {error && !confirm && (
-          <p className="cabinet-error" role="alert">
-            {error}
-          </p>
-        )}
-        <CabinetCollection
-          kind="trash"
-          empty={
-            <div className="cabinet-empty">
-              <Trash2 size={26} aria-hidden="true" />
-              <div>
-                <strong>
-                  {noTrashedEntries ? "Trash is empty" : "No trashed cabinets"}
-                </strong>
-                <p>Cabinets you move to Trash will appear here.</p>
-              </div>
-            </div>
-          }
+      <div className="cabinet-trash-layout">
+        <section
+          className="content-panel cabinet-panel cabinet-recovery-panel"
+          aria-labelledby="trash-heading"
         >
-          {(items) => (
-            <ul className="cabinet-trash-list">
-              {items.map((cabinet) => (
-                <li className="cabinet-trash-row" key={cabinet.id}>
-                  <CabinetArtwork
-                    color={cabinet.color}
-                    icon={cabinet.icon}
-                    finish={cabinet.finish}
-                    stickers={cabinet.stickers}
-                  />
-                  <div className="cabinet-trash-name">
-                    <h3>{cabinet.name}</h3>
-                    {cabinet.purgePending && (
-                      <p>Deletion started. Retry permanent deletion.</p>
-                    )}
-                    {cabinet.trashedAt && (
-                      <p>
-                        Moved on{" "}
-                        <time dateTime={cabinet.trashedAt}>
-                          {new Date(cabinet.trashedAt).toLocaleDateString(
-                            undefined,
-                            { dateStyle: "medium" },
-                          )}
-                        </time>
-                      </p>
-                    )}
-                  </div>
-                  <div className="cabinet-actions">
-                    <button
-                      className="cabinet-button"
-                      type="button"
-                      aria-label={`Restore ${cabinet.name}`}
-                      disabled={action.isPending || cabinet.purgePending}
-                      onClick={() => begin(cabinet, "restore")}
-                    >
-                      <RotateCcw size={16} aria-hidden="true" />{" "}
-                      {action.isPending &&
-                      action.variables?.kind === "restore" &&
-                      action.variables.cabinet.id === cabinet.id
-                        ? "Restoring…"
-                        : "Restore"}
-                    </button>
-                    <button
-                      className="cabinet-button cabinet-button-danger"
-                      type="button"
-                      aria-label={`Delete ${cabinet.name} permanently`}
-                      disabled={action.isPending}
-                      onClick={() => begin(cabinet, "delete")}
-                    >
-                      <Trash2 size={16} aria-hidden="true" /> Delete permanently
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          <div className="panel-heading">
+            <span
+              className="section-icon cabinet-section-icon"
+              aria-hidden="true"
+            >
+              <Trash2 size={22} />
+            </span>
+            <h2 id="trash-heading">Trashed cabinets</h2>
+          </div>
+          {undoCabinet && (
+            <div className="cabinet-notice cabinet-trash-undo">
+              <p id="trash-undo-status" role="status">
+                {undoCabinet.name} moved to Trash.
+              </p>
+              <button
+                className="cabinet-button"
+                type="button"
+                aria-describedby="trash-undo-status"
+                disabled={action.isPending}
+                onClick={() => begin(undoCabinet, "restore")}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                {undoPending ? "Undoing…" : "Undo"}
+              </button>
+            </div>
           )}
-        </CabinetCollection>
-      </section>
-      <TrashedEntries
-        type="bookmark"
-        query={bookmarks}
-        access={bookmarkAccess}
-      />
-      <TrashedEntries type="note" query={notes} access={noteAccess} />
-      <TrashedEntries type="movie" query={movies} access={movieAccess} />
-      <TrashedEntries
-        type="physical_item"
-        query={physicalItems}
-        access={physicalItemAccess}
-      />
-      <TrashedEntries type="image" query={images} access={imageAccess} />
+          {notice && (
+            <p className="cabinet-notice" role="status">
+              {notice}
+            </p>
+          )}
+          {error && !confirm && (
+            <p className="cabinet-error" role="alert">
+              {error}
+            </p>
+          )}
+          <CabinetCollection
+            kind="trash"
+            empty={
+              <div className="cabinet-empty">
+                <Trash2 size={26} aria-hidden="true" />
+                <div>
+                  <strong>
+                    {noTrashedEntries
+                      ? "Trash is empty"
+                      : "No trashed cabinets"}
+                  </strong>
+                  <p>Cabinets you move to Trash will appear here.</p>
+                </div>
+              </div>
+            }
+          >
+            {(items) => (
+              <ul className="cabinet-trash-list">
+                {items.map((cabinet) => (
+                  <li className="cabinet-trash-row" key={cabinet.id}>
+                    <CabinetArtwork
+                      color={cabinet.color}
+                      icon={cabinet.icon}
+                      finish={cabinet.finish}
+                      stickers={cabinet.stickers}
+                    />
+                    <div className="cabinet-trash-name">
+                      <h3>{cabinet.name}</h3>
+                      {cabinet.purgePending && (
+                        <p>Deletion started. Retry permanent deletion.</p>
+                      )}
+                      {cabinet.trashedAt && (
+                        <p>
+                          Moved on{" "}
+                          <time dateTime={cabinet.trashedAt}>
+                            {new Date(cabinet.trashedAt).toLocaleDateString(
+                              undefined,
+                              { dateStyle: "medium" },
+                            )}
+                          </time>
+                        </p>
+                      )}
+                    </div>
+                    <div className="cabinet-actions">
+                      <button
+                        className="cabinet-button"
+                        type="button"
+                        aria-label={`Restore ${cabinet.name}`}
+                        disabled={action.isPending || cabinet.purgePending}
+                        onClick={() => begin(cabinet, "restore")}
+                      >
+                        <RotateCcw size={16} aria-hidden="true" />{" "}
+                        {action.isPending &&
+                        action.variables?.kind === "restore" &&
+                        action.variables.cabinet.id === cabinet.id
+                          ? "Restoring…"
+                          : "Restore"}
+                      </button>
+                      <button
+                        className="cabinet-button cabinet-button-danger"
+                        type="button"
+                        aria-label={`Delete ${cabinet.name} permanently`}
+                        disabled={action.isPending}
+                        onClick={() => begin(cabinet, "delete")}
+                      >
+                        <Trash2 size={16} aria-hidden="true" /> Delete
+                        permanently
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CabinetCollection>
+        </section>
+        <div className="cabinet-trash-entries">
+          <TrashedEntries
+            type="bookmark"
+            query={bookmarks}
+            access={bookmarkAccess}
+          />
+          <TrashedEntries type="note" query={notes} access={noteAccess} />
+          <TrashedEntries type="movie" query={movies} access={movieAccess} />
+          <TrashedEntries
+            type="physical_item"
+            query={physicalItems}
+            access={physicalItemAccess}
+          />
+          <TrashedEntries type="image" query={images} access={imageAccess} />
+        </div>
+      </div>
       {confirm && (
         <ConfirmCabinetAction
           title={`Delete ${confirm.name} permanently?`}

@@ -1,4 +1,4 @@
-import { ArrowUpRight, House, Settings2 } from "lucide-react";
+import { ArrowUpRight, House, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -15,6 +15,7 @@ import { BrandLink } from "./BrandLink";
 
 const navigation = [
   { label: "Room", to: "/dashboard", icon: House },
+  { label: "Trash", to: "/trash", icon: Trash2 },
   { label: "Settings", to: "/settings", icon: Settings2 },
 ];
 
@@ -55,7 +56,17 @@ export function AppShell() {
 
           <nav className="main-navigation" aria-label="Main navigation">
             {navigation.map(({ label, to, icon: Icon }) => (
-              <NavLink key={to} to={to} end className="nav-link">
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className="nav-link"
+                data-in-room={
+                  to === "/dashboard" && pathname.startsWith("/cabinets/")
+                    ? true
+                    : undefined
+                }
+              >
                 <span className="nav-link-icon" aria-hidden="true">
                   <Icon size={19} strokeWidth={2.25} />
                 </span>

@@ -34,13 +34,19 @@
 
 .auth-illustration {
   display: grid;
-  place-items: center;
-  border-inline-end: 1px solid var(--cabinet-border);
-  background: var(--cabinet-bg);
+  place-items: end start;
+  padding: 1rem;
+  border-inline-end: 1px solid var(--game-frame);
+  background: var(--game-night) var(--workshop-art) 61% center / cover no-repeat;
 }
 
 .auth-illustration .mascot-frame {
-  width: min(72%, 16rem);
+  width: min(39%, 6rem);
+}
+
+.auth-illustration .mascot-frame::before,
+.auth-illustration .mascot-frame::after {
+  content: none;
 }
 
 .auth-content {

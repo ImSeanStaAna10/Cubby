@@ -86,8 +86,13 @@ export function ImageEntryEditor({
       title={item ? "Edit image entry" : "Add an image"}
       pending={pending}
       onClose={onClose}
+      wide={!item}
     >
-      <form className="cabinet-form" onSubmit={submit}>
+      <form
+        className="cabinet-form entry-image-editor"
+        data-new={!item}
+        onSubmit={submit}
+      >
         {!item && (
           <div className="entry-image-picker">
             {selection && (
@@ -111,13 +116,14 @@ export function ImageEntryEditor({
             <div className="cabinet-actions">
               <button
                 ref={chooseButton}
+                data-dialog-initial
                 type="button"
-                className="cabinet-button"
+                className={selection ? "cabinet-button" : "entry-image-empty"}
                 disabled={pending}
                 aria-describedby={`${id}-formats`}
                 onClick={() => fileInput.current?.click()}
               >
-                <ImagePlus size={17} aria-hidden="true" />{" "}
+                <ImagePlus size={selection ? 17 : 29} aria-hidden="true" />{" "}
                 {selection ? "Choose another image" : "Choose image"}
               </button>
               <button
@@ -156,96 +162,105 @@ export function ImageEntryEditor({
             )}
           </div>
         )}
-        <label className="cabinet-field">
-          Title
-          <input
-            value={title}
-            required
-            maxLength={160}
-            disabled={pending}
-            aria-invalid={error?.field === "title" || undefined}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              onChange();
-            }}
-          />
-        </label>
-        <label className="cabinet-field">
-          Description <span>Optional</span>
-          <textarea
-            rows={3}
-            value={description}
-            maxLength={2000}
-            disabled={pending}
-            aria-invalid={error?.field === "description" || undefined}
-            onChange={(event) => {
-              setDescription(event.target.value);
-              onChange();
-            }}
-          />
-        </label>
-        {!item && (
-          <details
-            open={
-              error?.field === "category" ||
-              error?.field === "tags" ||
-              undefined
-            }
-            className="entry-image-labels"
-          >
-            <summary>Category and tags</summary>
-            <label className="cabinet-field">
-              Category
-              <input
-                value={category}
-                maxLength={40}
-                disabled={pending}
-                aria-invalid={error?.field === "category" || undefined}
-                onChange={(event) => {
-                  setCategory(event.target.value);
-                  onChange();
-                }}
-              />
-            </label>
-            <label className="cabinet-field">
-              Tags
-              <input
-                value={tags}
-                maxLength={520}
-                disabled={pending}
-                aria-describedby={`${id}-tags`}
-                aria-invalid={error?.field === "tags" || undefined}
-                onChange={(event) => {
-                  setTags(event.target.value);
-                  onChange();
-                }}
-              />
-              <span id={`${id}-tags`}>Separate up to 12 tags with commas.</span>
-            </label>
-          </details>
-        )}
-        {error && (
-          <p className="cabinet-error" role="alert">
-            {error.message}
-          </p>
-        )}
-        <div className="cabinet-actions">
-          <button
-            className="cabinet-button"
-            type="button"
-            disabled={pending}
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className="cabinet-button cabinet-button-primary"
-            type="submit"
-            disabled={pending || (!!selection && !previewReady)}
-          >
-            {pending ? "Saving…" : item ? "Save changes" : "Save image"}
-          </button>
+        <div className="entry-image-details">
+          <label className="cabinet-field">
+            Title
+            <input
+              type="text"
+              value={title}
+              required
+              maxLength={160}
+              disabled={pending}
+              aria-invalid={error?.field === "title" || undefined}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                onChange();
+              }}
+            />
+          </label>
+          <label className="cabinet-field">
+            <span className="entry-image-field-caption">
+              Description <small>Optional</small>
+            </span>
+            <textarea
+              rows={3}
+              value={description}
+              maxLength={2000}
+              disabled={pending}
+              aria-invalid={error?.field === "description" || undefined}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                onChange();
+              }}
+            />
+          </label>
+          {!item && (
+            <details
+              open={
+                error?.field === "category" ||
+                error?.field === "tags" ||
+                undefined
+              }
+              className="entry-image-labels"
+            >
+              <summary>Category and tags</summary>
+              <label className="cabinet-field">
+                Category
+                <input
+                  value={category}
+                  maxLength={40}
+                  disabled={pending}
+                  aria-invalid={error?.field === "category" || undefined}
+                  onChange={(event) => {
+                    setCategory(event.target.value);
+                    onChange();
+                  }}
+                />
+              </label>
+              <label className="cabinet-field">
+                Tags
+                <input
+                  value={tags}
+                  maxLength={520}
+                  disabled={pending}
+                  aria-describedby={`${id}-tags`}
+                  aria-invalid={error?.field === "tags" || undefined}
+                  onChange={(event) => {
+                    setTags(event.target.value);
+                    onChange();
+                  }}
+                />
+                <span id={`${id}-tags`}>
+                  Separate up to 12 tags with commas.
+                </span>
+              </label>
+            </details>
+          )}
         </div>
+        <footer className="entry-image-actions">
+          {error && (
+            <p className="cabinet-error" role="alert">
+              {error.message}
+            </p>
+          )}
+          <div className="cabinet-actions">
+            <button
+              className="cabinet-button"
+              type="button"
+              disabled={pending}
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              className="cabinet-button cabinet-button-primary"
+              type="submit"
+              disabled={pending || (!!selection && !previewReady)}
+            >
+              {pending ? "Saving…" : item ? "Save changes" : "Save image"}
+            </button>
+          </div>
+        </footer>
       </form>
     </CabinetDialog>
   );

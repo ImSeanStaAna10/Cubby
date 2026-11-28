@@ -536,6 +536,49 @@ async function pickEntryView(shelf: Locator, name: string) {
     .click();
 }
 
+test("switches the cabinet display and keeps Trash reachable from the room dock", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await cabinetFixture(page);
+  await login(page);
+  await page
+    .getByRole("button", { name: "Create cabinet", exact: true })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Create cabinet" });
+  await editor
+    .getByRole("textbox", { name: "Cabinet name" })
+    .fill("Study room");
+  await editor.getByRole("button", { name: "Create cabinet" }).click();
+
+  const display = page.getByRole("group", { name: "Cabinet display" });
+  await expect(
+    display.getByRole("button", { name: "Room view" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const listView = display.getByRole("button", { name: "List view" });
+  await listView.press("Enter");
+  await expect(listView).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".cabinet-gallery-wall")).toHaveAttribute(
+    "data-view",
+    "list",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("link", { name: "Study room", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Study room", exact: true }),
+  ).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Trash", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Trash", exact: true }),
+  ).toBeVisible();
+  await expect(
+    navigation.getByRole("link", { name: "Trash", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
 test("keeps shelf tools reachable while browsing a long collection", async ({
   page,
 }) => {
