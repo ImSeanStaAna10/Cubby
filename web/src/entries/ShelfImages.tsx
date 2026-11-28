@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { CabinetDialog, ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { EntryCardActions } from "./EntryCardActions";
 import { EntryLabelsDisplay } from "./EntryOrganization";
+import { ShelfInventoryGroup } from "./ShelfInventoryGroup";
 import { ImageEntryEditor } from "./ImageEntryEditor";
 import { entryError } from "./entries-api";
 import type { ImageDraft, ImageEntry, ImageFields } from "./entries-api";
@@ -144,12 +145,15 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section
-      className="shelf-bookmarks"
-      aria-labelledby={id}
-      data-empty={list.isSuccess && !items.length && !dialog && !notice}
+    <ShelfInventoryGroup
+      id={id}
+      type="image"
+      title="Images"
+      count={list.data ? items.length : undefined}
+      hasMore={list.hasNextPage}
+      empty={list.isSuccess && items.length === 0 && !dialog && !notice}
+      keepExpanded={list.isError || Boolean(dialog)}
     >
-      <h3 id={id}>Images</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message} {notice.moved && <Link to="/trash">Open Trash</Link>}
@@ -187,7 +191,12 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
       {items.length > 0 && (
         <ul className="shelf-bookmarks-list" aria-label="Images">
           {items.map((item) => (
-            <li className="bookmark-card" key={item.id}>
+            <li
+              className="bookmark-card"
+              key={item.id}
+              data-entry-id={item.id}
+              tabIndex={-1}
+            >
               <div className="bookmark-card-heading">
                 <span className="bookmark-card-badge" aria-hidden="true">
                   <ImageIcon size={19} />
@@ -264,6 +273,6 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
           }
         />
       )}
-    </section>
+    </ShelfInventoryGroup>
   );
 }

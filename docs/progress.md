@@ -98,7 +98,14 @@
 
 - The local UI now uses an illustrated workshop across sign-in and the cabinet room. Cabinets can switch between the illustrated room and a compact list. The shared navigation gives direct access to Room, Trash, and Settings.
 - The cabinet workbench keeps shelves and customization alongside the selected shelf on desktop. The image editor pairs the preview with details on wide screens and keeps Save accessible while scrolling. Settings and Trash group their controls for each task.
-- All 37 Playwright feature checks passed locally. The checks cover the room and list switch, keyboard focus, reduced motion, cabinet and entry flows, and image uploads with fixtures. Desktop and mobile screenshots also passed visual review.
+- The shared header and favicon use the Cubby mascot. Room view uses larger illustrated cabinet cards that adapt to the available space. Trash hides empty groups in All, supports keyboard-accessible type filters, and keeps Restore and Delete permanently distinct.
+- Cabinet Room and Trash share spacing and panel styles. Gallery actions sit together, mobile Trash filters use a fixed three-column layout, and the profile character waves to Cubby on demand. The reply stays readable with reduced motion enabled.
+- Cabinet Detail groups management actions in the header and puts the door control below the artwork. The user's avatar and Cubby wave there on demand. Shelf details stay beside the cabinet on desktop and use a full-width sheet on small phones.
+- Open cabinets render saved entries as illustrated objects using the existing shelf queries. Objects lead to their inventory rows, and the shelf picker and compartment controls make larger cabinets browsable.
+- The shelf drawer integrates the shelf picker in its header, uses file dividers for entry types, and places bookmark actions beside the title. The active wardrobe object and focused inventory row share a visible highlight.
+- Dark mode uses charcoal surfaces with lavender selection and brass controls. Cabinet doors, shelf objects, and the drawer use short transform and opacity animations with reduced-motion support. The desktop cabinet keeps its position and width when a shelf opens.
+- Shelf inventory has a desktop shelf index with search for larger cabinets. The drawer uses collapsible, type-labeled dividers that show entry counts and preserve keyboard navigation.
+- All 39 Playwright feature checks passed locally. The checks cover the wardrobe shortcuts and shelf picker, keyboard focus, the on-demand wave, reduced motion, cabinet and entry flows, and image uploads with fixtures. Desktop and mobile screenshots also passed visual review.
 
 ## Render deployment setup
 

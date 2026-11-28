@@ -17,11 +17,11 @@
 }
 
 :root[data-theme="dark"] .landing {
-  --landing-edge: #878b72;
+  --landing-edge: var(--outline);
   --landing-accent: #f3cd8e;
-  --landing-frame: #869271;
-  --landing-depth: #101f18;
-  --landing-board: #40523b;
+  --landing-frame: var(--game-frame);
+  --landing-depth: var(--panel-depth);
+  --landing-board: var(--game-paper);
   --note-bg: #503d38;
   --note-ink: #ffdfae;
 }

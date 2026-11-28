@@ -9,28 +9,162 @@
   border-block-start: 1px solid var(--border);
 }
 
-.shelf-bookmarks h3 {
-  color: var(--muted);
+.inventory-group-heading {
+  padding: 0;
+  color: var(--ink);
   font: 850 0.95rem/1.2 var(--display-font);
   overflow-wrap: anywhere;
 }
 
+.inventory-group-label {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.29rem 0.42rem;
+  border-block-end: 1px solid var(--drawer-seam, var(--border));
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: var(--drawer-files, var(--surface));
+  text-align: start;
+}
+
+button.inventory-group-label:is(:hover, :focus-visible) {
+  background: var(--drawer-highlight, var(--active-bg));
+}
+
+.inventory-group-count {
+  min-width: 1.5rem;
+  margin-inline-start: auto;
+  padding: 0.16rem 0.35rem;
+  border: 1px solid var(--drawer-seam, var(--border));
+  border-radius: 0.34rem;
+  background: var(--drawer-paper, var(--canvas));
+  color: var(--muted);
+  font-size: 0.77rem;
+  text-align: center;
+}
+
+.inventory-group-caret {
+  flex: none;
+  color: var(--muted);
+}
+
+.inventory-group-label[aria-expanded="false"] .inventory-group-caret {
+  transform: rotate(-90deg);
+}
+
+.inventory-group-body:not([hidden]) {
+  display: grid;
+  gap: 0.7rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inventory-group-caret {
+    transition: transform var(--motion-quick) var(--motion-ease);
+  }
+}
+
 .shelf-bookmarks-list {
   display: grid;
-  gap: 0.65rem;
 }
 
 .bookmark-card {
   display: grid;
   min-inline-size: 0;
-  gap: 0.54rem;
-  padding: 0.65rem;
-  border: 1px solid var(--border);
-  border-inline-start: 0.22rem solid var(--workshop-wood);
-  border-radius: 0.45rem;
-  background: var(--workshop-paper);
-  box-shadow: 0 2px 0 var(--workshop-depth);
+  gap: 0.55rem;
+  padding: 0.7rem 0.3rem;
+  border-block-end: 1px solid var(--border);
   overflow-wrap: anywhere;
+}
+
+.bookmark-card:focus {
+  outline: 2px solid var(--drawer-edge, var(--game-frame));
+  outline-offset: -2px;
+  background: var(--drawer-highlight, var(--active-bg));
+  box-shadow: inset 3px 0 0 var(--drawer-edge, var(--game-frame));
+}
+
+.bookmark-card-link {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.bookmark-card-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.bookmark-card-copy .bookmark-card-description {
+  color: var(--muted);
+  font-size: 0.89rem;
+  line-height: 1.38;
+}
+
+.bookmark-card-link .bookmark-card-actions {
+  flex-wrap: nowrap;
+  gap: 0.16rem;
+}
+
+.bookmark-card-link .bookmark-card-actions :is(a, summary) {
+  min-width: 2.75rem;
+  justify-content: center;
+  padding-inline: 0.38rem;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.bookmark-card-link .bookmark-card-actions :is(a, summary):hover {
+  border-color: var(--drawer-seam, var(--border));
+  background: var(--drawer-files, var(--hover));
+}
+
+.bookmark-card-link:has(.entry-card-menu[open]) .bookmark-card-copy {
+  grid-column: 2 / -1;
+}
+
+.bookmark-card-link:has(.entry-card-menu[open]) .bookmark-card-actions {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+}
+
+@container (width < 31rem) {
+  .bookmark-card-link .bookmark-card-actions a span {
+    display: none;
+  }
+}
+
+@container (width < 23rem) {
+  .bookmark-card-link .bookmark-card-copy {
+    display: contents;
+  }
+
+  .bookmark-card-link .bookmark-card-title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bookmark-card-link .bookmark-card-copy > :not(.bookmark-card-title) {
+    grid-column: 2 / -1;
+  }
+
+  .bookmark-card-link .bookmark-card-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .bookmark-card-link:has(.entry-card-menu[open]) .bookmark-card-title {
+    grid-column: 2 / -1;
+  }
+
+  .bookmark-card-link:has(.entry-card-menu[open]) .bookmark-card-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
 }
 
 .bookmark-card-heading {
@@ -50,11 +184,12 @@
   color: var(--sky-ink);
 }
 
-.bookmark-card-heading h4 {
+:is(.bookmark-card-heading, .bookmark-card-title) h4 {
   font: 850 1rem/1.23 var(--display-font);
 }
 
 .bookmark-card-heading p,
+.bookmark-card-title p,
 .bookmark-field-hint {
   color: var(--muted);
   font-size: 0.82rem;

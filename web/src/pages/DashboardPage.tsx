@@ -18,6 +18,7 @@ export function DashboardPage() {
   const avatarUrl = query.data?.avatarUrl ?? null;
   const mascot = useRef<HTMLDivElement>(null);
   const friend = useRef<HTMLDivElement>(null);
+  const wavingArm = useRef<HTMLSpanElement>(null);
   const animations = useRef<Animation[]>([]);
   const [waves, setWaves] = useState(0);
 
@@ -31,7 +32,7 @@ export function DashboardPage() {
       mascot.current?.animate(
         [
           { transform: "none" },
-          { transform: "translateY(-10%) rotate(-6deg)", offset: 0.36 },
+          { transform: "translateY(-12%) rotate(7deg)", offset: 0.36 },
           { transform: "none" },
         ],
         options,
@@ -39,9 +40,19 @@ export function DashboardPage() {
       friend.current?.animate(
         [
           { transform: "none" },
-          { transform: "rotate(9deg)", offset: 0.26 },
-          { transform: "rotate(-4deg)", offset: 0.58 },
+          { transform: "rotate(-7deg)", offset: 0.36 },
+          { transform: "rotate(3deg)", offset: 0.65 },
           { transform: "none" },
+        ],
+        options,
+      ),
+      wavingArm.current?.animate(
+        [
+          { rotate: "0deg" },
+          { rotate: "128deg", offset: 0.32 },
+          { rotate: "87deg", offset: 0.5 },
+          { rotate: "122deg", offset: 0.68 },
+          { rotate: "0deg" },
         ],
         options,
       ),
@@ -49,7 +60,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="dashboard-page">
+    <div className="workshop-page">
       <div className="dashboard-hero">
         <div className="dashboard-intro">
           <PageHeader
@@ -66,43 +77,47 @@ export function DashboardPage() {
         </div>
         <aside className="dashboard-nook" aria-label="Cubby and your character">
           <div className="dashboard-scene">
-            <div className="dashboard-scene-cubby mascot-frame" ref={mascot}>
-              <img
-                src={cabinetMascot}
-                alt=""
-                width={512}
-                height={512}
-                fetchPriority="high"
-              />
-            </div>
-            <div
-              className="dashboard-friend"
-              ref={friend}
-              role="img"
-              aria-label="Your profile as Cubby's friend"
-            >
-              <span className="dashboard-friend-head">
-                <ProfileAvatar
-                  displayName={displayName}
-                  email={account.email}
-                  url={avatarUrl}
-                />
-              </span>
-              <span className="dashboard-friend-body" aria-hidden="true">
-                <span className="dashboard-friend-strap" />
-              </span>
-              <span className="dashboard-friend-feet" aria-hidden="true" />
-            </div>
-            {waves > 0 && (
-              <span
-                className="dashboard-wave-marks"
-                key={waves}
-                aria-hidden="true"
+            <div className="dashboard-duo">
+              <p className="dashboard-wave-reply" role="status">
+                {waves > 0 && <span key={waves}>Cubby waves back!</span>}
+              </p>
+              <div className="dashboard-scene-cubby" ref={mascot}>
+                <img src={cabinetMascot} alt="" width={512} height={512} />
+              </div>
+              <div
+                className="dashboard-friend"
+                ref={friend}
+                role="img"
+                aria-label="Your profile as Cubby's friend"
               >
-                <Sparkle size={28} />
-                <Sparkle size={17} />
-              </span>
-            )}
+                <span className="dashboard-friend-head">
+                  <ProfileAvatar
+                    displayName={displayName}
+                    email={account.email}
+                    url={avatarUrl}
+                  />
+                </span>
+                <span className="dashboard-friend-body" aria-hidden="true">
+                  <span className="dashboard-friend-strap" />
+                </span>
+                <span
+                  className="dashboard-friend-arm"
+                  ref={wavingArm}
+                  aria-hidden="true"
+                />
+                <span className="dashboard-friend-feet" aria-hidden="true" />
+              </div>
+              {waves > 0 && (
+                <span
+                  className="dashboard-wave-marks"
+                  key={waves}
+                  aria-hidden="true"
+                >
+                  <Sparkle size={28} />
+                  <Sparkle size={17} />
+                </span>
+              )}
+            </div>
           </div>
           <div className="dashboard-nook-actions">
             <button
@@ -115,9 +130,6 @@ export function DashboardPage() {
             <Link className="dashboard-profile-link" to="/settings">
               Edit profile <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-            <p className="dashboard-wave-reply" aria-live="polite">
-              {waves > 0 && <span key={waves}>Cubby waves back!</span>}
-            </p>
           </div>
         </aside>
       </div>

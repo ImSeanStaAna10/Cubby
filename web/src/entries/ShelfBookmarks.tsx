@@ -6,6 +6,7 @@ import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
 import { BookmarkEditor } from "./BookmarkEditor";
 import { EntryCardActions } from "./EntryCardActions";
 import { EntryLabelsDisplay } from "./EntryOrganization";
+import { ShelfInventoryGroup } from "./ShelfInventoryGroup";
 import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
@@ -33,29 +34,35 @@ function BookmarkCard({
   onTrash: () => void;
 }) {
   return (
-    <li className="bookmark-card">
-      <div className="bookmark-card-heading">
-        <span className="bookmark-card-badge" aria-hidden="true">
-          <BookmarkIcon size={19} />
-        </span>
-        <div>
+    <li
+      className="bookmark-card bookmark-card-link"
+      data-entry-id={bookmark.id}
+      tabIndex={-1}
+    >
+      <span className="bookmark-card-badge" aria-hidden="true">
+        <BookmarkIcon size={19} />
+      </span>
+      <div className="bookmark-card-copy">
+        <div className="bookmark-card-title">
           <h4>{bookmark.title}</h4>
           <p>{bookmark.hostname}</p>
         </div>
+        {bookmark.description && (
+          <p className="bookmark-card-description">{bookmark.description}</p>
+        )}
+        <EntryLabelsDisplay entry={bookmark} />
       </div>
-      {bookmark.description && (
-        <p className="bookmark-card-description">{bookmark.description}</p>
-      )}
-      <EntryLabelsDisplay entry={bookmark} />
       <div className="cabinet-actions bookmark-card-actions">
         <a
           className="cabinet-button"
           href={bookmark.url}
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Open link"
           aria-description="Opens in a new tab"
         >
-          Open link <ExternalLink size={16} aria-hidden="true" />
+          <span aria-hidden="true">Open</span>{" "}
+          <ExternalLink size={16} aria-hidden="true" />
         </a>
         <EntryCardActions entry={bookmark} onEdit={onEdit} onTrash={onTrash} />
       </div>
@@ -123,14 +130,15 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     : undefined;
 
   return (
-    <section
-      className="shelf-bookmarks"
-      aria-labelledby={headingId}
-      data-empty={
-        list.isSuccess && bookmarks.length === 0 && !dialog && !notice
-      }
+    <ShelfInventoryGroup
+      id={headingId}
+      type="bookmark"
+      title="Saved links"
+      count={list.data ? bookmarks.length : undefined}
+      hasMore={list.hasNextPage}
+      empty={list.isSuccess && bookmarks.length === 0 && !dialog && !notice}
+      keepExpanded={list.isError || Boolean(dialog)}
     >
-      <h3 id={headingId}>Saved links</h3>
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">
           {notice.message}
@@ -223,6 +231,6 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
           }
         />
       )}
-    </section>
+    </ShelfInventoryGroup>
   );
 }

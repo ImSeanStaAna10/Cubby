@@ -9,22 +9,24 @@
 }
 
 :root[data-theme="dark"] {
-  --workshop-wall: #263c31;
-  --workshop-paper: #2e4136;
-  --workshop-line: #a3a68a;
-  --workshop-ink: #fff1e4;
+  --workshop-wall: #2a2633;
+  --workshop-paper: #2d2937;
+  --workshop-line: #9a8b9f;
+  --workshop-ink: #f4eee9;
   --workshop-wood: #9a724a;
   --workshop-ledge: #795337;
-  --workshop-depth: #132820;
+  --workshop-depth: #191522;
 }
 
-.cabinet-page {
+.workshop-page {
+  --workshop-gap: clamp(1rem, 2.4vw, 1.75rem);
+  --workshop-padding: clamp(0.9rem, 2.35vw, 1.65rem);
+  --workshop-radius: 1rem;
+  --workshop-control-gap: 0.5rem;
+
   display: grid;
-  gap: clamp(1rem, 2.5vw, 1.6rem);
-}
-
-.cabinet-page .page-header h1 {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  gap: var(--workshop-gap);
 }
 
 .cabinet-back {
@@ -273,8 +275,26 @@
 .cabinet-collection-panel {
   min-width: 0;
   align-content: start;
-  gap: 1rem;
+  gap: var(--workshop-gap);
   scroll-margin-top: 1rem;
+}
+
+.cabinet-gallery-toolbar {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--workshop-control-gap);
+  padding-block-end: 0.8rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.cabinet-gallery-toolbar .cabinet-button {
+  justify-self: end;
+}
+
+.cabinet-gallery-toolbar:not(:has(.cabinet-view-toggle)) {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .cabinet-collection-panel h2 {
@@ -285,16 +305,16 @@
 .cabinet-gallery-wall {
   display: grid;
   min-width: 0;
-  gap: 0.85rem;
+  gap: var(--workshop-gap);
   color: var(--workshop-ink);
 }
 
 .cabinet-gallery-wall:not(:has(.cabinet-grid)) {
   min-height: 9.65rem;
   align-content: center;
-  padding: clamp(0.8rem, 2.5vw, 1.4rem);
+  padding: var(--workshop-padding);
   border: 1px solid var(--workshop-line);
-  border-radius: 0.75rem;
+  border-radius: var(--workshop-radius);
   background: var(--workshop-wall);
 }
 
@@ -471,6 +491,19 @@
 }
 
 @media (max-width: 33rem) {
+  .cabinet-gallery-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cabinet-gallery-toolbar .cabinet-button {
+    padding-inline: 0.6rem;
+    font-size: 0.86rem;
+  }
+
+  .cabinet-gallery-toolbar .cabinet-view-toggle {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
   .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -527,42 +560,20 @@
   }
 }
 
-.cabinet-detail-banner {
-  display: grid;
-  gap: 0.7rem;
-  padding: clamp(0.55rem, 1.8vw, 0.9rem);
-  border: 1px solid var(--workshop-line);
-  border-radius: 0.98rem;
-  background: var(--workshop-paper);
-  box-shadow: 0 3px 0 var(--workshop-depth);
-}
-
 .cabinet-workbench {
   display: grid;
-  gap: 0.65rem;
+  gap: var(--workshop-gap);
   min-width: 0;
-}
-
-.cabinet-showcase-controls {
-  border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  background: var(--surface);
-}
-
-.cabinet-stage-layout:has(> .cabinet-shelf-panel) .cabinet-interior-panel {
-  padding: clamp(0.55rem, 1.4vw, 1rem);
 }
 
 .cabinet-stage {
   position: relative;
   min-width: 0;
-}
-
-.cabinet-stage-layout:has(> .cabinet-shelf-panel) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.82fr);
-  align-items: start;
-  gap: clamp(0.65rem, 1.8vw, 1.3rem);
+  isolation: isolate;
+  border: 1px solid var(--workshop-line);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--panel-depth);
 }
 
 .cabinet-stage-toggle {
@@ -572,13 +583,13 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: clamp(0.65rem, 2vw, 1.2rem);
-  border-radius: 0.5rem;
+  padding: 0.55rem var(--cabinet-rail-inset);
+  border-radius: var(--workshop-radius);
   color: var(--brand-ink);
 }
 
 .cabinet-stage-toggle[aria-expanded="true"] {
-  inset: auto clamp(0.65rem, 2vw, 1.2rem) clamp(0.65rem, 2vw, 1.2rem) auto;
+  inset: auto var(--cabinet-rail-inset) 0.55rem auto;
   padding: 0;
 }
 
@@ -603,9 +614,7 @@
   box-shadow: 0 3px 0
     color-mix(in srgb, var(--brand-ink) 58%, var(--brand-fill));
   font: 850 0.92rem/1.2 var(--body-font);
-  transition:
-    transform 150ms ease,
-    box-shadow 150ms ease;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 
 .cabinet-stage-toggle[aria-expanded="true"] .cabinet-stage-label {
@@ -628,25 +637,26 @@
 
 .cabinet-interior-panel {
   min-width: 0;
-  padding: clamp(0.8rem, 3.1vw, 1.65rem);
-  border: 1px solid var(--workshop-line);
-  border-block-start: 0.24rem solid var(--workshop-wood);
-  border-radius: 0.5rem;
-  background: var(--workshop-wall);
-  animation: cabinet-interior-arrive 280ms 85ms ease-out both;
+  container-type: inline-size;
+  gap: var(--workshop-control-gap);
+  padding: var(--workshop-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .cabinet-interior-panel .cabinet-shelf {
-  border: 1px solid var(--workshop-line);
-  border-block-end: 0.3rem solid var(--workshop-wood);
-  border-radius: 0.36rem;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--workshop-wood);
+  border-radius: 0.6rem;
   background: var(--workshop-paper);
-  box-shadow: 0 2px 0 var(--workshop-ledge);
+  box-shadow: none;
 }
 
 .cabinet-interior-panel .cabinet-shelf:has([aria-pressed="true"]) {
-  border-inline-start: 0.32rem solid var(--sun-line);
-  background: color-mix(in srgb, var(--sun-bg) 55%, var(--workshop-paper));
+  border-inline-start-color: var(--game-frame);
+  background: color-mix(in srgb, var(--active-bg) 65%, var(--surface));
 }
 
 .cabinet-recovery-panel {
@@ -673,7 +683,6 @@
   }
 }
 
-.cabinet-showcase-controls,
 .cabinet-photo-error {
   display: flex;
   flex-wrap: wrap;
@@ -681,29 +690,6 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.35rem;
-}
-
-.cabinet-showcase-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--muted);
-  font-weight: 750;
-}
-
-.cabinet-showcase-caption {
-  display: grid;
-  gap: 0.06rem;
-  color: var(--muted);
-}
-
-.cabinet-showcase-caption small {
-  padding-inline-start: 1.5rem;
-  font-size: 0.75rem;
-}
-
-.cabinet-showcase-controls > .cabinet-actions {
-  margin-inline-start: auto;
 }
 
 .cabinet-shelves,
@@ -856,18 +842,17 @@
 .cabinet-shelf-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.72rem;
+  gap: 0.75rem;
   min-width: 0;
   max-height: min(44rem, 80dvh);
-  padding: clamp(0.7rem, 1.2vw, 1rem);
+  padding: var(--workshop-padding);
   overflow: auto;
-  border: 1px solid var(--workshop-line);
-  border-block-start: 0.35rem solid var(--game-frame);
-  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  border-block-start: 3px solid var(--game-frame);
+  border-radius: var(--workshop-radius);
   background: var(--surface);
   box-shadow: 0 3px 0 var(--workshop-depth);
   overscroll-behavior: contain;
-  animation: cabinet-interior-arrive 200ms ease-out both;
 }
 
 .cabinet-shelf-panel .cabinet-dialog-header h2 {
@@ -878,16 +863,6 @@
 .cabinet-shelf-panel .cabinet-dialog-header,
 .cabinet-shelf-sheet .cabinet-dialog-header {
   margin: 0;
-}
-
-.cabinet-shelf-heading-icon {
-  display: grid;
-  flex: 0 0 2.35rem;
-  height: 2.35rem;
-  place-items: center;
-  border-radius: 0.55rem;
-  background: var(--sun-bg);
-  color: var(--sun-ink);
 }
 
 .cabinet-shelf {
@@ -923,13 +898,13 @@
 .cabinet-shelf-sheet {
   inset: auto 0 0;
   width: min(100%, 34rem);
+  max-width: 100%;
   max-height: 88dvh;
   margin: 0 auto;
   padding: 0.75rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
   border-block-end: 0;
   border-radius: 0.95rem 0.95rem 0 0;
   box-shadow: 0 -4px 0 var(--workshop-depth);
-  animation: cabinet-shelf-sheet-arrive 210ms ease-out both;
 }
 
 .cabinet-shelf-sheet[open] {
@@ -950,12 +925,6 @@
   .cabinet-shelf-panel,
   .cabinet-shelf-sheet[open] {
     grid-template-rows: auto auto;
-  }
-}
-
-@keyframes cabinet-shelf-sheet-arrive {
-  from {
-    transform: translateY(100%);
   }
 }
 
@@ -1204,10 +1173,6 @@ body:has(.cabinet-dialog[open]) {
 }
 
 @media (max-width: 33rem) {
-  .cabinet-page .page-header h1 {
-    font-size: clamp(1.9rem, 8vw, 2.4rem);
-  }
-
   .cabinet-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 1rem;
@@ -1225,40 +1190,12 @@ body:has(.cabinet-dialog[open]) {
   .cabinet-shelf {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .cabinet-stage-toggle {
-    justify-content: center;
-  }
-
-  .cabinet-stage-toggle[aria-expanded="true"] {
-    inset-inline: 0;
-    width: max-content;
-    margin-inline: auto;
-  }
-
-  .cabinet-stage-label {
-    min-height: 2.5rem;
-    padding: 0.45rem 0.65rem;
-  }
-
-  .cabinet-showcase-controls > .cabinet-actions {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-inline-start: 0;
-  }
-
-  .cabinet-showcase-controls > .cabinet-actions > .cabinet-button {
-    min-width: 0;
-    padding-inline: 0.45rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cabinet-gallery-wall[data-view="room"] .cabinet-card,
   .cabinet-display-slot .cabinet-furniture,
   .cabinet-stage-label,
-  .cabinet-interior-panel,
   .cabinet-shelf-panel,
   .cabinet-shelf-sheet {
     animation: none;

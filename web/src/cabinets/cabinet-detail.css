@@ -1,0 +1,285 @@
+.cabinet-detail {
+  --cabinet-rail-inset: clamp(0.55rem, 1.6vw, 1rem);
+}
+
+.cabinet-detail-header {
+  display: grid;
+  gap: 0.3rem;
+  padding-block-end: 0.85rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.cabinet-detail-header .cabinet-back {
+  font-size: 0.86rem;
+}
+
+.cabinet-detail-header .page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 0.7rem;
+}
+
+.cabinet-detail-title h1 {
+  overflow-wrap: anywhere;
+  font-size: clamp(2rem, 4.1vw, 3.35rem);
+}
+
+@media (width >= 57rem) {
+  .cabinet-stage-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 0.94fr);
+    align-items: start;
+    gap: var(--workshop-gap);
+  }
+
+  .cabinet-detail-guidance {
+    display: none;
+  }
+}
+
+.cabinet-detail-header .theme-toggle {
+  width: 2.75rem;
+  height: 2.75rem;
+  justify-self: end;
+}
+
+.cabinet-detail-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--workshop-control-gap);
+}
+
+.cabinet-detail-tools .cabinet-customize-trigger {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.cabinet-detail-tools .cabinet-customize-trigger:hover {
+  background: color-mix(in srgb, var(--active-bg) 82%, var(--game-frame));
+}
+
+.cabinet-detail-tools .cabinet-button {
+  font-size: 0.84rem;
+}
+
+.cabinet-move-to-trash:hover {
+  color: var(--cabinet-danger-ink, #852d22);
+}
+
+.cabinet-stage > .cabinet-scene[data-variant="showcase"] {
+  min-height: clamp(12.5rem, 32vw, 21.5rem);
+  border: 0;
+  border-radius: calc(var(--workshop-radius) - 1px)
+    calc(var(--workshop-radius) - 1px) 0 0;
+}
+
+.cabinet-stage-sill {
+  display: flex;
+  min-height: 3.95rem;
+  align-items: center;
+  padding: 0.45rem var(--cabinet-rail-inset);
+  border-block-start: 1px solid var(--workshop-line);
+  border-radius: 0 0 calc(var(--workshop-radius) - 1px)
+    calc(var(--workshop-radius) - 1px);
+  background: var(--game-paper);
+}
+
+.cabinet-companions {
+  position: relative;
+  z-index: 2;
+  max-width: calc(100% - 9.2rem);
+}
+
+.cabinet-wave {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.28rem;
+  padding-inline: 0.38rem 0.55rem;
+  border: 1px solid var(--game-frame);
+  border-radius: 0.65rem;
+  background: var(--surface);
+}
+
+.cabinet-wave:hover {
+  background: var(--hover);
+}
+
+.cabinet-wave-portrait {
+  display: block;
+  width: 1.95rem;
+  flex: none;
+  padding: 0.1rem;
+  border: 1px solid var(--game-frame);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--game-frame);
+  font-size: 0.68rem;
+}
+
+.cabinet-wave > img {
+  width: 2.15rem;
+  height: auto;
+  flex: none;
+}
+
+.cabinet-wave-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cabinet-wave-label svg {
+  flex: none;
+  color: var(--active-ink);
+}
+
+.cabinet-wave-reply {
+  position: absolute;
+  inset: auto auto calc(100% + 0.75rem) 0;
+  width: max-content;
+  pointer-events: none;
+}
+
+.cabinet-wave-reply span {
+  position: relative;
+  display: block;
+  padding: 0.36rem 0.62rem;
+  border: 1px solid var(--workshop-ledge);
+  border-radius: 0.58rem;
+  background: var(--game-cream);
+  color: var(--game-night);
+  box-shadow: 0 2px 0 var(--workshop-ledge);
+  font: 850 0.78rem/1.25 var(--display-font);
+}
+
+.cabinet-wave-reply span::after {
+  position: absolute;
+  inset: auto auto -0.26rem 1.3rem;
+  width: 0.45rem;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: solid var(--workshop-ledge);
+  border-width: 0 1px 1px 0;
+  background: var(--game-cream);
+  content: "";
+}
+
+.cabinet-shelf-count {
+  display: grid;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  place-items: center;
+  padding-inline: 0.28rem;
+  border-radius: 0.35rem;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.cabinet-interior-panel .cabinet-section-header {
+  padding-block-end: 0.65rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.cabinet-interior-panel .cabinet-section-header h2 {
+  font: 900 1.3rem/1.15 var(--display-font);
+}
+
+.cabinet-shelf-actions .cabinet-icon-button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cabinet-shelf-actions .cabinet-icon-button:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.wardrobe-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-block-end: 1px solid var(--border);
+  color: var(--muted);
+  font: 800 0.85rem/1.2 var(--display-font);
+}
+
+.cabinet-detail .cabinet-interior-panel .cabinet-shelf {
+  padding-inline: 0.38rem;
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.cabinet-detail
+  .cabinet-interior-panel
+  .cabinet-shelf:has([aria-pressed="true"]) {
+  background: var(--active-bg);
+  box-shadow: inset 3px 0 0 var(--game-frame);
+}
+
+@container (width < 27rem) {
+  .cabinet-interior-panel .cabinet-shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .cabinet-shelf-actions {
+    justify-content: flex-end;
+    border-block-start: 1px solid var(--border);
+  }
+}
+
+@media (width < 48rem) {
+  .cabinet-detail-header .page-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cabinet-detail-tools {
+    grid-column: 1 / -1;
+  }
+
+  .cabinet-detail-header .cabinet-customize-panel {
+    inset-inline: 0 auto;
+  }
+}
+
+@media (width < 32rem) {
+  .cabinet-wave-label span {
+    display: none;
+  }
+
+  .cabinet-stage-label {
+    padding-inline: 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  .cabinet-shelf-actions {
+    gap: 0.25rem;
+  }
+}
+
+@media (width < 23rem) {
+  .cabinet-interior-panel .cabinet-section-header .section-icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cabinet-wave-reply span {
+    animation: cabinet-interior-arrive var(--motion-reveal) var(--motion-ease)
+      backwards;
+  }
+}

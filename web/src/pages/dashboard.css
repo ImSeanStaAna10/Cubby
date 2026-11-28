@@ -1,25 +1,21 @@
-.dashboard-page {
-  display: grid;
-  gap: clamp(1.45rem, 3vw, 2.25rem);
-}
-
 .dashboard-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);
   overflow: hidden;
-  border: 2px solid var(--game-frame);
-  border-radius: 1.28rem;
+  border: 1px solid var(--game-frame);
+  border-block-end: 4px solid var(--workshop-wood);
+  border-radius: var(--workshop-radius);
   background: var(--game-night);
-  box-shadow: 0 5px 0 var(--panel-depth);
+  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .dashboard-intro {
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: clamp(1rem, 3vw, 1.65rem);
+  gap: var(--workshop-gap);
   min-width: 0;
-  padding: clamp(1.1rem, 4vw, 2.7rem);
+  padding: clamp(1.1rem, 3.2vw, 2.5rem);
 }
 
 .dashboard-intro .page-header {
@@ -30,7 +26,7 @@
 .dashboard-intro .page-header h1 {
   max-width: 9ch;
   color: var(--game-cream);
-  font-size: clamp(2.8rem, 5.8vw, 5.4rem);
+  font-size: clamp(2.55rem, 5.2vw, 4.65rem);
   line-height: 0.94;
 }
 
@@ -84,13 +80,10 @@
   position: relative;
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 6.2rem) minmax(0, 4.7rem);
-  min-height: clamp(13.5rem, 26vw, 21rem);
-  align-items: end;
+  min-height: clamp(13rem, 23vw, 19rem);
   align-content: end;
   justify-content: start;
-  gap: 0.1rem;
-  padding: clamp(0.55rem, 1.7vw, 1.1rem);
+  padding: var(--workshop-padding);
   overflow: hidden;
   background: var(--game-night) var(--workshop-art) center 72% / cover no-repeat;
 }
@@ -100,17 +93,27 @@
   background-blend-mode: multiply;
 }
 
-.dashboard-scene .mascot-frame {
-  width: 100%;
-  flex: none;
-  margin: 0;
+.dashboard-duo {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 10.5vw, 7rem) clamp(
+      3.55rem,
+      7.8vw,
+      5.4rem
+    );
+  align-items: end;
+  gap: var(--workshop-control-gap);
+}
+
+.dashboard-scene-cubby {
   transform-origin: 50% 90%;
   filter: drop-shadow(0 3px 0 rgb(18 30 20 / 36%));
 }
 
-.dashboard-scene .mascot-frame::before,
-.dashboard-scene .mascot-frame::after {
-  content: none;
+.dashboard-scene-cubby img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .dashboard-friend {
@@ -168,7 +171,7 @@
 }
 
 .dashboard-friend::before,
-.dashboard-friend::after {
+.dashboard-friend-arm {
   position: absolute;
   z-index: -1;
   bottom: 17%;
@@ -185,9 +188,10 @@
   transform: rotate(29deg);
 }
 
-.dashboard-friend::after {
+.dashboard-friend-arm {
   right: 11%;
   transform: rotate(-30deg);
+  transform-origin: 42% 20%;
 }
 
 .dashboard-friend-feet {
@@ -219,8 +223,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.42rem;
-  padding: 0.48rem clamp(0.65rem, 1.8vw, 1.1rem);
+  justify-content: space-between;
+  gap: var(--workshop-control-gap);
+  padding: 0.6rem var(--workshop-padding);
   border-block-start: 1px solid var(--game-frame);
   background: var(--game-paper);
 }
@@ -251,18 +256,43 @@
 }
 
 .dashboard-wave-reply {
-  color: var(--ink);
-  font-size: 0.83rem;
-  font-weight: 800;
+  position: absolute;
+  z-index: 3;
+  inset: auto auto calc(100% + 0.5rem) 0;
+  width: max-content;
+}
+
+.dashboard-wave-reply span {
+  position: relative;
+  display: block;
+  padding: 0.4rem 0.72rem;
+  border: 1px solid var(--nook-line);
+  border-radius: 0.6rem;
+  background: var(--game-cream);
+  color: var(--game-night);
+  box-shadow: 0 2px 0 var(--nook-line);
+  font: 900 0.85rem/1.25 var(--display-font);
+}
+
+.dashboard-wave-reply span::after {
+  position: absolute;
+  inset: auto auto -0.27rem 1rem;
+  width: 0.48rem;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: solid var(--nook-line);
+  border-width: 0 1px 1px 0;
+  background: var(--game-cream);
+  content: "";
 }
 
 .dashboard-wave-marks {
   position: absolute;
   z-index: 2;
-  inset: 22% 17% auto auto;
+  inset: auto -1.2rem 80% auto;
   display: flex;
   align-items: flex-end;
-  gap: 2rem;
+  gap: 0.45rem;
   color: var(--nook-stars);
   pointer-events: none;
   animation: cubby-sparkles 700ms ease-out both;
@@ -300,13 +330,28 @@
   }
 
   .dashboard-scene {
-    min-height: clamp(9.5rem, 39vw, 15rem);
-    grid-template-columns: minmax(0, 4.6rem) minmax(0, 3.4rem);
+    min-height: clamp(10.25rem, 39vw, 14rem);
     background-position: center 73%;
   }
 }
 
+@media (width < 24rem) {
+  .dashboard-nook-actions {
+    padding-inline: 0.75rem;
+  }
+
+  .dashboard-nook-actions :is(a, button) {
+    gap: 0.3rem;
+    padding-inline: 0.45rem;
+    font-size: 0.81rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .dashboard-wave-reply span {
+    animation: cubby-reply 210ms ease-out both;
+  }
+
   :is(
     .dashboard-nook-actions a,
     .dashboard-nook-actions button,
@@ -321,6 +366,13 @@
     .dashboard-jump
   ):active {
     transform: translateY(2px);
+  }
+}
+
+@keyframes cubby-reply {
+  from {
+    transform: translateY(0.25rem);
+    opacity: 0;
   }
 }
 

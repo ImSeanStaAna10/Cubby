@@ -1,0 +1,406 @@
+.cabinet-detail
+  :is(.cabinet-shelf-panel, .cabinet-shelf-sheet, .cabinet-shelf-index) {
+  --drawer-wood: #54382b;
+  --drawer-edge: #976948;
+  --drawer-seam: #c4a679;
+  --drawer-paper: #fff9ea;
+  --drawer-files: #f0e5cc;
+  --drawer-brass: #f3cb84;
+  --drawer-title: #fff3dc;
+  --drawer-highlight: #f5e8c8;
+
+  gap: 0.5rem;
+  padding: 0.45rem;
+  border: 1px solid var(--drawer-edge);
+  border-radius: 0.8rem;
+  background: var(--drawer-wood);
+  box-shadow:
+    inset 0 1px 0 var(--drawer-edge),
+    0 4px 0 var(--panel-depth);
+}
+
+:root[data-theme="dark"]
+  :is(.cabinet-shelf-panel, .cabinet-shelf-sheet, .cabinet-shelf-index) {
+  --drawer-wood: #342932;
+  --drawer-edge: #a78466;
+  --drawer-seam: #766678;
+  --drawer-paper: #20212b;
+  --drawer-files: #2b2936;
+  --drawer-highlight: #393044;
+}
+
+.cabinet-detail .cabinet-shelf-panel {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-index)::after {
+  width: 3.1rem;
+  height: 0.42rem;
+  justify-self: center;
+  margin-block: 0.08rem 0.16rem;
+  border: 1px solid #69472b;
+  border-radius: 0.6rem;
+  background: var(--drawer-brass);
+  box-shadow: inset 0 -2px 0 #996c40;
+  content: "";
+}
+
+.cabinet-shelf-index {
+  display: none;
+  min-width: 0;
+}
+
+@media (width >= 57rem) {
+  .cabinet-shelf-index {
+    display: grid;
+  }
+}
+
+.inventory-index-header {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding-inline: 0.62rem;
+  color: var(--drawer-title);
+}
+
+.inventory-index-header h2 {
+  font: 900 clamp(1rem, 2vw, 1.5rem)/1.2 var(--display-font);
+}
+
+.inventory-index-header > span {
+  color: var(--drawer-brass);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.inventory-index-body {
+  display: grid;
+  min-width: 0;
+  gap: 0.66rem;
+  padding: clamp(0.6rem, 1.4vw, 0.95rem);
+  border: 1px solid var(--drawer-seam);
+  border-radius: 0.5rem;
+  background: var(--drawer-paper);
+}
+
+.inventory-index-body p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.inventory-index-intro,
+.inventory-index-feedback {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+}
+
+.inventory-index-intro {
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  padding: 0.25rem 0.3rem;
+}
+
+.inventory-index-intro img {
+  width: 4rem;
+  height: auto;
+  grid-row: span 2;
+}
+
+.inventory-index-search {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.48rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.45rem;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.inventory-index-search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.inventory-index-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.inventory-index-list {
+  display: grid;
+  max-height: min(22rem, 50dvh);
+  gap: 0.34rem;
+  padding: 0.18rem;
+  overflow-y: auto;
+  scrollbar-color: var(--outline) transparent;
+  scrollbar-width: thin;
+}
+
+.inventory-index-list button {
+  display: grid;
+  width: 100%;
+  min-height: 3rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.62rem;
+  padding: 0.32rem 0.55rem 0.32rem 0.32rem;
+  border: 1px solid var(--drawer-seam);
+  border-bottom: 2px solid var(--drawer-edge);
+  border-radius: 0.44rem;
+  background: var(--drawer-files);
+  color: var(--ink);
+  text-align: start;
+}
+
+.inventory-index-list button:is(:hover, :focus-visible) {
+  background: var(--drawer-highlight);
+}
+
+.inventory-index-list button:focus-visible {
+  outline-offset: -2px;
+}
+
+.inventory-index-tab {
+  display: grid;
+  width: 2.15rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 0.32rem 0.32rem 0.14rem 0.14rem;
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}
+
+.inventory-index-name {
+  display: grid;
+  min-width: 0;
+  gap: 0.14rem;
+  overflow-wrap: anywhere;
+}
+
+.inventory-index-name strong {
+  font: 900 0.96rem/1.15 var(--display-font);
+}
+
+.inventory-index-name small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cabinet-dialog.cabinet-shelf-sheet {
+  padding-block-end: max(0.55rem, env(safe-area-inset-bottom));
+  overflow: hidden;
+  border-radius: 0.8rem 0.8rem 0 0;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .cabinet-dialog-header {
+  gap: 0.42rem;
+  padding: 0.18rem 0.2rem 0.18rem 0.65rem;
+  color: var(--drawer-title);
+}
+
+.cabinet-detail
+  :is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
+  .cabinet-dialog-header
+  h2 {
+  min-width: 0;
+  flex: 1;
+  color: var(--drawer-title);
+  font-size: clamp(1.08rem, 2vw, 1.5rem);
+}
+
+.wardrobe-shelf-switch,
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .cabinet-dialog-header button,
+.cabinet-shelf-back {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--drawer-edge);
+  border-radius: 0.45rem;
+  background: var(--drawer-brass);
+  color: #382920;
+  box-shadow: 0 2px 0 #302119;
+}
+
+.wardrobe-shelf-switch {
+  position: relative;
+  flex: none;
+}
+
+.wardrobe-shelf-switch > span {
+  display: flex;
+  align-items: center;
+  gap: 0.27rem;
+  padding-inline: 0.42rem;
+  font: 850 0.8rem/1.15 var(--display-font);
+}
+
+.wardrobe-shelf-switch select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wardrobe-shelf-switch:focus-within,
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
+  .cabinet-dialog-header
+  button:focus-visible {
+  outline: 2px solid var(--drawer-title);
+  outline-offset: 2px;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
+  .cabinet-dialog-header
+  button:hover,
+.wardrobe-shelf-switch:hover,
+.cabinet-shelf-back:hover {
+  background: #ffe4ac;
+  color: #382920;
+}
+
+.cabinet-shelf-back {
+  margin-inline-start: 0.18rem;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-shelf-layout {
+  gap: 0;
+  padding: clamp(0.48rem, 1.35vw, 0.85rem);
+  border: 1px solid var(--drawer-seam);
+  border-radius: 0.48rem;
+  background: var(--drawer-files);
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .shelf-entry-tools {
+  margin-block-end: 0.46rem;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-add-trigger {
+  width: fit-content;
+  gap: 0.45rem;
+  padding-inline: 0.65rem;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-view-tabs {
+  position: relative;
+  gap: 0.15rem;
+  padding: 0.25rem 0.2rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-view-tabs label > span {
+  position: relative;
+  z-index: 1;
+  gap: 0.17rem;
+  min-height: 2.75rem;
+  padding: 0.22rem;
+  border: 1px solid transparent;
+  border-radius: 0.48rem 0.48rem 0 0;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
+  .entry-view-tabs
+  input:checked
+  + span {
+  border-color: var(--drawer-seam);
+  border-block-end-color: var(--drawer-paper);
+  background: var(--drawer-paper);
+  box-shadow: inset 0 3px 0 var(--entry-type-ink, var(--game-frame));
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-shelf-results {
+  gap: 0.68rem;
+  margin-block-start: -1px;
+  padding: 0.65rem clamp(0.36rem, 1vw, 0.65rem);
+  border: 1px solid var(--drawer-seam);
+  border-radius: 0 0 0.35rem 0.35rem;
+  background: var(--drawer-paper);
+  scrollbar-color: var(--outline) transparent;
+}
+
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .entry-active-filters {
+  position: relative;
+  z-index: 1;
+  padding: 0.35rem;
+  border: 1px solid var(--drawer-seam);
+  background: var(--drawer-paper);
+}
+
+@media (width < 24rem) {
+  .wardrobe-shelf-switch > span > span {
+    display: none;
+  }
+}
+
+@media (height < 35rem) {
+  .cabinet-detail .cabinet-shelf-panel {
+    grid-template-rows: auto auto auto;
+  }
+
+  .cabinet-detail .cabinet-shelf-panel,
+  .cabinet-dialog.cabinet-shelf-sheet {
+    overflow: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inventory-index-list button > svg:last-child {
+    transition: translate var(--motion-quick) var(--motion-ease);
+  }
+
+  .inventory-index-list button:is(:hover, :focus-visible) > svg:last-child {
+    translate: 2px 0;
+  }
+
+  .cabinet-detail .cabinet-shelf-panel {
+    animation: shelf-drawer-arrive var(--motion-reveal) var(--motion-ease)
+      backwards;
+  }
+
+  .cabinet-dialog.cabinet-shelf-sheet[open] {
+    animation: shelf-sheet-arrive var(--motion-reveal) var(--motion-ease)
+      backwards;
+  }
+
+  .cabinet-detail .inventory-group-body:not([hidden]) {
+    animation: shelf-inventory-reveal var(--motion-quick) var(--motion-ease)
+      backwards;
+  }
+}
+
+@keyframes shelf-drawer-arrive {
+  from {
+    transform: translateX(-0.75rem);
+    opacity: 0;
+  }
+}
+
+@keyframes shelf-sheet-arrive {
+  from {
+    transform: translateY(min(7dvh, 3.5rem));
+    opacity: 0;
+  }
+}
+
+@keyframes shelf-inventory-reveal {
+  from {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+}

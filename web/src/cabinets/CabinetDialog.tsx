@@ -20,11 +20,13 @@ export function CabinetDialog({
   children,
   wide = false,
   sheet = false,
+  headerAction,
 }: Omit<DialogState, "error"> & {
   title: string;
   children: ReactNode;
   wide?: boolean;
   sheet?: boolean;
+  headerAction?: ReactNode;
 }) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -66,6 +68,7 @@ export function CabinetDialog({
     >
       <header className="cabinet-dialog-header">
         <h2 id={titleId}>{title}</h2>
+        {headerAction}
         <button
           type="button"
           className="cabinet-icon-button"
