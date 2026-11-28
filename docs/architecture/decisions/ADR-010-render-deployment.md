@@ -8,4 +8,4 @@ The initial deployment uses a free API service backed by the existing Supabase d
 
 The API image builds TypeScript and generates its Prisma client in a separate stage. The runtime runs Node as a non-root user and reads deployment credentials and the database CA certificate from Render at runtime.
 
-[Render Blueprint](../../../render.yaml) · [Deployment guide](../../ci-cd.md)
+[Deployment guide](../../ci-cd.md)

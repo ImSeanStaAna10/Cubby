@@ -14,7 +14,7 @@ Pull requests and branch pushes run GitHub Actions. Merge reviewed changes from 
 
 ### Deploy the API manually
 
-Use a **Web Service** connected to the Cubby GitHub repository. To switch the current API service to Docker, pause its Blueprint configuration sync, then open **Settings → Build → Source → Edit** and choose the Cubby repo and Docker runtime. The API Dockerfile builds the Node 24 app and serves it on Render's assigned port. [Changing runtimes](https://render.com/docs/native-runtimes#changing-a-services-runtime) · [Render Docker setup](https://render.com/docs/docker#building-from-a-dockerfile)
+Use a **Web Service** connected to the Cubby GitHub repository. If the service is still linked to the old Blueprint, set **Auto Sync → No** in the Blueprint's settings. To switch the current API service to Docker, open **Settings → Build → Source → Edit** and choose the Cubby repo and Docker runtime. The API Dockerfile builds the Node 24 app and serves it on Render's assigned port. [Blueprint sync settings](https://render.com/docs/infrastructure-as-code#disabling-automatic-sync) · [Render Docker setup](https://render.com/docs/docker#building-from-a-dockerfile)
 
 | Setting | Value |
 | --- | --- |
@@ -58,5 +58,3 @@ The API uses the existing Supabase PostgreSQL database. Before releasing a schem
 
 ## Branching
 feature/<module> → develop → main. A module is ready to merge when its spec acceptance criteria and CI checks pass.
-
-The original [Render Blueprint](../render.yaml) records the first hosting configuration.
