@@ -22,11 +22,13 @@ export function SettingsPage() {
   const changePasswordButton = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="settings-page">
-      <PageHeader
-        title="Settings"
-        description="Manage your account and choose how Cubby looks."
-      />
+    <div className="workshop-page settings-page">
+      <div className="workshop-banner">
+        <PageHeader
+          title="Settings"
+          description="Manage your account and choose how Cubby looks."
+        />
+      </div>
 
       <nav className="settings-sections" aria-label="Settings sections">
         <a href="#profile-heading">

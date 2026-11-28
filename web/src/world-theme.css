@@ -1,0 +1,85 @@
+:root {
+  --world-day-portrait: url("./assets/cubby-farm-day-mobile.webp");
+  --world-night-portrait: url("./assets/cubby-farm-night-mobile.webp");
+  --world-veil: rgb(246 241 228 / 14%);
+  --world-surface: color-mix(in srgb, var(--surface) 94%, transparent);
+  --world-position: center bottom;
+}
+
+:root[data-theme="light"] {
+  --world-art: url("./assets/cubby-farm-day.webp");
+}
+
+:root[data-theme="dark"] {
+  --world-art: url("./assets/cubby-farm-night.webp");
+  --world-position: center top;
+  --world-veil: rgb(16 16 27 / 10%);
+}
+
+@media (width < 48rem) and (orientation: portrait) {
+  :root[data-theme="light"] {
+    --world-art: var(--world-day-portrait);
+    --world-position: left bottom;
+  }
+
+  :root[data-theme="dark"] {
+    --world-art: var(--world-night-portrait);
+    --world-position: right top;
+  }
+}
+
+body {
+  isolation: isolate;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(var(--world-veil), var(--world-veil)),
+    var(--world-art, none) var(--world-position) / cover no-repeat;
+  pointer-events: none;
+  content: "";
+}
+
+.app-shell .room-toolbar {
+  background: var(--world-surface);
+}
+
+.landing .landing-header,
+.landing .landing-footer,
+.auth-layout .auth-header {
+  padding: 0.52rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--world-surface);
+}
+
+.landing .landing-intro {
+  padding: clamp(0.85rem, 2.2vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--world-surface);
+}
+
+@media (width < 24rem) {
+  .landing .landing-header {
+    gap: 0.38rem;
+    padding-inline: 0.34rem;
+  }
+
+  .landing .landing-header .app-brand {
+    gap: 0.35rem;
+    font-size: 1.5rem;
+  }
+
+  .landing-header .brand-icon {
+    width: 2.3rem;
+  }
+
+  .landing .landing-header .landing-start {
+    padding-inline: 0.5rem;
+    font-size: 0.82rem;
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { EntryOrganizer } from "./EntryOrganization";
 import { ShelfBookmarks } from "./ShelfBookmarks";
 import { ShelfImages } from "./ShelfImages";
@@ -79,12 +80,13 @@ export function ShelfEntries({
   entry?: Pick<Entry, "id" | "type">;
 }) {
   const toolbarId = useId();
-  const labels = useEntryLabels();
+  const compact = useMediaQuery(compactControlsMedia);
   const [filters, setFilters] = useState<EntryFilters>({});
   const [type, setType] = useState<EntryType | "">(entry?.type ?? "");
   const [openTool, setOpenTool] = useState<"add" | "filters">();
   const [addType, setAddType] = useState<EntryType>();
   const [organizedEntry, setOrganizedEntry] = useState<Entry>();
+  const labels = useEntryLabels(openTool === "filters" || !!organizedEntry);
   const [notice, setNotice] = useState("");
   const addTrigger = useRef<HTMLButtonElement>(null);
   const filterTrigger = useRef<HTMLButtonElement>(null);
@@ -295,24 +297,42 @@ export function ShelfEntries({
             )}
           </div>
         </div>
-        <fieldset className="entry-view-tabs">
-          <legend className="sr-only">Entry type</legend>
-          {entryViews.map(({ type: view, tab, Icon }) => (
-            <label key={view} data-entry-type={view}>
-              <input
-                type="radio"
-                className="sr-only"
-                name={toolbarId}
-                checked={type === view}
-                onChange={() => setType(view)}
-              />
-              <span>
-                <Icon size={15} aria-hidden="true" />
-                {tab}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        {compact ? (
+          <label className="mobile-picker entry-view-picker">
+            <span>Entry type</span>
+            <select
+              value={type}
+              onChange={(event) =>
+                setType(event.target.value as EntryType | "")
+              }
+            >
+              {entryViews.map(({ type: view, tab }) => (
+                <option key={view} value={view}>
+                  {tab}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <fieldset className="entry-view-tabs">
+            <legend className="sr-only">Entry type</legend>
+            {entryViews.map(({ type: view, tab, Icon }) => (
+              <label key={view} data-entry-type={view}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={toolbarId}
+                  checked={type === view}
+                  onChange={() => setType(view)}
+                />
+                <span>
+                  <Icon size={15} aria-hidden="true" />
+                  {tab}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {filterCount > 0 && (
           <ul
             className="entry-active-filters"

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, LayoutGrid, List, Plus } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { CabinetEditor } from "./CabinetDialog";
@@ -9,10 +10,21 @@ import { cabinetErrorMessage } from "./cabinets-api";
 import { useCabinetAccess, useCabinetList } from "./use-cabinets";
 import "./cabinets.css";
 
+type RoomLocation = { cabinetPage: number; cabinetView: "room" | "list" };
+
 export function DashboardCabinets() {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"room" | "list">("room");
+  const compact = useMediaQuery(compactControlsMedia);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const savedRoom = location.state as Partial<RoomLocation> | null;
+  const pageIndex = savedRoom?.cabinetPage ?? 0;
+  const view = savedRoom?.cabinetView ?? "room";
+  const room: RoomLocation = { cabinetPage: pageIndex, cabinetView: view };
+  function updateRoom(changes: Partial<RoomLocation>) {
+    void navigate(location, { replace: true, state: { ...room, ...changes } });
+  }
   const queryClient = useQueryClient();
   const { client, listKey } = useCabinetAccess();
   const cabinets = useCabinetList("active");
@@ -23,6 +35,7 @@ export function DashboardCabinets() {
     mutationFn: client.create,
     onSuccess: async (cabinet) => {
       await queryClient.invalidateQueries({ queryKey: [...listKey, "active"] });
+      if (pageIndex > 0) updateRoom({ cabinetPage: 0 });
       setEditing(false);
       setNotice(`${cabinet.name} was created.`);
     },
@@ -48,7 +61,24 @@ export function DashboardCabinets() {
         >
           <Plus size={18} aria-hidden="true" /> Create cabinet
         </button>
-        {hasCabinets && (
+        {hasCabinets && compact && (
+          <label className="mobile-picker cabinet-view-picker">
+            <span>Display</span>
+            <select
+              aria-label="Cabinet display"
+              value={view}
+              onChange={(event) =>
+                updateRoom({
+                  cabinetView: event.target.value === "list" ? "list" : "room",
+                })
+              }
+            >
+              <option value="room">Room view</option>
+              <option value="list">List view</option>
+            </select>
+          </label>
+        )}
+        {hasCabinets && !compact && (
           <div
             className="cabinet-view-toggle"
             role="group"
@@ -57,7 +87,7 @@ export function DashboardCabinets() {
             <button
               type="button"
               aria-pressed={view === "room"}
-              onClick={() => setView("room")}
+              onClick={() => updateRoom({ cabinetView: "room" })}
             >
               <LayoutGrid size={16} aria-hidden="true" />
               <span>Room view</span>
@@ -65,7 +95,7 @@ export function DashboardCabinets() {
             <button
               type="button"
               aria-pressed={view === "list"}
-              onClick={() => setView("list")}
+              onClick={() => updateRoom({ cabinetView: "list" })}
             >
               <List size={16} aria-hidden="true" /> <span>List view</span>
             </button>
@@ -81,6 +111,10 @@ export function DashboardCabinets() {
         <CabinetCollection
           kind="active"
           query={cabinets}
+          pagination={{
+            index: pageIndex,
+            onChange: (index) => updateRoom({ cabinetPage: index }),
+          }}
           empty={
             <div className="cabinet-gallery-empty">
               <div className="cabinet-empty-plot" aria-hidden="true">
@@ -99,7 +133,11 @@ export function DashboardCabinets() {
             <ul className="cabinet-grid">
               {items.map((cabinet) => (
                 <li key={cabinet.id}>
-                  <Link className="cabinet-card" to={`/cabinets/${cabinet.id}`}>
+                  <Link
+                    className="cabinet-card"
+                    to={`/cabinets/${cabinet.id}`}
+                    state={room}
+                  >
                     <div className="cabinet-display-slot">
                       <CabinetArtwork
                         color={cabinet.color}

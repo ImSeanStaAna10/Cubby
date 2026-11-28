@@ -1,10 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Tags } from "lucide-react";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { CabinetDialog } from "../cabinets/CabinetDialog";
 import { cabinetErrorMessage } from "../cabinets/cabinets-api";
-import { useCabinetAccess, useCabinetList } from "../cabinets/use-cabinets";
+import {
+  useCabinetAccess,
+  useCabinetList,
+  useCabinetShelves,
+} from "../cabinets/use-cabinets";
 import { entryError } from "./entries-api";
 import type { Entry, EntryLabels } from "./entries-api";
 import { useEntryOrganization } from "./use-entries";
@@ -210,14 +214,8 @@ function MoveForm({
   const [cabinet, setCabinet] = useState(cabinetId);
   const [shelf, setShelf] = useState("");
   const cabinets = useCabinetList("active");
-  const { client, cabinetKey } = useCabinetAccess();
-  const shelves = useQuery({
-    queryKey: [...cabinetKey(cabinet), "shelves"],
-    queryFn: ({ signal }) => client.shelves(cabinet, signal),
-    enabled: Boolean(cabinet),
-    retry: false,
-    staleTime: 30_000,
-  });
+  const access = useCabinetAccess();
+  const shelves = useCabinetShelves(access, cabinet, Boolean(cabinet));
   const targets = shelves.data?.filter(({ id }) => id !== entry.shelfId) ?? [];
   const cabinetRows = cabinets.data?.pages.flatMap(({ items }) => items) ?? [];
   return (

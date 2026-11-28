@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { signIntoDashboard } from "./auth-fixture";
+
+function worldArtwork(page: Page) {
+  return page.evaluate(
+    () => getComputedStyle(document.body, "::before").backgroundImage,
+  );
+}
 
 test("navigates desktop screens and preserves the theme within the tab", async ({
   page,
@@ -7,6 +14,9 @@ test("navigates desktop screens and preserves the theme within the tab", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIntoDashboard(page);
   await page.goto("/");
+  await expect
+    .poll(() => worldArtwork(page))
+    .toMatch(/cubby-farm-day(?!-mobile)/);
   await expect(page).toHaveTitle("Cabinet room · Cubby");
   await expect(
     page.getByRole("heading", { name: "Your cabinets" }),
@@ -20,6 +30,9 @@ test("navigates desktop screens and preserves the theme within the tab", async (
   );
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  const header = page.getByRole("banner");
+  const themeSwitch = header.getByRole("button", { name: /Switch to .* mode/ });
+  await expect(themeSwitch).toHaveCount(1);
   await navigation.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
@@ -27,22 +40,41 @@ test("navigates desktop screens and preserves the theme within the tab", async (
     navigation.getByRole("link", { name: "Settings" }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(themeSwitch).toBeVisible();
+  await expect(page.locator(".preview-light")).toHaveCSS(
+    "background-image",
+    /cubby-farm-day-mobile/,
+  );
+  await expect(page.locator(".preview-dark")).toHaveCSS(
+    "background-image",
+    /cubby-farm-night-mobile/,
+  );
 
   await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(themeSwitch.locator("svg")).toHaveCSS(
+    "animation-name",
+    "theme-icon-turn",
+  );
   await navigation.getByRole("link", { name: "Room" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(() => worldArtwork(page))
+    .toMatch(/cubby-farm-night(?!-mobile)/);
 });
 
 test("provides bottom navigation and usable theme controls on mobile", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await signIntoDashboard(page);
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(() => worldArtwork(page))
+    .toContain("cubby-farm-night-mobile");
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   await expect(navigation).toHaveCSS("position", "fixed");
@@ -51,10 +83,20 @@ test("provides bottom navigation and usable theme controls on mobile", async ({
 
   await navigation.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  const switchTheme = page.getByRole("button", { name: /Switch to .* mode/ });
+  await expect(switchTheme).toBeInViewport({ ratio: 1 });
+  await switchTheme.click();
+  await expect(switchTheme.locator("svg")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".workshop-banner")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect
+    .poll(() => worldArtwork(page))
+    .toContain("cubby-farm-day-mobile");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390,
+    320,
   );
 });
 
@@ -67,9 +109,10 @@ test("supports a visible keyboard focus and skip link", async ({ page }) => {
   await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
-  const toggle = page.getByRole("button", { name: "Switch to dark mode" });
-  await expect(toggle).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Settings" }).focus();
   await page.keyboard.press("Tab");
+  const toggle = page.getByRole("button", { name: "Switch to dark mode" });
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveCSS("outline-style", "solid");
   await expect(toggle).toHaveCSS("outline-width", "3px");

@@ -1,9 +1,13 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
 import { useAuth } from "../auth/session-context";
+import { browsingCache } from "../browsing-cache";
 import { cabinetApi } from "./cabinets-api";
-import type { CabinetListKind } from "./cabinets-api";
-
-const cabinetCache = { staleTime: 30_000, gcTime: 120_000, retry: false };
+import type { Cabinet, CabinetListKind, CabinetPage } from "./cabinets-api";
 
 export function useCabinetAccess() {
   const { session, revision } = useAuth();
@@ -20,7 +24,7 @@ export function useCabinetAccess() {
 export function useCabinetList(kind: CabinetListKind) {
   const { client, listKey } = useCabinetAccess();
   return useInfiniteQuery({
-    ...cabinetCache,
+    ...browsingCache,
     queryKey: [...listKey, kind],
     queryFn: ({ pageParam, signal }) => client.list(kind, pageParam, signal),
     initialPageParam: 0,
@@ -30,26 +34,28 @@ export function useCabinetList(kind: CabinetListKind) {
 
 export function useCabinetDetails(id: string, isOpen = false) {
   const access = useCabinetAccess();
+  const cache = useQueryClient();
   const detailKey = access.cabinetKey(id);
   const shelvesKey = [...detailKey, "shelves"] as const;
   const photoKey = [...detailKey, "photo"] as const;
-  const cabinet = useQuery({
-    ...cabinetCache,
+  const cabinet = useQuery<Cabinet>({
+    ...browsingCache,
     queryKey: detailKey,
     queryFn: ({ signal }) => access.client.read(id, signal),
+    placeholderData: () =>
+      cache
+        .getQueryData<InfiniteData<CabinetPage>>([...access.listKey, "active"])
+        ?.pages.find((page) => page.items.some((item) => item.id === id))
+        ?.items.find((item) => item.id === id),
   });
-  const shelves = useQuery({
-    ...cabinetCache,
-    queryKey: shelvesKey,
-    queryFn: ({ signal }) => access.client.shelves(id, signal),
-    enabled: isOpen && cabinet.isSuccess,
-  });
+  const shelves = useCabinetShelves(access, id, isOpen && cabinet.isSuccess);
   const photo = useQuery({
-    ...cabinetCache,
     queryKey: photoKey,
     queryFn: ({ signal }) => access.client.photo(id, signal),
     enabled: cabinet.isSuccess,
     staleTime: 60_000,
+    gcTime: 120_000,
+    retry: false,
     refetchInterval: (query) => (query.state.data?.photoUrl ? 240_000 : false),
   });
   return {
@@ -61,4 +67,17 @@ export function useCabinetDetails(id: string, isOpen = false) {
     shelves,
     photo,
   };
+}
+
+export function useCabinetShelves(
+  { cabinetKey, client }: ReturnType<typeof useCabinetAccess>,
+  id: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    ...browsingCache,
+    queryKey: [...cabinetKey(id), "shelves"],
+    queryFn: ({ signal }) => client.shelves(id, signal),
+    enabled,
+  });
 }

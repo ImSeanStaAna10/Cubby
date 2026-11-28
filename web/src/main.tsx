@@ -1,6 +1,7 @@
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito";
 import "./styles.css";
+import "./world-theme.css";
 import "./auth/auth.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

@@ -1,15 +1,18 @@
 import {
   ArrowLeft,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Layers3,
   Link2,
   X,
 } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { ShelfEntries } from "../entries/ShelfEntries";
 import type { Entry } from "../entries/entries-api";
+import { useMediaQuery } from "../use-media-query";
 import { CabinetDialog } from "./CabinetDialog";
 import type { Shelf } from "./cabinets-api";
 import { readShelfLink } from "./shelf-link";
@@ -25,14 +28,6 @@ type ShelfPreviewProps = {
   onClose: () => void;
 };
 
-const shelfPanelMedia = "(min-width: 57rem)";
-
-function subscribeToShelfPanelWidth(onChange: () => void) {
-  const media = window.matchMedia(shelfPanelMedia);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
 export function ShelfPreview({
   cabinetId,
   shelfId,
@@ -42,32 +37,59 @@ export function ShelfPreview({
   onShelfChange,
   onClose,
 }: ShelfPreviewProps) {
-  const showPanel = useSyncExternalStore(
-    subscribeToShelfPanelWidth,
-    () => window.matchMedia(shelfPanelMedia).matches,
-  );
+  const showPanel = useMediaQuery("(width >= 57rem)");
   const link = readShelfLink(name);
   const title = link?.title ?? name;
+  const shelfIndex = shelves.findIndex((shelf) => shelf.id === shelfId);
+  const previousShelf = shelves[shelfIndex - 1];
+  const nextShelf = shelves[shelfIndex + 1];
   const shelfPicker = shelves.length > 1 && (
-    <label className="wardrobe-shelf-switch">
-      <span aria-hidden="true">
-        <Layers3 size={17} />
-        <span>Shelves</span>
-        <ChevronDown size={13} />
-      </span>
-      <select
-        aria-label="Switch shelf"
-        title="Switch shelf"
-        value={shelfId}
-        onChange={(event) => onShelfChange(event.target.value)}
+    <div
+      className="wardrobe-shelf-navigation"
+      role="group"
+      aria-label="Browse shelves"
+    >
+      <button
+        type="button"
+        aria-label="Previous shelf"
+        aria-disabled={!previousShelf}
+        onClick={() => previousShelf && onShelfChange(previousShelf.id)}
       >
-        {shelves.map((shelf) => (
-          <option key={shelf.id} value={shelf.id}>
-            {readShelfLink(shelf.name)?.title ?? shelf.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <label className="wardrobe-shelf-switch">
+        <span aria-hidden="true">
+          <Layers3 size={16} />
+          <span>
+            Shelf {shelfIndex + 1} of {shelves.length}
+          </span>
+          <ChevronDown size={14} />
+        </span>
+        <select
+          aria-label="Switch shelf"
+          title="Switch shelf"
+          value={shelfId}
+          onChange={(event) => onShelfChange(event.target.value)}
+        >
+          {shelves.map((shelf) => (
+            <option key={shelf.id} value={shelf.id}>
+              {readShelfLink(shelf.name)?.title ?? shelf.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        aria-label="Next shelf"
+        aria-disabled={!nextShelf}
+        onClick={() => nextShelf && onShelfChange(nextShelf.id)}
+      >
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+      <span className="sr-only" role="status">
+        Shelf {shelfIndex + 1} of {shelves.length}: {title}
+      </span>
+    </div>
   );
   const entries = (
     <ShelfEntries
@@ -144,7 +166,6 @@ function ShelfPreviewPanel({
         <h2 ref={heading} id={titleId} tabIndex={-1}>
           {title}
         </h2>
-        {shelfPicker}
         <button
           type="button"
           className="cabinet-icon-button"
@@ -153,6 +174,7 @@ function ShelfPreviewPanel({
         >
           <X size={20} aria-hidden="true" />
         </button>
+        {shelfPicker}
       </header>
       {children}
     </aside>

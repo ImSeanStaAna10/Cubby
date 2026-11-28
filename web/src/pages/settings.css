@@ -1,38 +1,21 @@
-.settings-page {
-  --settings-frame: #728268;
-  --settings-depth: #c0b38e;
-  --settings-board: #e7ebd9;
-  --settings-well: #fff9e9;
-
-  display: grid;
-  gap: clamp(1.15rem, 3vw, 2rem);
-}
-
-:root[data-theme="dark"] .settings-page {
-  --settings-frame: var(--game-frame);
-  --settings-depth: var(--panel-depth);
-  --settings-board: var(--game-paper);
-  --settings-well: var(--surface);
-}
-
 .settings-sections {
   display: flex;
   min-width: 0;
   flex-wrap: wrap;
-  gap: 0.38rem;
+  gap: var(--workshop-control-gap);
 }
 
 .settings-sections a {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: var(--control-size);
   align-items: center;
   gap: 0.35rem;
   padding: 0.42rem clamp(0.48rem, 1.25vw, 0.85rem);
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   border-radius: 0.5rem;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--settings-depth);
+  box-shadow: 0 2px 0 var(--workshop-depth);
   font-size: 0.84rem;
   font-weight: 800;
 }
@@ -54,34 +37,35 @@
 }
 
 .settings-page .content-panel {
-  border: 1px solid var(--settings-frame);
+  padding: var(--workshop-padding);
+  border: 1px solid var(--workshop-line);
   border-block-start-width: 3px;
-  border-radius: 0.9rem;
-  box-shadow: 0 4px 0 var(--settings-depth);
+  border-radius: var(--workshop-radius);
+  box-shadow: 0 4px 0 var(--workshop-depth);
 }
 
 .settings-page .settings-profile {
-  background: var(--settings-board);
+  background: var(--workshop-wall);
 }
 
 .settings-profile > .panel-heading .section-icon {
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   background: var(--active-bg);
   color: var(--active-ink);
 }
 
 .settings-profile .profile-photo {
   padding: clamp(0.95rem, 3vw, 1.5rem);
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   border-radius: 0.75rem;
-  background: var(--settings-well);
-  box-shadow: 0 2px 0 var(--settings-depth);
+  background: var(--workshop-paper);
+  box-shadow: 0 2px 0 var(--workshop-depth);
 }
 
 .settings-profile .profile-photo-preview {
   width: clamp(4.3rem, 7vw, 5.25rem);
   padding: 0.25rem;
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   background: var(--cabinet-bg);
   box-shadow: 0 2px 0 var(--panel-depth);
 }
@@ -92,13 +76,13 @@
 }
 
 .settings-profile .profile-name-form input {
-  background: var(--settings-well);
+  background: var(--workshop-paper);
 }
 
 .settings-page .auth-primary,
 .settings-page .auth-secondary {
-  border-color: var(--settings-frame);
-  box-shadow: 0 2px 0 var(--settings-depth);
+  border-color: var(--workshop-line);
+  box-shadow: 0 2px 0 var(--workshop-depth);
 }
 
 .settings-preferences {
@@ -109,13 +93,13 @@
 }
 
 .settings-theme-icon {
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   background: var(--sky-bg);
   color: var(--sky-ink);
 }
 
 .settings-security-icon {
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   background: var(--cabinet-bg);
   color: var(--cabinet-ink);
 }
@@ -127,20 +111,24 @@
 
 .settings-verified-email {
   padding: 0.65rem 0.8rem;
-  border: 1px solid var(--settings-frame);
+  border: 1px solid var(--workshop-line);
   border-radius: 0.62rem;
-  background: var(--settings-well);
+  background: var(--workshop-paper);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .settings-page .theme-preview-cabinet {
-    transition: transform 185ms ease-out;
+    transition: transform var(--motion-quick) var(--motion-ease);
   }
 
   .settings-page
     .theme-option:is(:hover, :focus-within)
     .theme-preview-cabinet {
     transform: translateY(-2px) rotate(-3deg);
+  }
+
+  .theme-option input:checked + .theme-card .theme-check {
+    animation: theme-icon-turn var(--motion-reveal) var(--motion-ease) backwards;
   }
 }
 

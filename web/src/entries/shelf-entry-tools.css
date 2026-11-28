@@ -57,6 +57,18 @@
   transform: rotate(180deg);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .entry-disclosure-chevron {
+    transition: transform var(--motion-quick) var(--motion-ease);
+  }
+
+  :is(.entry-add-options, .entry-filter-fields):not([hidden]),
+  .entry-view-tabs input:checked + span svg {
+    animation: shelf-inventory-reveal var(--motion-quick) var(--motion-ease)
+      backwards;
+  }
+}
+
 .entry-filter-trigger[aria-expanded="true"] {
   background: var(--active-bg);
   color: var(--active-ink);
@@ -150,6 +162,10 @@
   border: 1px solid var(--border);
   border-radius: 0.7rem;
   background: var(--canvas);
+}
+
+.entry-view-picker {
+  margin-block: 0.1rem 0.5rem;
 }
 
 @container (min-width: 24.5rem) {

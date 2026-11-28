@@ -1,17 +1,12 @@
 .trash-intro {
-  position: relative;
-  isolation: isolate;
-  padding: var(--workshop-padding);
-  border: 1px solid var(--game-frame);
-  border-block-end: 4px solid var(--workshop-wood);
-  border-radius: var(--workshop-radius);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--workshop-control-gap);
   background: var(--game-night);
-  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .trash-intro .cabinet-back {
-  position: relative;
-  z-index: 1;
   margin-block: -0.3rem 0.35rem;
   color: var(--game-cream-muted);
   font-size: 0.86rem;
@@ -25,11 +20,6 @@
   outline-color: var(--game-highlight);
 }
 
-.trash-intro .page-header {
-  position: relative;
-  z-index: 1;
-}
-
 .trash-intro .page-header h1 {
   color: var(--game-cream);
   font-size: clamp(2.4rem, 5vw, 3.65rem);
@@ -41,13 +31,14 @@
 }
 
 .trash-illustration {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: clamp(4.5rem, 12vw, 10rem);
+  position: relative;
+  isolation: isolate;
   display: flex;
   width: 11rem;
+  min-height: 6rem;
   align-items: end;
   justify-content: center;
+  margin-block-end: calc(0px - var(--workshop-padding));
   pointer-events: none;
 }
 
@@ -236,6 +227,30 @@
   background: color-mix(in srgb, var(--active-bg) 80%, var(--game-frame));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .trash-filter input:checked + span svg {
+    animation: trash-filter-tap var(--motion-reveal) var(--motion-ease)
+      backwards;
+  }
+
+  .trash-workbench .trash-restore-button svg {
+    transition: rotate var(--motion-reveal) var(--motion-ease);
+  }
+
+  .trash-workbench
+    .trash-restore-button:is(:hover, :focus-visible):enabled
+    svg {
+    rotate: -30deg;
+  }
+}
+
+@keyframes trash-filter-tap {
+  from {
+    translate: 0 2px;
+    scale: 0.86;
+  }
+}
+
 @container (max-width: 37rem) {
   .trash-workbench .cabinet-trash-row {
     grid-template-columns: auto minmax(0, 1fr);
@@ -246,49 +261,20 @@
   }
 }
 
-@media (min-width: 48rem) {
-  .trash-intro .page-header > div {
-    margin-inline-end: 11rem;
-  }
-}
-
 @media (width < 48rem) {
   .trash-illustration {
-    inset: 2.9rem 4.45rem auto auto;
     width: 4rem;
-    height: 2.8rem;
+    min-height: 0;
+    align-self: center;
+    margin: 0;
   }
 
   .trash-illustration img {
-    width: 2.55rem;
+    width: 3.5rem;
   }
 
   .trash-illustration::before,
   .trash-illustration-box {
     display: none;
-  }
-}
-
-@media (width < 33rem) {
-  .trash-filter-options {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .trash-filter:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .trash-filter span {
-    width: 100%;
-    justify-content: center;
-    gap: 0.24rem;
-    padding-inline: 0.2rem;
-    font-size: 0.79rem;
-  }
-
-  .trash-filter span svg {
-    width: 0.9rem;
-    flex: none;
   }
 }

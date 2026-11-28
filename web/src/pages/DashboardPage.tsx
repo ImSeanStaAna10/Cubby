@@ -61,7 +61,7 @@ export function DashboardPage() {
 
   return (
     <div className="workshop-page">
-      <div className="dashboard-hero">
+      <div className="workshop-banner dashboard-hero">
         <div className="dashboard-intro">
           <PageHeader
             title="Cabinet room"
