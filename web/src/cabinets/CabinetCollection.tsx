@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 import { cabinetErrorMessage } from "./cabinets-api";
 import type { Cabinet, CabinetListKind } from "./cabinets-api";
-import { useCabinetList } from "./use-cabinets";
+import type { useCabinetList } from "./use-cabinets";
 
 export function CabinetCollection({
   kind,
+  query,
   empty,
   children,
 }: {
   kind: CabinetListKind;
+  query: ReturnType<typeof useCabinetList>;
   empty: ReactNode;
   children: (items: Cabinet[]) => ReactNode;
 }) {
-  const query = useCabinetList(kind);
   const items = query.data?.pages.flatMap(({ items }) => items) ?? [];
   const label = kind === "active" ? "your cabinets" : "Trash";
 

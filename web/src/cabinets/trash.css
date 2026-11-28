@@ -1,0 +1,252 @@
+.trash-intro {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1.15rem, 3.5vw, 2.25rem);
+  border: 1px solid var(--game-frame);
+  border-block-end: 5px solid var(--workshop-wood);
+  border-radius: 1rem;
+  background: var(--game-night);
+  box-shadow: 0 3px 0 var(--workshop-ledge);
+}
+
+.trash-intro .page-header {
+  position: relative;
+  z-index: 1;
+}
+
+.trash-intro .page-header h1 {
+  color: var(--game-cream);
+}
+
+.trash-intro .page-header p {
+  max-width: 36ch;
+  color: var(--game-cream-muted);
+}
+
+.trash-illustration {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: clamp(4.5rem, 12vw, 10rem);
+  display: flex;
+  width: 11rem;
+  align-items: end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.trash-illustration::before {
+  position: absolute;
+  inset: 0.8rem 0 0;
+  z-index: -1;
+  border: 1px solid var(--game-frame);
+  border-block-end: 0;
+  border-radius: 6rem 6rem 0 0;
+  background: var(--active-bg);
+  content: "";
+}
+
+.trash-illustration img {
+  z-index: 1;
+  width: 4.3rem;
+  height: auto;
+  margin: 0 -0.3rem 0 -0.55rem;
+  filter: drop-shadow(0 3px 0 rgb(34 36 20 / 25%));
+}
+
+.trash-illustration-box {
+  display: grid;
+  width: 5.5rem;
+  height: 3.6rem;
+  align-items: center;
+  justify-items: center;
+  margin-block-end: 0.15rem;
+  transform: rotate(-7deg);
+  border: 2px solid #6f442b;
+  border-block-start: 8px solid #965c38;
+  border-radius: 0.35rem 0.35rem 0.65rem 0.65rem;
+  background: #d5985c;
+  color: #482d20;
+  box-shadow: inset 0 0 0 3px #e6ab73;
+}
+
+.trash-workbench {
+  display: grid;
+  min-width: 0;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  padding: clamp(0.75rem, 2.5vw, 1.4rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--panel-depth);
+}
+
+.trash-filters {
+  min-width: 0;
+  padding-block-end: clamp(0.75rem, 2vw, 1.25rem);
+  border-block-end: 1px solid var(--border);
+}
+
+.trash-filters legend {
+  margin-block-end: 0.45rem;
+  color: var(--muted);
+  font: 850 0.9rem/1.2 var(--display-font);
+}
+
+.trash-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.trash-filter {
+  position: relative;
+  cursor: pointer;
+}
+
+.trash-filter input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.trash-filter span {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem clamp(0.5rem, 1.5vw, 0.85rem);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.trash-filter:hover span {
+  border-color: var(--outline);
+  background: var(--hover);
+}
+
+.trash-filter input:checked + span {
+  border-color: var(--game-frame);
+  background: var(--active-bg);
+  color: var(--active-ink);
+  box-shadow: inset 0 -3px 0 var(--game-frame);
+}
+
+.trash-filter input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.trash-empty,
+.trash-loading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.85rem;
+  padding: clamp(0.8rem, 2.75vw, 1.5rem);
+  border: 1px dashed var(--outline);
+  border-radius: 0.7rem;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.trash-empty svg {
+  flex: none;
+  color: var(--active-ink);
+}
+
+.trash-empty h2 {
+  color: var(--ink);
+  font: 900 1.25rem/1.15 var(--display-font);
+}
+
+.trash-empty p {
+  margin-block-start: 0.25rem;
+  font-size: 0.91rem;
+}
+
+.cabinet-trash-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.cabinet-trash-undo p {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-weight: 750;
+}
+.cabinet-trash-layout {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.cabinet-trash-layout:empty {
+  display: none;
+}
+
+.trash-workbench .cabinet-recovery-panel {
+  container-type: inline-size;
+  gap: 0.8rem;
+  border-color: var(--border);
+  background: var(--workshop-wall);
+  box-shadow: 0 2px 0 var(--panel-depth);
+}
+
+.trash-workbench .cabinet-trash-row {
+  padding: 0.7rem;
+  border-color: var(--border);
+  border-block-end: 3px solid var(--workshop-wood);
+}
+
+.trash-workbench .trash-restore-button {
+  border-color: var(--game-frame);
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.trash-workbench .trash-restore-button:hover {
+  background: color-mix(in srgb, var(--active-bg) 80%, var(--game-frame));
+}
+
+@container (max-width: 37rem) {
+  .trash-workbench .cabinet-trash-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .trash-workbench .cabinet-trash-row .cabinet-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .trash-intro .page-header > div {
+    margin-inline-end: 11rem;
+  }
+}
+
+@media (width < 48rem) {
+  .trash-illustration {
+    inset: 0.4rem 4.45rem auto auto;
+    width: 4rem;
+    height: 2.8rem;
+  }
+
+  .trash-illustration img {
+    width: 2.55rem;
+  }
+
+  .trash-illustration::before,
+  .trash-illustration-box {
+    display: none;
+  }
+}

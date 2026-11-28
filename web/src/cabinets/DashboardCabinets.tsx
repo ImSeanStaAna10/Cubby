@@ -6,7 +6,7 @@ import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { CabinetEditor } from "./CabinetDialog";
 import { cabinetErrorMessage } from "./cabinets-api";
-import { useCabinetAccess } from "./use-cabinets";
+import { useCabinetAccess, useCabinetList } from "./use-cabinets";
 import "./cabinets.css";
 
 export function DashboardCabinets() {
@@ -15,6 +15,7 @@ export function DashboardCabinets() {
   const [view, setView] = useState<"room" | "list">("room");
   const queryClient = useQueryClient();
   const { client, listKey } = useCabinetAccess();
+  const cabinets = useCabinetList("active");
   const create = useMutation({
     mutationFn: client.create,
     onSuccess: async (cabinet) => {
@@ -55,6 +56,7 @@ export function DashboardCabinets() {
       <div className="cabinet-gallery-wall" data-view={view}>
         <CabinetCollection
           kind="active"
+          query={cabinets}
           empty={
             <div className="cabinet-gallery-empty">
               <div className="cabinet-empty-plot" aria-hidden="true">
