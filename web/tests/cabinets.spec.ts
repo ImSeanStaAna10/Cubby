@@ -31,6 +31,7 @@ async function cabinetFixture(
   page: Page,
   options: {
     failListOnce?: boolean;
+    failNextPageOnce?: boolean;
     failCreateOnce?: boolean;
     failRestoreOnce?: boolean;
     failBookmarkSaveOnce?: boolean;
@@ -38,6 +39,7 @@ async function cabinetFixture(
     failPhysicalItemSaveOnce?: boolean;
     failImageSaveOnce?: boolean;
     seedShelf?: (shelf: Shelf) => Entry[];
+    seedCabinets?: Record<string, string[]>;
   } = {},
 ) {
   const { jwt } = await mockAuth(page);
@@ -57,6 +59,31 @@ async function cabinetFixture(
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+  for (const [name, shelfNames] of Object.entries(options.seedCabinets ?? {})) {
+    const cabinet: Cabinet = {
+      id: randomUUID(),
+      name,
+      color: "#eb843d",
+      icon: "archive",
+      finish: "painted",
+      stickers: [],
+      trashedAt: null,
+      ...timestamps,
+    };
+    cabinets.set(cabinet.id, cabinet);
+    shelfNames.forEach((shelfName, position) => {
+      const shelf = {
+        id: randomUUID(),
+        cabinetId: cabinet.id,
+        name: shelfName,
+        position,
+        ...timestamps,
+      };
+      shelves.set(shelf.id, shelf);
+      for (const entry of options.seedShelf?.(shelf) ?? [])
+        entries.set(entry.id, entry);
+    });
+  }
   const listShelves = (cabinetId: string) =>
     [...shelves.values()]
       .filter((shelf) => shelf.cabinetId === cabinetId)
@@ -378,13 +405,18 @@ async function cabinetFixture(
         return fail(503);
       }
       const offset = Number(url.searchParams.get("offset") ?? "0");
+      const limit = Number(url.searchParams.get("limit") ?? "30");
+      if (!id && offset > 0 && options.failNextPageOnce) {
+        options.failNextPageOnce = false;
+        return fail(503);
+      }
       const items = [...cabinets.values()].filter(({ trashedAt }) =>
         id === "trash" ? trashedAt !== null : trashedAt === null,
       );
       return route.fulfill({
         json: {
-          items: items.slice(offset, offset + 30),
-          nextOffset: items.length > offset + 30 ? offset + 30 : null,
+          items: items.slice(offset, offset + limit),
+          nextOffset: items.length > offset + limit ? offset + limit : null,
         },
       });
     }
@@ -530,6 +562,15 @@ async function openEntryActions(page: Page, title: string) {
 }
 
 async function pickEntryView(shelf: Locator, name: string) {
+  await shelf.waitFor();
+  const picker = shelf.getByRole("combobox", {
+    name: "Entry type",
+    exact: true,
+  });
+  if (await picker.isVisible()) {
+    await picker.selectOption({ label: name });
+    return;
+  }
   await shelf
     .getByRole("group", { name: "Entry type", exact: true })
     .getByText(name, { exact: true })
@@ -551,13 +592,10 @@ test("switches the cabinet display and keeps Trash reachable from the room dock"
     .fill("Study room");
   await editor.getByRole("button", { name: "Create cabinet" }).click();
 
-  const display = page.getByRole("group", { name: "Cabinet display" });
-  await expect(
-    display.getByRole("button", { name: "Room view" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  const listView = display.getByRole("button", { name: "List view" });
-  await listView.press("Enter");
-  await expect(listView).toHaveAttribute("aria-pressed", "true");
+  const display = page.getByRole("combobox", { name: "Cabinet display" });
+  await expect(display).toHaveValue("room");
+  await display.selectOption({ label: "List view" });
+  await expect(display).toHaveValue("list");
   await expect(page.locator(".cabinet-gallery-wall")).toHaveAttribute(
     "data-view",
     "list",
@@ -580,6 +618,150 @@ test("switches the cabinet display and keeps Trash reachable from the room dock"
   await expect(
     page.getByRole("heading", { name: "Trash is empty" }),
   ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("pages mobile cabinets and reuses cabinet and shelf requests on return", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page, {
+    failNextPageOnce: true,
+    seedCabinets: {
+      "Cabinet 1": [],
+      "Cabinet 2": [],
+      "Cabinet 3": [],
+      "Cabinet 4": [],
+      "Cabinet 5": [],
+      "Cabinet 6": [],
+      "Cabinet 7": ["References", "Watch later", "Supplies"],
+    },
+    seedShelf: ({ id, name, createdAt, updatedAt }) => [
+      {
+        id: randomUUID(),
+        shelfId: id,
+        createdAt,
+        updatedAt,
+        trashedAt: null,
+        type: "bookmark",
+        title: name + " link",
+        description: null,
+        url: "https://example.org/",
+        hostname: "example.org",
+      },
+    ],
+  });
+  const reads: URL[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/"))
+      reads.push(url);
+  });
+
+  await login(page);
+  const pages = page.getByRole("navigation", { name: "Cabinet pages" });
+  const next = pages.getByRole("button", { name: "Next cabinet page" });
+  const previous = pages.getByRole("button", { name: "Previous cabinet page" });
+  const cards = page.locator(".cabinet-grid").getByRole("link");
+  await expect(cards).toHaveCount(6);
+  await next.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not load the next page",
+  );
+  await expect(cards).toHaveCount(6);
+  await next.press("Enter");
+  await expect(pages.getByRole("status")).toHaveText("Page 2");
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(cards).toHaveCount(6);
+  await next.click();
+  const card = page.getByRole("link", { name: "Cabinet 7", exact: true });
+  await expect(card).toBeVisible();
+
+  const detailPath = "/api" + (await card.getAttribute("href"));
+  let releaseDetail = () => {};
+  const waitForDetail = new Promise<void>((resolve) => {
+    releaseDetail = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === detailPath,
+    async (route) => {
+      await waitForDetail;
+      await route.fallback();
+    },
+  );
+  const detailResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === detailPath,
+  );
+  try {
+    await card.click();
+    await expect(
+      page.getByRole("heading", { name: "Cabinet 7" }),
+    ).toBeVisible();
+    await expect(page.getByText("Loading cabinet…")).toHaveCount(0);
+  } finally {
+    releaseDetail();
+  }
+  await detailResponse;
+
+  const open = page.getByRole("button", { name: "Open cabinet", exact: true });
+  const wardrobe = page.locator('.cabinet-scene[data-variant="showcase"]');
+  const compartment = page.getByRole("combobox", { name: "Show compartment" });
+  const entryReads = () =>
+    reads.filter((url) => url.pathname === "/api/entries");
+  await open.click();
+  await expect(
+    wardrobe.getByRole("button", {
+      name: "Find References link on this shelf",
+    }),
+  ).toBeVisible();
+  await expect.poll(() => entryReads().length).toBe(5);
+  await compartment.selectOption({ label: "3 / 3 · Supplies" });
+  await wardrobe
+    .getByRole("button", { name: "Find Supplies link on this shelf" })
+    .click();
+  const supplySheet = page.getByRole("dialog", {
+    name: "Supplies",
+    exact: true,
+  });
+  await expect(
+    supplySheet.getByRole("combobox", { name: "Entry type" }),
+  ).toHaveValue("bookmark");
+  await expect.poll(() => entryReads().length).toBe(10);
+  expect(
+    new Set(entryReads().map((url) => url.searchParams.get("shelfId"))).size,
+  ).toBe(2);
+  expect(
+    reads.some((url) => url.pathname === "/api/entries/classification"),
+  ).toBe(false);
+  await supplySheet.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.getByRole("link", { name: "Your cabinets", exact: true }).click();
+  await expect(pages.getByRole("status")).toHaveText("Page 2");
+  await card.click();
+  await expect(page.getByText("Loading cabinet…")).toHaveCount(0);
+  await open.click();
+  await expect(
+    wardrobe.getByRole("button", {
+      name: "Find References link on this shelf",
+    }),
+  ).toBeVisible();
+  expect(reads.filter((url) => url.pathname === detailPath)).toHaveLength(1);
+  expect(
+    reads.filter((url) => url.pathname === detailPath + "/shelves"),
+  ).toHaveLength(1);
+  expect(
+    reads.filter((url) => url.pathname === detailPath + "/photo"),
+  ).toHaveLength(1);
+  expect(entryReads()).toHaveLength(10);
+  expect(
+    reads
+      .filter((url) => url.pathname === "/api/cabinets")
+      .map((url) => url.searchParams.get("offset")),
+  ).toEqual(["0", "6", "6"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
@@ -778,6 +960,11 @@ test("opens a saved wardrobe object at its inventory row and switches shelves in
   await shelf.click();
   const supplies = page.getByRole("complementary", { name: "Supplies" });
   await expect(supplies).toBeVisible();
+  const nextShelf = supplies.getByRole("button", { name: "Next shelf" });
+  await nextShelf.press("Enter");
+  const plans = page.getByRole("complementary", { name: "Plans" });
+  await expect(plans.getByRole("button", { name: "Next shelf" })).toBeFocused();
+  await plans.getByRole("button", { name: "Previous shelf" }).click();
   await supplies.getByRole("button", { name: "Close shelf details" }).click();
   await expect(search).toHaveValue("suppl");
   await expect(shelf).toBeFocused();
@@ -791,11 +978,20 @@ test("opens a saved wardrobe object at its inventory row and switches shelves in
   await expect(
     page.getByRole("button", { name: "Close cabinet" }),
   ).toBeFocused();
+  await page
+    .getByRole("combobox", { name: "Show compartment" })
+    .selectOption("0");
   await shelfTrigger.click();
   const sheet = page.getByRole("dialog", { name: "References" });
   const switcher = sheet.getByRole("combobox", { name: "Switch shelf" });
   await switcher.selectOption({ label: "Supplies" });
   await expect(page.getByRole("dialog", { name: "Supplies" })).toBeVisible();
+  await page.getByRole("button", { name: "Previous shelf" }).click();
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: "Previous shelf" }),
+  ).toBeDisabled();
+  await switcher.selectOption({ label: "Supplies" });
   await expect(
     page.getByText("This shelf is empty", { exact: true }),
   ).toBeVisible();
@@ -950,18 +1146,27 @@ for (const { width, theme } of [
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
     const filters = page.getByRole("group", { name: "Filter by type" });
     const all = filters.getByRole("radio", { name: "All", exact: true });
-    await expect(all).toBeChecked();
+    const typePicker = filters.getByRole("combobox", {
+      name: "Filter by type",
+    });
+    if (width === 320) await expect(typePicker).toHaveValue("all");
+    else await expect(all).toBeChecked();
     await expect(page.getByText("No trashed bookmarks")).toHaveCount(0);
     await expect(page.getByText("Trash is empty")).toHaveCount(0);
-    await all.press("ArrowRight");
-    await expect(
-      filters.getByRole("radio", { name: "Cabinets" }),
-    ).toBeChecked();
+    if (width === 320) await typePicker.selectOption("cabinet");
+    else {
+      await all.press("ArrowRight");
+      await expect(
+        filters.getByRole("radio", { name: "Cabinets" }),
+      ).toBeChecked();
+    }
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
-    await filters.getByText("Links", { exact: true }).click();
+    if (width === 320) await typePicker.selectOption("bookmark");
+    else await filters.getByText("Links", { exact: true }).click();
     await expect(page.getByText("No trashed bookmarks")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
-    await filters.getByText("All", { exact: true }).click();
+    if (width === 320) await typePicker.selectOption("all");
+    else await filters.getByText("All", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -2041,16 +2246,16 @@ test("adds, classifies, filters, and moves an entry from the shelf menu", async 
     dialog("Inbox").getByRole("list", { name: "Category and tags" }),
   ).toContainText("Projects");
 
-  const notesTab = dialog("Inbox").getByRole("radio", { name: "Notes" });
-  const linksTab = dialog("Inbox").getByRole("radio", { name: "Links" });
-  await expect(notesTab).toBeChecked();
-  await notesTab.press("ArrowLeft");
-  await expect(linksTab).toBeChecked();
+  const typePicker = dialog("Inbox").getByRole("combobox", {
+    name: "Entry type",
+  });
+  await expect(typePicker).toHaveValue("note");
+  await typePicker.selectOption({ label: "Links" });
   await expect(
     dialog("Inbox").getByRole("heading", { name: "Cabinet sketch" }),
   ).toHaveCount(0);
-  await linksTab.press("ArrowRight");
-  await expect(notesTab).toBeChecked();
+  await typePicker.selectOption({ label: "Notes" });
+  await expect(typePicker).toHaveValue("note");
   const filters = dialog("Inbox").getByLabel("Filters", { exact: true });
   await filters.click();
   const categoryField = dialog("Inbox").getByRole("combobox", {

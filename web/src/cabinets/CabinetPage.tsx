@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowLeft,
@@ -16,10 +17,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useBookmarkAccess } from "../entries/use-entries";
 import type { Entry } from "../entries/entries-api";
+import { useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCompanions } from "./CabinetCompanions";
 import { CabinetCustomize } from "./CabinetCustomize";
@@ -30,7 +31,11 @@ import {
   ShelfEditor,
 } from "./CabinetDialog";
 import { cabinetErrorMessage, cabinetErrorStatus } from "./cabinets-api";
-import type { CabinetFields, Shelf } from "./cabinets-api";
+import type {
+  CabinetFields,
+  CabinetPage as CabinetListPage,
+  Shelf,
+} from "./cabinets-api";
 import { ShelfPreview } from "./ShelfPreview";
 import { ShelfInventoryIndex } from "./ShelfInventoryIndex";
 import { readShelfLink } from "./shelf-link";
@@ -48,8 +53,6 @@ type ShelfAction =
 type ShelfDialog =
   { kind: "add" } | { kind: "rename" | "delete"; shelf: Shelf };
 
-const shelvesPerView = 3;
-
 export function CabinetPage() {
   const { cabinetId } = useParams();
   return cabinetId ? <CabinetDetails key={cabinetId} id={cabinetId} /> : null;
@@ -63,12 +66,15 @@ function CabinetDetails({ id }: { id: string }) {
   const { scopeKey: entryScope } = useBookmarkAccess();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { state: roomState } = useLocation();
+  const compact = useMediaQuery("(width < 48rem)");
+  const shelvesPerView = compact ? 1 : 3;
   const [dialog, setDialog] = useState<"edit" | "trash" | "photo" | null>(null);
   const [preview, setPreview] = useState<{
     shelfId: string;
     entry?: Pick<Entry, "id" | "type">;
   } | null>(null);
-  const [shelfPage, setShelfPage] = useState(0);
+  const [shelfPosition, setShelfPosition] = useState(0);
   const [inventorySearch, setInventorySearch] = useState("");
   const shelfTrigger = useRef<HTMLButtonElement>(null);
   const doors = useRef<HTMLButtonElement>(null);
@@ -84,7 +90,26 @@ function CabinetDetails({ id }: { id: string }) {
     },
     onSuccess: async (updated, change) => {
       setDialog(null);
-      void queryClient.invalidateQueries({ queryKey: listKey });
+      const activeListKey = [...listKey, "active"];
+      await queryClient.cancelQueries({ queryKey: activeListKey, exact: true });
+      queryClient.setQueryData<InfiniteData<CabinetListPage>>(
+        activeListKey,
+        (cached) => {
+          if (!cached) return cached;
+          return {
+            ...cached,
+            pages: cached.pages.map((page) => ({
+              ...page,
+              items: updated
+                ? page.items.map((cabinet) =>
+                    cabinet.id === id ? updated : cabinet,
+                  )
+                : page.items.filter((cabinet) => cabinet.id !== id),
+            })),
+          };
+        },
+        { updatedAt: queryClient.getQueryState(activeListKey)?.dataUpdatedAt },
+      );
       if (updated) {
         await queryClient.cancelQueries({ queryKey: detailKey, exact: true });
         queryClient.setQueryData<typeof updated>(detailKey, (cached) =>
@@ -92,10 +117,8 @@ function CabinetDetails({ id }: { id: string }) {
         );
         setNotice("Cabinet updated.");
       } else if (change.kind === "trash") {
-        void queryClient.invalidateQueries({
-          queryKey: detailKey,
-          refetchType: "none",
-        });
+        void queryClient.invalidateQueries({ queryKey: listKey });
+        queryClient.removeQueries({ queryKey: detailKey });
         void queryClient.invalidateQueries({
           queryKey: entryScope,
           refetchType: "none",
@@ -137,7 +160,10 @@ function CabinetDetails({ id }: { id: string }) {
     0,
     Math.ceil((shelves?.length ?? 0) / shelvesPerView) - 1,
   );
-  const visiblePage = Math.min(shelfPage, lastShelfPage);
+  const visiblePage = Math.min(
+    Math.floor(shelfPosition / shelvesPerView),
+    lastShelfPage,
+  );
   const shelfStart = visiblePage * shelvesPerView;
   const visibleShelves = shelves?.slice(
     shelfStart,
@@ -170,7 +196,7 @@ function CabinetDetails({ id }: { id: string }) {
   function showShelf(shelfId: string, entry?: Entry) {
     const index = shelves?.findIndex((shelf) => shelf.id === shelfId) ?? -1;
     if (index < 0) return;
-    setShelfPage(Math.floor(index / shelvesPerView));
+    setShelfPosition(index);
     setPreview({ shelfId, entry: entry && { id: entry.id, type: entry.type } });
   }
 
@@ -184,6 +210,7 @@ function CabinetDetails({ id }: { id: string }) {
   }
   const status = cabinetErrorStatus(cabinet.error);
   const missing = status === 404 || status === 400;
+  const showCabinet = item && !missing && status !== 401 && status !== 403;
   const modal = {
     pending: action.isPending,
     onClose: () => setDialog(null),
@@ -197,14 +224,18 @@ function CabinetDetails({ id }: { id: string }) {
 
   return (
     <div className="workshop-page cabinet-detail">
-      <header className="cabinet-detail-header">
-        <Link className="cabinet-back" to="/dashboard">
+      <header className="workshop-banner cabinet-detail-header">
+        <Link className="cabinet-back" to="/dashboard" state={roomState}>
           <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
         </Link>
-        <div className="page-header">
-          <div className="cabinet-detail-title">
+        <div className="cabinet-detail-heading">
+          <div className="page-header cabinet-detail-title">
             <h1>
-              {missing ? "Cabinet unavailable" : (item?.name ?? "Cabinet")}
+              {missing
+                ? "Cabinet unavailable"
+                : showCabinet
+                  ? item.name
+                  : "Cabinet"}
             </h1>
             <p
               className={
@@ -218,8 +249,7 @@ function CabinetDetails({ id }: { id: string }) {
                   : "Open the doors to browse your shelves."}
             </p>
           </div>
-          <ThemeToggle />
-          {item && !missing && (
+          {showCabinet && (
             <div
               className="cabinet-detail-tools"
               role="group"
@@ -266,7 +296,7 @@ function CabinetDetails({ id }: { id: string }) {
           <Trash2 size={17} aria-hidden="true" /> Open Trash
         </Link>
       )}
-      {item && !missing && (
+      {showCabinet && (
         <>
           <div className="cabinet-stage-layout">
             <div className="cabinet-workbench">
@@ -322,20 +352,42 @@ function CabinetDetails({ id }: { id: string }) {
                     type="button"
                     aria-label="Previous compartments"
                     disabled={visiblePage === 0}
-                    onClick={() => setShelfPage(visiblePage - 1)}
+                    onClick={() =>
+                      setShelfPosition(shelfStart - shelvesPerView)
+                    }
                   >
                     <ChevronLeft size={17} aria-hidden="true" />
                   </button>
-                  <span aria-live="polite">
-                    Shelves {shelfStart + 1}–
-                    {shelfStart + visibleShelves.length} of {shelves?.length}
-                  </span>
+                  {compact && shelves ? (
+                    <select
+                      className="compact-select wardrobe-page-select"
+                      aria-label="Show compartment"
+                      value={shelfStart}
+                      onChange={(event) =>
+                        setShelfPosition(Number(event.target.value))
+                      }
+                    >
+                      {shelves.map((shelf, index) => (
+                        <option key={shelf.id} value={index}>
+                          {index + 1} / {shelves.length} ·{" "}
+                          {readShelfLink(shelf.name)?.title ?? shelf.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span aria-live="polite">
+                      Shelves {shelfStart + 1}–
+                      {shelfStart + visibleShelves.length} of {shelves?.length}
+                    </span>
+                  )}
                   <button
                     className="cabinet-icon-button"
                     type="button"
                     aria-label="Next compartments"
                     disabled={visiblePage === lastShelfPage}
-                    onClick={() => setShelfPage(visiblePage + 1)}
+                    onClick={() =>
+                      setShelfPosition(shelfStart + shelvesPerView)
+                    }
                   >
                     <ChevronRight size={17} aria-hidden="true" />
                   </button>

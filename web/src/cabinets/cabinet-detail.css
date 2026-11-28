@@ -5,19 +5,17 @@
 .cabinet-detail-header {
   display: grid;
   gap: 0.3rem;
-  padding-block-end: 0.85rem;
-  border-block-end: 1px solid var(--border);
 }
 
 .cabinet-detail-header .cabinet-back {
   font-size: 0.86rem;
 }
 
-.cabinet-detail-header .page-header {
+.cabinet-detail-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: start;
-  gap: 0.7rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--workshop-control-gap);
 }
 
 .cabinet-detail-title h1 {
@@ -36,12 +34,6 @@
   .cabinet-detail-guidance {
     display: none;
   }
-}
-
-.cabinet-detail-header .theme-toggle {
-  width: 2.75rem;
-  height: 2.75rem;
-  justify-self: end;
 }
 
 .cabinet-detail-tools {
@@ -215,6 +207,11 @@
   font: 800 0.85rem/1.2 var(--display-font);
 }
 
+.wardrobe-page-select {
+  flex: 1;
+  width: 0;
+}
+
 .cabinet-detail .cabinet-interior-panel .cabinet-shelf {
   padding-inline: 0.38rem;
   border: 0;
@@ -243,8 +240,8 @@
 }
 
 @media (width < 48rem) {
-  .cabinet-detail-header .page-header {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .cabinet-detail-heading {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cabinet-detail-tools {
@@ -278,8 +275,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .cabinet-furniture-shelf-button[aria-pressed="true"]
+    .cabinet-furniture-shelf-label {
+    animation: shelf-name-set var(--motion-reveal) var(--motion-ease) backwards;
+  }
+
   .cabinet-wave-reply span {
     animation: cabinet-interior-arrive var(--motion-reveal) var(--motion-ease)
       backwards;
+  }
+}
+
+@keyframes shelf-name-set {
+  from {
+    translate: 0 -2px;
+    rotate: -3deg;
   }
 }

@@ -14,7 +14,7 @@ export function ThemeToggle() {
       aria-label={"Switch to " + nextTheme + " mode"}
       onClick={() => setTheme(nextTheme)}
     >
-      <Icon aria-hidden="true" size={21} />
+      <Icon key={nextTheme} aria-hidden="true" size={21} />
     </button>
   );
 }

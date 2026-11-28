@@ -1,12 +1,9 @@
 .dashboard-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--game-frame);
-  border-block-end: 4px solid var(--workshop-wood);
-  border-radius: var(--workshop-radius);
   background: var(--game-night);
-  box-shadow: 0 2px 0 var(--panel-depth);
 }
 
 .dashboard-intro {
@@ -16,11 +13,6 @@
   gap: var(--workshop-gap);
   min-width: 0;
   padding: clamp(1.1rem, 3.2vw, 2.5rem);
-}
-
-.dashboard-intro .page-header {
-  width: 100%;
-  gap: 0.7rem;
 }
 
 .dashboard-intro .page-header h1 {
@@ -34,13 +26,6 @@
   max-width: 29ch;
   margin-block-start: 0.8rem;
   color: var(--game-cream-muted);
-}
-
-.dashboard-intro .theme-toggle {
-  border-color: var(--game-highlight);
-  background: var(--game-cream);
-  color: var(--game-night);
-  box-shadow: 0 2px 0 var(--game-frame);
 }
 
 .dashboard-intro :focus-visible {

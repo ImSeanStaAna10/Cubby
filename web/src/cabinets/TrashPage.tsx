@@ -28,6 +28,7 @@ import {
   usePhysicalItemAccess,
   usePhysicalItemList,
 } from "../entries/use-entries";
+import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { ConfirmCabinetAction } from "./CabinetDialog";
@@ -55,6 +56,7 @@ type TrashFilter = (typeof trashFilters)[number]["value"];
 export function TrashPage() {
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
+  const compact = useMediaQuery(compactControlsMedia);
   const arrivingCabinet = (state as { undoCabinet?: TrashCabinet } | null)
     ?.undoCabinet;
   const [undoCabinet, setUndoCabinet] = useState<TrashCabinet | null>(
@@ -63,6 +65,7 @@ export function TrashPage() {
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState<TrashCabinet | null>(null);
   const [filter, setFilter] = useState<TrashFilter>("all");
+  const [cabinetPage, setCabinetPage] = useState(0);
   const cabinetHeading = useRef<HTMLHeadingElement>(null);
   const { client, listKey, cabinetKey } = useCabinetAccess();
   const bookmarkAccess = useBookmarkAccess();
@@ -161,14 +164,16 @@ export function TrashPage() {
 
   return (
     <div className="workshop-page">
-      <div className="trash-intro">
-        <Link className="cabinet-back" to="/dashboard">
-          <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
-        </Link>
-        <PageHeader
-          title="Trash"
-          description="Restore cabinets and items you moved here, or delete them for good."
-        />
+      <div className="workshop-banner trash-intro">
+        <div className="trash-intro-copy">
+          <Link className="cabinet-back" to="/dashboard">
+            <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
+          </Link>
+          <PageHeader
+            title="Trash"
+            description="Restore cabinets and items you moved here, or delete them for good."
+          />
+        </div>
         <div className="trash-illustration" aria-hidden="true">
           <div className="trash-illustration-box">
             <RotateCcw size={30} strokeWidth={2.3} />
@@ -179,23 +184,41 @@ export function TrashPage() {
       <div className="trash-workbench">
         <fieldset className="trash-filters">
           <legend>Filter by type</legend>
-          <div className="trash-filter-options">
-            {trashFilters.map(({ value, label, Icon }) => (
-              <label className="trash-filter" key={value}>
-                <input
-                  type="radio"
-                  name="trash-type"
-                  value={value}
-                  checked={filter === value}
-                  onChange={() => setFilter(value)}
-                />
-                <span>
-                  <Icon size={17} aria-hidden="true" />
-                  {label}
-                </span>
-              </label>
-            ))}
-          </div>
+          {compact ? (
+            <label className="mobile-picker">
+              <span className="sr-only">Filter by type</span>
+              <select
+                value={filter}
+                onChange={(event) =>
+                  setFilter(event.target.value as TrashFilter)
+                }
+              >
+                {trashFilters.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="trash-filter-options">
+              {trashFilters.map(({ value, label, Icon }) => (
+                <label className="trash-filter" key={value}>
+                  <input
+                    type="radio"
+                    name="trash-type"
+                    value={value}
+                    checked={filter === value}
+                    onChange={() => setFilter(value)}
+                  />
+                  <span>
+                    <Icon size={17} aria-hidden="true" />
+                    {label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
         </fieldset>
         {filter === "all" && allQueries.some((query) => query.isPending) && (
           <p className="trash-loading" role="status">
@@ -258,6 +281,7 @@ export function TrashPage() {
               <CabinetCollection
                 kind="trash"
                 query={cabinets}
+                pagination={{ index: cabinetPage, onChange: setCabinetPage }}
                 empty={
                   filter === "cabinet" && (
                     <div className="cabinet-empty">

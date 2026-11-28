@@ -25,7 +25,7 @@ export type Shelf = {
   updatedAt: string;
 };
 export type CabinetListKind = "active" | "trash";
-type CabinetPage = { items: Cabinet[]; nextOffset: number | null };
+export type CabinetPage = { items: Cabinet[]; nextOffset: number | null };
 type CabinetPhoto = { photoUrl: string | null };
 
 export function cabinetApi(accessToken: string) {
@@ -44,13 +44,14 @@ export function cabinetApi(accessToken: string) {
         kind === "trash" ? "/cabinets/trash" : "/cabinets",
         {
           ...config,
-          params: { offset },
+          params: { offset, limit: 6 },
           signal,
         },
       );
       if (
         !Array.isArray(data?.items) ||
-        (data.nextOffset !== null && !Number.isSafeInteger(data.nextOffset))
+        (data.nextOffset !== null &&
+          (!Number.isSafeInteger(data.nextOffset) || data.nextOffset <= offset))
       ) {
         throw new Error("Invalid cabinet list.");
       }

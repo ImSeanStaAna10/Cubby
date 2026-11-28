@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useContext } from "react";
 import { useAuth } from "../auth/session-context";
+import { browsingCache } from "../browsing-cache";
 import {
   bookmarksApi,
   entryOrganizationApi,
@@ -81,9 +82,7 @@ function useEntryList<Item>(
     queryFn: ({ pageParam, signal }) => client.list(request, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: ({ nextOffset }) => nextOffset,
-    staleTime: 30_000,
-    gcTime: 120_000,
-    retry: false,
+    ...browsingCache,
   });
 }
 
@@ -99,13 +98,13 @@ export function useEntryOrganization() {
   };
 }
 
-export function useEntryLabels() {
+export function useEntryLabels(enabled: boolean) {
   const { client, labelsKey } = useEntryOrganization();
   return useQuery({
     queryKey: labelsKey,
     queryFn: ({ signal }) => client.labels(signal),
-    staleTime: 30_000,
-    retry: false,
+    ...browsingCache,
+    enabled,
   });
 }
 

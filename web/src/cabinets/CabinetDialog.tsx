@@ -36,7 +36,7 @@ export function CabinetDialog({
     const trigger = document.activeElement;
     dialog?.showModal();
     const firstControl = sheet
-      ? dialog?.querySelector<HTMLElement>(".cabinet-dialog-header button")
+      ? dialog?.querySelector<HTMLElement>("[data-dialog-close]")
       : (dialog?.querySelector<HTMLElement>("[data-dialog-initial]") ??
         dialog?.querySelector<HTMLElement>('input[type="text"]') ??
         dialog?.querySelector<HTMLElement>("[data-dialog-cancel]"));
@@ -68,16 +68,17 @@ export function CabinetDialog({
     >
       <header className="cabinet-dialog-header">
         <h2 id={titleId}>{title}</h2>
-        {headerAction}
         <button
           type="button"
           className="cabinet-icon-button"
+          data-dialog-close
           aria-label="Close dialog"
           disabled={pending}
           onClick={onClose}
         >
           <X size={20} aria-hidden="true" />
         </button>
+        {headerAction}
       </header>
       {children}
     </dialog>

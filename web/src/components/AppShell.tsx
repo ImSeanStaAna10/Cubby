@@ -12,6 +12,7 @@ import type { VerifiedAccount } from "../auth/account-api";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
 import { BrandLink } from "./BrandLink";
+import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { label: "Room", to: "/dashboard", icon: House },
@@ -75,27 +76,30 @@ export function AppShell() {
             ))}
           </nav>
 
-          <Link
-            className="shell-profile"
-            to="/settings"
-            aria-label="Open profile settings"
-          >
-            <span className="shell-profile-avatar">
-              <ProfileAvatar
-                displayName={displayName}
-                email={account.email}
-                url={profile.data?.avatarUrl ?? null}
+          <div className="shell-utilities">
+            <ThemeToggle />
+            <Link
+              className="shell-profile"
+              to="/settings"
+              aria-label="Open profile settings"
+            >
+              <span className="shell-profile-avatar">
+                <ProfileAvatar
+                  displayName={displayName}
+                  email={account.email}
+                  url={profile.data?.avatarUrl ?? null}
+                />
+              </span>
+              <span className="shell-profile-label">
+                {displayName ?? "Your profile"}
+              </span>
+              <ArrowUpRight
+                className="shell-profile-arrow"
+                size={16}
+                aria-hidden="true"
               />
-            </span>
-            <span className="shell-profile-label">
-              {displayName ?? "Your profile"}
-            </span>
-            <ArrowUpRight
-              className="shell-profile-arrow"
-              size={16}
-              aria-hidden="true"
-            />
-          </Link>
+            </Link>
+          </div>
         </div>
       </header>
 
