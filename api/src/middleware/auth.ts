@@ -8,7 +8,7 @@ export type AuthLocals = { authUser: AuthenticatedUser; accessToken: string };
 
 const bearerPattern =
   /^Bearer[ \t]+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i;
-
+//send authorize
 function sendUnauthorized(response: Response) {
   response.set("WWW-Authenticate", "Bearer");
   response.status(401).json({
