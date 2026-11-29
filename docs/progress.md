@@ -105,6 +105,11 @@
 - The shelf drawer integrates the shelf picker in its header, uses file dividers for entry types, and places bookmark actions beside the title. The active wardrobe object and focused inventory row share a visible highlight.
 - Dark mode uses charcoal surfaces with lavender selection and brass controls. Cabinet doors, shelf objects, and the drawer use short transform and opacity animations with reduced-motion support. The desktop cabinet keeps its position and width when a shelf opens.
 - Shelf inventory has a desktop shelf index with search for larger cabinets. The drawer uses collapsible, type-labeled dividers that show entry counts and preserve keyboard navigation.
+- The app uses a painted farm for light mode and a starry countryside for dark mode. Portrait WebP crops reduce download size on phones, and theme changes keep text and controls on readable surfaces.
+- Room, Cabinet, Trash, and Settings share banner spacing, panel colors, and a header theme switch. Settings previews use the same farm and night art. Cabinet tiles light up on hover or focus, and small animations for the drawer, tool menus, and navigation respect reduced motion.
+- The inventory drawer and mobile sheet add Previous and Next to the shelf picker. Both show the shelf position and preserve keyboard focus when switching shelves.
+- Room and Trash fetch cabinets six at a time. Mobile uses dropdowns for display mode, Trash type, and shelf entry type, and loads illustrated objects only for the compartment on screen. Returning from a cabinet restores the Room page and display mode when cached.
+- Cabinet, shelf, and entry browsing data stays fresh for two minutes and in memory for up to ten minutes while unused. The Room record renders a cabinet shell while the first detail request runs. Edits update the cached record, Trash removes the cached active cabinet, and signed URLs keep their separate refresh settings.
 - All 39 Playwright feature checks passed locally. The checks cover the wardrobe shortcuts and shelf picker, keyboard focus, the on-demand wave, reduced motion, cabinet and entry flows, and image uploads with fixtures. Desktop and mobile screenshots also passed visual review.
 
 ## Render deployment setup
