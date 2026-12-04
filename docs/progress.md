@@ -138,7 +138,8 @@
 
 - The approved $0 hosting plan runs FastAPI on Render Free and calls Cloudflare Workers AI directly for text and vision. The AI routes preserve the existing request and success shapes and report usage limits with a manual fallback. [Deployment runbook](cubby-bot-deploy.md) · [Decision](architecture/decisions/ADR-015-hosted-ai-provider.md)
 - All 11 FastAPI tests passed with fixture responses, including provider selection, authenticated text and image requests, quota exhaustion, and invalid results. GitHub API and Web CI passed on the integration commit.
-- Local FastAPI returned `200` for a synthetic Taglish move command, a pasted bookmark link, and a generated WebP screenshot through live Cloudflare inference. It found both inventory lines in the image, and it returned `401` to a request without a service token. The three model calls took about 12 to 25 seconds. Deploying the FastAPI service and enabling the AI controls on Render are pending.
+- Local FastAPI returned `200` for a synthetic Taglish move command, a pasted bookmark link, and a generated WebP screenshot through live Cloudflare inference. It found both inventory lines in the image, and it returned `401` to a request without a service token. The three model calls took about 12 to 25 seconds.
+- Render deployed the Free FastAPI service, Express, and the frontend from `094513a`. Hosted FastAPI returned `200` for a synthetic Taglish bookmark draft and read both inventory lines in the sample WebP. Express health returned `200` and both public AI routes returned `401` without a user session. An Express fixture with authenticated test context also returned a reviewable bookmark draft through hosted FastAPI. The deployed dashboard serves the Cubby Bot launcher and Cloudflare disclosures for both AI tools.
 
 ## Render deployment setup
 
@@ -149,8 +150,7 @@
 
 ## Next
 
-1. Deploy the Render Free FastAPI service and verify hosted text and image inference before enabling the production feature flag. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
-2. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
+1. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
 
@@ -159,6 +159,7 @@
 3. Verify the [Physical Items workflow](entry-physical-items-spec.md) with a signed-in hosted account.
 4. Verify [entry organization](entry-organization-spec.md) with a signed-in hosted account.
 5. Save, open, trash, and restore a photo in the hosted Images flow. Verify real mobile camera capture on a supported device.
+6. Open Cubby Bot and Smart Add from a signed-in hosted browser session. Verify draft review and manual save with sample content. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
 
 ## Carried forward
 
