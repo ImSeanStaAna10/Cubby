@@ -5,11 +5,12 @@ import { EnvironmentError, readEnvironment } from "./config/env.js";
 import { createPrisma } from "./database/prisma.js";
 import { createPrivateImageStorage } from "./media/private-image-storage.js";
 import { createSupabaseTokenVerifier } from "./modules/auth/auth.service.js";
+import { createCubbyPlanner } from "./modules/cubby/cubby-plan.js";
+import { createImageAnalyzer } from "./modules/entries/smart-add.service.js";
 
 async function start() {
-  const { databaseUrl, port, supabaseAuth, webOrigin } = readEnvironment(
-    process.env,
-  );
+  const { databaseUrl, port, supabaseAuth, webOrigin, smartAdd } =
+    readEnvironment(process.env);
   const prisma = createPrisma(databaseUrl);
   const verifier = supabaseAuth
     ? createSupabaseTokenVerifier(supabaseAuth)
@@ -41,6 +42,8 @@ async function start() {
           "Image storage is unavailable. Try again.",
         )
       : undefined,
+    createImageAnalyzer(smartAdd),
+    createCubbyPlanner(smartAdd),
   ).listen(port);
   await once(server, "listening");
   console.log("Cubby API listening on port", port);

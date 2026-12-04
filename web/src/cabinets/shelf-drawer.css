@@ -204,7 +204,7 @@
   border-radius: 0.8rem 0.8rem 0 0;
 }
 
-:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .cabinet-dialog-header {
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) > .cabinet-dialog-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--workshop-control-gap);
@@ -215,7 +215,7 @@
 
 .cabinet-detail
   :is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
-  .cabinet-dialog-header
+  > .cabinet-dialog-header
   h2 {
   min-width: 0;
   padding-inline-start: 0.45rem;
@@ -224,7 +224,7 @@
 }
 
 .wardrobe-shelf-switch,
-:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) .cabinet-dialog-header button,
+:is(.cabinet-shelf-panel, .cabinet-shelf-sheet) > .cabinet-dialog-header button,
 .cabinet-shelf-back {
   display: inline-flex;
   min-width: var(--control-size);
@@ -280,14 +280,14 @@
 
 .wardrobe-shelf-switch:focus-within,
 :is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
-  .cabinet-dialog-header
+  > .cabinet-dialog-header
   button:focus-visible {
   outline: 2px solid var(--drawer-title);
   outline-offset: 2px;
 }
 
 :is(.cabinet-shelf-panel, .cabinet-shelf-sheet)
-  .cabinet-dialog-header
+  > .cabinet-dialog-header
   button:hover,
 .wardrobe-shelf-switch:hover,
 .cabinet-shelf-back:hover {

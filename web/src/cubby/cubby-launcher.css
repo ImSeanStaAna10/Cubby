@@ -1,0 +1,59 @@
+.cubby-launcher {
+  position: fixed;
+  z-index: 5;
+  inset-inline-end: clamp(0.9rem, 3vw, 2rem);
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.35rem;
+  min-height: 3.35rem;
+  border: 1px solid var(--press-edge);
+  border-radius: 1.1rem;
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  box-shadow:
+    0 3px 0 var(--press-edge),
+    var(--shadow);
+  font-family: var(--display-font);
+  font-weight: 900;
+}
+
+.cubby-launcher img {
+  width: 2.55rem;
+  height: 2.55rem;
+  object-fit: contain;
+}
+
+.cubby-loading {
+  position: fixed;
+  z-index: 6;
+  bottom: 9.5rem;
+  inset-inline-end: 1rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface);
+}
+
+@media (width < 48rem) {
+  .cubby-launcher {
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+    min-height: 3rem;
+    padding-inline: 0.36rem 0.65rem;
+    font-size: 0.85rem;
+  }
+  .cubby-launcher img {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cubby-launcher img {
+    transition: transform var(--motion-quick) var(--motion-ease);
+  }
+  .cubby-launcher:is(:hover, :focus-visible) img {
+    transform: translateY(-0.13rem) rotate(-8deg);
+  }
+}

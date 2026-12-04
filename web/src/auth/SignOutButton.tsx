@@ -12,7 +12,7 @@ export function SignOutButton() {
     setFailed(false);
     setPending(true);
     try {
-      const { error } = await supabase.auth.signOut({ scope: "local" });
+      const { error } = await supabase.signOut({ scope: "local" });
       setFailed(Boolean(error));
     } catch {
       setFailed(true);

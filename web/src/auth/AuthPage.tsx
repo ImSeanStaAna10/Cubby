@@ -1,4 +1,4 @@
-import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
+import type { AuthError, GoTrueClient } from "@supabase/auth-js";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -116,7 +116,7 @@ function CredentialForm({
   client,
   mode,
 }: {
-  client: SupabaseClient;
+  client: GoTrueClient;
   mode: AccountMode;
 }) {
   const signup = mode === "signup";
@@ -142,7 +142,7 @@ function CredentialForm({
     setPending("email");
     try {
       const { data, error } = signup
-        ? await client.auth.signUp({
+        ? await client.signUp({
             email,
             password,
             options: {
@@ -150,7 +150,7 @@ function CredentialForm({
                 .href,
             },
           })
-        : await client.auth.signInWithPassword({ email, password });
+        : await client.signInWithPassword({ email, password });
 
       if (error?.code === "user_already_exists" && signup) {
         setConfirmation(true);
@@ -172,7 +172,7 @@ function CredentialForm({
     setFailure("");
 
     try {
-      const { error } = await client.auth.signInWithOAuth({
+      const { error } = await client.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: new URL(authCallbackPath, window.location.origin).href,

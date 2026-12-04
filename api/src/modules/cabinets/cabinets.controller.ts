@@ -108,6 +108,14 @@ export function cabinetController(service: CabinetService) {
       .status(201)
       .json(await service.createShelf(response.locals.authUser.id, id, name));
   };
+  const listShelfObjects: CabinetHandler = async (request, response) => {
+    response.json(
+      await service.listShelfObjects(
+        response.locals.authUser.id,
+        readId(request.params.shelfId),
+      ),
+    );
+  };
   const renameShelf: CabinetHandler = async (request, response) => {
     const id = readId(request.params.shelfId);
     const name = readShelfName(request.body);
@@ -142,6 +150,7 @@ export function cabinetController(service: CabinetService) {
     uploadPhoto,
     clearPhoto,
     listShelves,
+    listShelfObjects,
     createShelf,
     renameShelf,
     removeShelf,

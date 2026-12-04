@@ -8,6 +8,7 @@ type Environment = {
   databaseUrl: string;
   supabaseAuth?: SupabaseAuthConfig;
   webOrigin?: string;
+  smartAdd?: { origin: string; token: string };
 };
 
 export class EnvironmentError extends Error {}
@@ -54,6 +55,31 @@ export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
   }
 
   const settings: Environment = { port, databaseUrl };
+  const aiOrigin = env.SMART_ADD_ORIGIN?.trim();
+  const aiToken = env.SMART_ADD_TOKEN?.trim();
+  if (aiOrigin || aiToken) {
+    if (!aiOrigin || !aiToken) {
+      throw new EnvironmentError(
+        "SMART_ADD_ORIGIN and SMART_ADD_TOKEN must be set together.",
+      );
+    }
+    const local = URL.parse(aiOrigin);
+    const origin =
+      local?.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(local.hostname) &&
+      local.href === local.origin + "/"
+        ? local.origin
+        : readHttpsOrigin(
+            aiOrigin,
+            "SMART_ADD_ORIGIN must be an HTTPS origin or an HTTP loopback origin.",
+          );
+    if (!/^[A-Za-z0-9_-]{32,}$/.test(aiToken)) {
+      throw new EnvironmentError(
+        "SMART_ADD_TOKEN must be a URL-safe token of at least 32 characters.",
+      );
+    }
+    settings.smartAdd = { origin, token: aiToken };
+  }
   const webOrigin = env.WEB_ORIGIN?.trim();
   if (webOrigin) {
     settings.webOrigin = readHttpsOrigin(

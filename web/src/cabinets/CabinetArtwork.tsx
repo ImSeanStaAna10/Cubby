@@ -17,7 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import type { CSSProperties } from "react";
-import type { Entry } from "../entries/entries-api";
+import type { ShelfObject } from "../entries/entries-api";
 import { ShelfObjects } from "./ShelfObjects";
 import "./cabinet-furniture.css";
 
@@ -92,7 +92,7 @@ function FurnitureInterior({
   selectedShelfIndex?: number;
   selectedEntryId?: string;
   onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
-  onEntrySelect?: (entry: Entry, trigger: HTMLButtonElement) => void;
+  onEntrySelect?: (entry: ShelfObject, trigger: HTMLButtonElement) => void;
 }) {
   const compartments = shelves.length ? shelves : [null];
   return (
@@ -159,7 +159,7 @@ export function CabinetArtwork({
   selectedShelfIndex?: number;
   selectedEntryId?: string;
   onShelfSelect?: (index: number, trigger: HTMLButtonElement) => void;
-  onEntrySelect?: (entry: Entry, trigger: HTMLButtonElement) => void;
+  onEntrySelect?: (entry: ShelfObject, trigger: HTMLButtonElement) => void;
 }) {
   const Icon =
     cabinetIcons.find(({ value }) => value === icon)?.Icon ?? Archive;

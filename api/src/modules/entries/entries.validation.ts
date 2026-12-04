@@ -6,7 +6,7 @@ import type { EntryClassification } from "./entries.organization.js";
 import { movieHttpsUrl } from "./movie-url.js";
 
 const entryFields = ["title", "description"];
-const createFields = ["shelfId", "type", ...entryFields];
+const createFields = ["shelfId", "type", ...entryFields, "classification"];
 const movieFields = ["kind", "watchStatus", "sourceUrl", "posterUrl"];
 const physicalItemFields = ["quantity", "condition"];
 const detailFields: Record<EntryType, string[]> = {
@@ -246,6 +246,7 @@ export function readEntryPage({
 export function readNewEntry(body: unknown): {
   shelfId: string;
   fields: NewEntryFields;
+  classification?: EntryClassification;
 } {
   const input = readBody(body, [
     ...createFields,
@@ -264,10 +265,14 @@ export function readNewEntry(body: unknown): {
   readBody(input, [...createFields, ...detailFields[type]]);
   const shelfId = readId(input.shelfId);
   const title = readTitle(input.title);
+  const classification = Object.hasOwn(input, "classification")
+    ? readEntryClassification(input.classification)
+    : undefined;
+  const placement = { shelfId, classification };
   if (type === "note") {
     checkNoteFields(input);
     return {
-      shelfId,
+      ...placement,
       fields: { type, title, description: readNoteBody(input.description) },
     };
   }
@@ -275,7 +280,7 @@ export function readNewEntry(body: unknown): {
     input.description === undefined ? null : readDescription(input.description);
   if (type === "physical_item") {
     return {
-      shelfId,
+      ...placement,
       fields: {
         type,
         title,
@@ -289,7 +294,7 @@ export function readNewEntry(body: unknown): {
   }
   if (type === "movie") {
     return {
-      shelfId,
+      ...placement,
       fields: {
         type,
         title,
@@ -310,7 +315,7 @@ export function readNewEntry(body: unknown): {
     };
   }
   return {
-    shelfId,
+    ...placement,
     fields: {
       type,
       title,

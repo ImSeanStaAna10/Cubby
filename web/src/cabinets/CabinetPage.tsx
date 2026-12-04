@@ -55,11 +55,40 @@ type ShelfDialog =
 
 export function CabinetPage() {
   const { cabinetId } = useParams();
-  return cabinetId ? <CabinetDetails key={cabinetId} id={cabinetId} /> : null;
+  const { key, search } = useLocation();
+  if (!cabinetId) return null;
+  const params = new URLSearchParams(search);
+  const shelfId = params.get("shelf");
+  const id = params.get("entry");
+  const type = params.get("type");
+  const entry: ShelfSelection["entry"] =
+    id &&
+    (type === "bookmark" ||
+      type === "note" ||
+      type === "movie" ||
+      type === "physical_item" ||
+      type === "image")
+      ? { id, type }
+      : undefined;
+  return (
+    <CabinetDetails
+      key={shelfId ? `${cabinetId}:${key}` : cabinetId}
+      id={cabinetId}
+      initialPreview={shelfId ? { shelfId, entry } : null}
+    />
+  );
 }
 
-function CabinetDetails({ id }: { id: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+type ShelfSelection = { shelfId: string; entry?: Pick<Entry, "id" | "type"> };
+
+function CabinetDetails({
+  id,
+  initialPreview,
+}: {
+  id: string;
+  initialPreview: ShelfSelection | null;
+}) {
+  const [isOpen, setIsOpen] = useState(Boolean(initialPreview));
   const interiorId = useId();
   const details = useCabinetDetails(id, isOpen);
   const { cabinet, client, detailKey, listKey, photo, photoKey } = details;
@@ -70,11 +99,8 @@ function CabinetDetails({ id }: { id: string }) {
   const compact = useMediaQuery("(width < 48rem)");
   const shelvesPerView = compact ? 1 : 3;
   const [dialog, setDialog] = useState<"edit" | "trash" | "photo" | null>(null);
-  const [preview, setPreview] = useState<{
-    shelfId: string;
-    entry?: Pick<Entry, "id" | "type">;
-  } | null>(null);
-  const [shelfPosition, setShelfPosition] = useState(0);
+  const [preview, setPreview] = useState<ShelfSelection | null>(initialPreview);
+  const [shelfPosition, setShelfPosition] = useState<number | null>(null);
   const [inventorySearch, setInventorySearch] = useState("");
   const shelfTrigger = useRef<HTMLButtonElement>(null);
   const doors = useRef<HTMLButtonElement>(null);
@@ -161,7 +187,9 @@ function CabinetDetails({ id }: { id: string }) {
     Math.ceil((shelves?.length ?? 0) / shelvesPerView) - 1,
   );
   const visiblePage = Math.min(
-    Math.floor(shelfPosition / shelvesPerView),
+    Math.floor(
+      (shelfPosition ?? Math.max(0, selectedShelfIndex)) / shelvesPerView,
+    ),
     lastShelfPage,
   );
   const shelfStart = visiblePage * shelvesPerView;
@@ -193,7 +221,7 @@ function CabinetDetails({ id }: { id: string }) {
     else showShelf(shelfId);
   }
 
-  function showShelf(shelfId: string, entry?: Entry) {
+  function showShelf(shelfId: string, entry?: ShelfSelection["entry"]) {
     const index = shelves?.findIndex((shelf) => shelf.id === shelfId) ?? -1;
     if (index < 0) return;
     setShelfPosition(index);

@@ -1156,7 +1156,10 @@ test("classifies entries with private reusable labels and combines shelf filters
     await startFixture(onTestFinished);
   const { shelf } = await createCabinet();
   const first = await createNote(shelf.id, { title: "First note" });
-  const second = await createNote(shelf.id, { title: "Second note" });
+  const second = await createNote(shelf.id, {
+    title: "Second note",
+    classification: { category: "Ideas", tags: ["Home"] },
+  });
   const bookmark = await createBookmark(shelf.id);
   expect(first).toMatchObject({ category: null, tags: [] });
   const classification = (id) => `/entries/${id}/classification`;
@@ -1169,6 +1172,8 @@ test("classifies entries with private reusable labels and combines shelf filters
   );
   expect(organized.category.name).toBe("Ideas");
   expect(organized.tags.map(({ name }) => name)).toEqual(["Home", "urgent"]);
+  expect(second.category).toEqual(organized.category);
+  expect(second.tags).toEqual([organized.tags[0]]);
   const secondOrganized = await expectJson(
     await request("PATCH", classification(second.id), {
       category: "ideas",

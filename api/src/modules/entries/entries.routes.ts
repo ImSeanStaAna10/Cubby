@@ -6,6 +6,7 @@ import { RequestError } from "../../middleware/errors.js";
 import type { VerifyAccessToken } from "../auth/auth.service.js";
 import { entryController } from "./entries.controller.js";
 import type { EntryService } from "./entries.service.js";
+import type { AnalyzeImage } from "./smart-add.service.js";
 
 const requireJson: RequestHandler = (request, _response, next) => {
   if (!request.is("application/json")) {
@@ -18,12 +19,18 @@ const jsonFields = [requireJson, json({ limit: "48kb" })];
 export function entryRoutes(
   service: EntryService,
   verifyAccessToken: VerifyAccessToken,
+  analyzeImage: AnalyzeImage,
 ) {
   const router = Router();
-  const controller = entryController(service);
+  const controller = entryController(service, analyzeImage);
   router.use(requireAuthenticatedUser(verifyAccessToken));
   router.get("/", controller.list);
   router.post("/", ...jsonFields, controller.create);
+  router.post(
+    "/image/analyze",
+    imageUpload("image", "image"),
+    controller.analyzeImage,
+  );
   router.post(
     "/image",
     imageUpload("image", "image", 4),

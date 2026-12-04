@@ -38,6 +38,7 @@ async function cabinetFixture(
     failNoteSaveOnce?: boolean;
     failPhysicalItemSaveOnce?: boolean;
     failImageSaveOnce?: boolean;
+    expectedImageName?: string;
     seedShelf?: (shelf: Shelf) => Entry[];
     seedCabinets?: Record<string, string[]>;
   } = {},
@@ -134,7 +135,7 @@ async function cabinetFixture(
       const shelfId = String(form.get("shelfId"));
       if (!isActiveShelf(shelfId)) return notFound();
       expect(form.get("image")).toMatchObject({
-        name: "reference.webp",
+        name: options.expectedImageName ?? "reference.webp",
         type: "image/webp",
       });
       if (options.failImageSaveOnce) {
@@ -368,6 +369,30 @@ async function cabinetFixture(
       const shelf = shelves.get(id ?? "");
       if (!shelf || cabinets.get(shelf.cabinetId)?.trashedAt !== null)
         return fail(404);
+      if (method === "GET" && action === "objects") {
+        const active = [...entries.values()].filter(
+          (entry) => entry.shelfId === shelf.id && entry.trashedAt === null,
+        );
+        const groups = [
+          "bookmark",
+          "note",
+          "movie",
+          "physical_item",
+          "image",
+        ].map((type) => active.filter((entry) => entry.type === type));
+        const objects = [
+          ...groups.flatMap((group) => group.slice(0, 1)),
+          ...groups.flatMap((group) => group.slice(1)),
+        ].slice(0, 4);
+        return route.fulfill({
+          json: objects.map(({ id, title, type, shelfId }) => ({
+            id,
+            title,
+            type,
+            shelfId,
+          })),
+        });
+      }
       if (method === "PATCH") {
         shelf.name = request.postDataJSON().name;
         return route.fulfill({ json: shelf });
@@ -712,13 +737,18 @@ test("pages mobile cabinets and reuses cabinet and shelf requests on return", as
   const compartment = page.getByRole("combobox", { name: "Show compartment" });
   const entryReads = () =>
     reads.filter((url) => url.pathname === "/api/entries");
+  const objectReads = () =>
+    reads.filter((url) =>
+      /^\/api\/shelves\/[^/]+\/objects$/.test(url.pathname),
+    );
   await open.click();
   await expect(
     wardrobe.getByRole("button", {
       name: "Find References link on this shelf",
     }),
   ).toBeVisible();
-  await expect.poll(() => entryReads().length).toBe(5);
+  expect(objectReads()).toHaveLength(1);
+  expect(entryReads()).toHaveLength(0);
   await compartment.selectOption({ label: "3 / 3 · Supplies" });
   await wardrobe
     .getByRole("button", { name: "Find Supplies link on this shelf" })
@@ -730,10 +760,9 @@ test("pages mobile cabinets and reuses cabinet and shelf requests on return", as
   await expect(
     supplySheet.getByRole("combobox", { name: "Entry type" }),
   ).toHaveValue("bookmark");
-  await expect.poll(() => entryReads().length).toBe(10);
-  expect(
-    new Set(entryReads().map((url) => url.searchParams.get("shelfId"))).size,
-  ).toBe(2);
+  await expect.poll(() => entryReads().length).toBe(1);
+  expect(objectReads()).toHaveLength(2);
+  expect(new Set(objectReads().map((url) => url.pathname)).size).toBe(2);
   expect(
     reads.some((url) => url.pathname === "/api/entries/classification"),
   ).toBe(false);
@@ -756,7 +785,8 @@ test("pages mobile cabinets and reuses cabinet and shelf requests on return", as
   expect(
     reads.filter((url) => url.pathname === detailPath + "/photo"),
   ).toHaveLength(1);
-  expect(entryReads()).toHaveLength(10);
+  expect(entryReads()).toHaveLength(1);
+  expect(objectReads()).toHaveLength(2);
   expect(
     reads
       .filter((url) => url.pathname === "/api/cabinets")
@@ -873,6 +903,11 @@ test("opens a saved wardrobe object at its inventory row and switches shelves in
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const previewRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().match(/\/api\/shelves\/[^/]+\/objects$/))
+      previewRequests.push(request.url());
+  });
   await cabinetFixture(page, {
     seedShelf: ({ id, name, createdAt, updatedAt }) =>
       name === "References"
@@ -918,6 +953,7 @@ test("opens a saved wardrobe object at its inventory row and switches shelves in
   await expect(
     wardrobe.getByRole("button", { name: "Find Joinery guide on this shelf" }),
   ).toBeVisible();
+  expect(previewRequests).toHaveLength(1);
   await note.press("Enter");
   await expect(panel).toHaveCSS("animation-name", "none");
   expect((await wardrobe.boundingBox())?.width).toBe(widthBeforeOpeningDrawer);
@@ -2180,6 +2216,237 @@ test("previews, saves, reopens, and restores an image on a narrow shelf", async 
   await expect(
     trash.getByText("SQL cheat sheet was restored to its shelf."),
   ).toBeVisible();
+});
+
+async function openSmartAddEditor(page: Page, mobile: boolean) {
+  await login(page);
+  await page.getByRole("link", { name: "Workshop", exact: true }).click();
+  await page.getByRole("button", { name: "Open cabinet", exact: true }).click();
+  await page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: "View shelf References" })
+    .click();
+  const shelf = page.getByRole(mobile ? "dialog" : "complementary", {
+    name: "References",
+    exact: true,
+  });
+  await addShelfEntry(shelf, "Image");
+  return page.getByRole("dialog", { name: "Add an image", exact: true });
+}
+
+async function selectAnalysisImage(editor: Locator, name: string) {
+  await editor.locator('input[aria-label="Image file"]').setInputFiles({
+    name,
+    mimeType: "image/webp",
+    buffer: await readFile(fixturePhoto),
+  });
+  await expect(
+    editor.getByRole("img", { name: "Selected image preview" }),
+  ).toBeVisible();
+}
+
+const analysisPath = "/api/entries/image/analyze";
+
+test("reviews individual Smart Add suggestions and keeps the draft after a failed save", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await cabinetFixture(page, {
+    seedCabinets: { Workshop: ["References"] },
+    failImageSaveOnce: true,
+    expectedImageName: "shelf-sketch.webp",
+  });
+  let requests = 0;
+  const saves: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === "/api/entries/image"
+    )
+      saves.push(request.postData() ?? "");
+  });
+  await page.route("**" + analysisPath, async (route) => {
+    requests++;
+    const request = route.request();
+    expect(request.headers().authorization).toMatch(/^Bearer /);
+    expect(request.postData()).toContain('name="image"');
+    expect(request.postData()).not.toContain('name="shelfId"');
+    await route.fulfill({
+      json: {
+        suggestions: {
+          title: "AI shelf title",
+          category: "Suggested category",
+          tags: ["Wood", "Measurements"],
+          summary: "A sketch for a shelf.",
+          extractedText: "Cut width 60 cm.",
+        },
+      },
+    });
+  });
+  const editor = await openSmartAddEditor(page, false);
+  await expect(editor.getByRole("heading", { name: "Add an image" })).toHaveCSS(
+    "color",
+    await editor.evaluate((dialog) => getComputedStyle(dialog).color),
+  );
+  await selectAnalysisImage(editor, "shelf-sketch.webp");
+  const title = editor.getByRole("textbox", { name: "Title", exact: true });
+  const description = editor.getByRole("textbox", { name: /Description/ });
+  await title.fill("My draft title");
+  await description.fill("D".repeat(1991));
+  await editor.getByText("Category and tags", { exact: true }).click();
+  const category = editor.getByRole("textbox", {
+    name: "Category",
+    exact: true,
+  });
+  const tags = editor.getByRole("textbox", { name: "Tags", exact: true });
+  await category.fill("My category");
+  await tags.fill("Wood, Projects");
+  expect(requests).toBe(0);
+
+  const analyze = editor.getByRole("button", {
+    name: "Analyze image",
+    exact: true,
+  });
+  await expect(analyze).toHaveAccessibleDescription(
+    /sends this image to Google Gemini.*sample images without personal or confidential information/i,
+  );
+  await analyze.click();
+  await expect(
+    editor.getByRole("heading", { name: "Review suggestions" }),
+  ).toBeVisible();
+  expect(requests).toBe(1);
+  expect(saves).toHaveLength(0);
+  await expect(title).toHaveValue("My draft title");
+  await expect(category).toHaveValue("My category");
+  const review = editor.getByRole("region", { name: "Smart Add" });
+  const expand = (label: string) =>
+    review.locator("summary").getByText(label, { exact: true }).click();
+
+  await expand("Title");
+  await review
+    .getByRole("textbox", { name: "Suggested title" })
+    .fill("My edited shelf title");
+  await review.getByRole("button", { name: "Use title" }).click();
+  await expect(title).toHaveValue("My edited shelf title");
+  await expand("Category");
+  await review.getByRole("button", { name: "Discard category" }).click();
+  await expect(category).toHaveValue("My category");
+  await expand("Tags");
+  await review.getByRole("button", { name: "Add tags" }).click();
+  await expect(tags).toHaveValue("Wood, Projects, Measurements");
+
+  await expand("Summary");
+  await review.getByRole("button", { name: "Add summary" }).click();
+  await expect(review.getByRole("alert")).toContainText("2,000 characters");
+  await expect(description).toHaveValue("D".repeat(1991));
+  await description.fill("Original note.");
+  await review.getByRole("button", { name: "Add summary" }).click();
+  await expand("Extracted text");
+  await review.getByRole("button", { name: "Add extracted text" }).click();
+  const draft = "Original note.\n\nA sketch for a shelf.\n\nCut width 60 cm.";
+  await expect(description).toHaveValue(draft);
+  expect(saves).toHaveLength(0);
+
+  const save = editor.getByRole("button", { name: "Save image" });
+  await save.click();
+  await expect(editor.getByRole("alert")).toContainText(
+    "Image storage is unavailable",
+  );
+  await expect(description).toHaveValue(draft);
+  await expect(title).toHaveValue("My edited shelf title");
+  await save.click();
+  await expect(page.getByText("Image saved.", { exact: true })).toBeVisible();
+  expect(saves).toHaveLength(2);
+  expect(saves[1]).toContain("My edited shelf title");
+  expect(saves[1]).toContain("Cut width 60 cm.");
+  expect(saves[1]).toContain('"tags":["Wood","Projects","Measurements"]');
+  expect(saves[1]).not.toContain("Suggested category");
+});
+
+test("keeps mobile manual save available after image replacement, timeout, and empty analysis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await cabinetFixture(page, {
+    seedCabinets: { Workshop: ["References"] },
+    expectedImageName: "replacement.webp",
+  });
+  let releaseFirst = () => {};
+  const first = new Promise<void>((resolve) => {
+    releaseFirst = resolve;
+  });
+  let attempts = 0;
+  await page.route("**" + analysisPath, async (route) => {
+    attempts++;
+    if (attempts === 1) {
+      await first;
+      await route.fulfill({
+        json: {
+          suggestions: {
+            title: "Old file title",
+            category: null,
+            tags: [],
+            extractedText: null,
+            summary: null,
+          },
+        },
+      });
+    } else if (attempts === 2) {
+      await route.fulfill({
+        status: 504,
+        json: {
+          error: {
+            message: "Image analysis timed out. You can still save manually.",
+          },
+        },
+      });
+    } else {
+      await route.fulfill({ json: { suggestions: null } });
+    }
+  });
+  const editor = await openSmartAddEditor(page, true);
+  const title = editor.getByRole("textbox", { name: "Title", exact: true });
+  await title.fill("Manual title");
+  const analyze = editor.getByRole("button", {
+    name: "Analyze image",
+    exact: true,
+  });
+  const save = editor.getByRole("button", { name: "Save image", exact: true });
+
+  try {
+    await selectAnalysisImage(editor, "first.webp");
+    await analyze.click();
+    await expect(editor.getByRole("status")).toContainText("Analyzing image");
+    await expect.poll(() => attempts).toBe(1);
+    await expect(save).toBeEnabled();
+    await selectAnalysisImage(editor, "replacement.webp");
+    await expect(
+      editor.getByText("replacement.webp", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      editor.getByText("Analyzing image", { exact: false }),
+    ).toHaveCount(0);
+  } finally {
+    releaseFirst();
+  }
+  await analyze.click();
+  await expect(editor.getByRole("alert")).toContainText(
+    "Image analysis timed out",
+  );
+  await expect(title).toHaveValue("Manual title");
+  await editor.getByRole("button", { name: "Retry analysis" }).click();
+  await expect(editor.getByRole("status")).toHaveText(
+    "No suggestions were found. You can save manually.",
+  );
+  await expect(editor.getByText("Old file title", { exact: true })).toHaveCount(
+    0,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await save.click();
+  await expect(page.getByText("Image saved.", { exact: true })).toBeVisible();
 });
 
 test("adds, classifies, filters, and moves an entry from the shelf menu", async ({

@@ -10,8 +10,16 @@ import {
   shelfRoutes,
 } from "./modules/cabinets/cabinets.routes.js";
 import { createCabinetService } from "./modules/cabinets/cabinets.service.js";
+import {
+  createCubbyPlanner,
+  type PlanCommand,
+} from "./modules/cubby/cubby-plan.js";
+import { cubbyRoutes } from "./modules/cubby/cubby.routes.js";
+import { createCubbyService } from "./modules/cubby/cubby.service.js";
 import { entryRoutes } from "./modules/entries/entries.routes.js";
 import { createEntryService } from "./modules/entries/entries.service.js";
+import { createImageAnalyzer } from "./modules/entries/smart-add.service.js";
+import type { AnalyzeImage } from "./modules/entries/smart-add.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { profileRoutes } from "./modules/profile/profile.routes.js";
 
@@ -24,6 +32,8 @@ export function createApp(
   cabinetPhotoStorage?: PrivateImageStorageFactory,
   webOrigin?: string,
   entryImageStorage?: PrivateImageStorageFactory,
+  analyzeImage: AnalyzeImage = createImageAnalyzer(),
+  planCommand: PlanCommand = createCubbyPlanner(),
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -51,10 +61,15 @@ export function createApp(
   app.use("/api/cabinets", cabinetRoutes(cabinets, verifyAccessToken));
   app.use("/api/shelves", shelfRoutes(cabinets, verifyAccessToken));
   app.use(
+    "/api/cubby",
+    cubbyRoutes(createCubbyService(prisma, planCommand), verifyAccessToken),
+  );
+  app.use(
     "/api/entries",
     entryRoutes(
       createEntryService(prisma, entryImageStorage),
       verifyAccessToken,
+      analyzeImage,
     ),
   );
   app.use(notFound);

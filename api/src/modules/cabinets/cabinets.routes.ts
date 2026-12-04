@@ -56,6 +56,7 @@ export function shelfRoutes(
   const router = Router();
   const controller = cabinetController(service);
   router.use(requireAuthenticatedUser(verifyAccessToken));
+  router.get("/:shelfId/objects", controller.listShelfObjects);
   router.patch("/:shelfId", ...jsonFields, controller.renameShelf);
   router.delete("/:shelfId", controller.removeShelf);
   return router;

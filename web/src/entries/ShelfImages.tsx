@@ -95,7 +95,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     "No images yet",
     "No images match these filters",
   );
-  const { client, shelfKey, trashKey } = useImageAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey } = useImageAccess();
   const { labelsKey } = useEntryOrganization();
   const list = useImageList({ shelfId });
   const cache = useQueryClient();
@@ -112,6 +112,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
+        cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({
           queryKey: change.kind === "trash" ? trashKey : labelsKey,
@@ -249,6 +250,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
           item={dialog.kind === "edit" ? dialog.item : undefined}
           pending={mutation.isPending}
           error={error}
+          analyze={client.analyze}
           onChange={() => {
             if (mutation.isError) mutation.reset();
           }}

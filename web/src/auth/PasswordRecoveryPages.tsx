@@ -22,7 +22,7 @@ export function ForgotPasswordPage() {
     setFailure("");
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.resetPasswordForEmail(email, {
         redirectTo: new URL(resetPasswordPath, window.location.origin).href,
       });
       if (!error || error.code === "user_not_found") {
@@ -102,7 +102,7 @@ export function ResetPasswordPage() {
 
     setPending(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.updateUser({ password });
       if (
         error?.code === "session_not_found" ||
         error?.name === "AuthSessionMissingError"
@@ -112,7 +112,7 @@ export function ResetPasswordPage() {
         setFailure(passwordErrorMessage(error));
       } else {
         setSaved(true);
-        await supabase.auth.signOut({ scope: "local" });
+        await supabase.signOut({ scope: "local" });
       }
     } catch {
       setFailure("Cubby couldn't reach the sign-in service. Please try again.");

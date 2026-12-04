@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { GoTrueClient } from "@supabase/auth-js";
 
 export const authCallbackPath = "/auth/callback";
 export const forgotPasswordPath = "/forgot-password";
@@ -28,15 +28,17 @@ function createAuthClient(verifyPasswordOnly = false) {
     return null;
   }
 
-  return createClient(url.origin, key, {
-    auth: verifyPasswordOnly
-      ? {
-          storageKey: "cubby:password-verification",
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
-        }
-      : { flowType: "pkce", detectSessionInUrl: true },
+  return new GoTrueClient({
+    url: new URL("/auth/v1", url).href,
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    // Match supabase-js so stored sessions and in-progress PKCE flows survive.
+    storageKey: verifyPasswordOnly
+      ? "cubby:password-verification"
+      : `sb-${url.hostname.split(".")[0]}-auth-token`,
+    persistSession: !verifyPasswordOnly,
+    autoRefreshToken: !verifyPasswordOnly,
+    detectSessionInUrl: !verifyPasswordOnly,
+    flowType: verifyPasswordOnly ? "implicit" : "pkce",
   });
 }
 

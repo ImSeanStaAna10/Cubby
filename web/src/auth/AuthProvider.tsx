@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Recovery can still continue in the current page without tab storage.
     }
 
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data } = supabase.onAuthStateChange((event, session) => {
       let nextRecoveryUser = recoveryUserId;
       if (event === "PASSWORD_RECOVERY" && session) {
         nextRecoveryUser = session.user.id;

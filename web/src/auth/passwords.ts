@@ -1,4 +1,4 @@
-import type { AuthError } from "@supabase/supabase-js";
+import type { AuthError } from "@supabase/auth-js";
 
 import type { VerifiedAccount } from "./account-api";
 import { createPasswordVerificationClient, supabase } from "./supabase";
@@ -37,7 +37,7 @@ export async function changeAccountPassword(
 
   try {
     // Verify the password without replacing the signed-in browser session.
-    const { data, error } = await verifier.auth.signInWithPassword({
+    const { data, error } = await verifier.signInWithPassword({
       email: account.email,
       password: currentPassword,
     });
@@ -47,19 +47,19 @@ export async function changeAccountPassword(
         : passwordErrorMessage(error);
     }
     if (data.user?.id !== account.id) return signInAgain;
-    const active = await supabase.auth.getSession();
+    const active = await supabase.getSession();
     if (active.error || active.data.session?.user.id !== account.id) {
       return signInAgain;
     }
 
-    const update = await supabase.auth.updateUser({
+    const update = await supabase.updateUser({
       current_password: currentPassword,
       password,
     });
     return update.error ? passwordErrorMessage(update.error) : null;
   } finally {
     // A verified password creates a temporary session. Revoke that session only.
-    await verifier.auth.signOut({ scope: "local" }).catch(() => {});
-    await verifier.auth.dispose();
+    await verifier.signOut({ scope: "local" }).catch(() => {});
+    await verifier.dispose();
   }
 }

@@ -1,0 +1,386 @@
+.cubby-chat {
+  position: fixed;
+  inset: auto clamp(0.9rem, 3vw, 2rem) max(1.2rem, env(safe-area-inset-bottom))
+    auto;
+  width: min(29rem, calc(100% - 1.8rem));
+  height: min(39rem, calc(100dvh - 2.4rem));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 5px var(--panel-depth),
+    0 20px 75px rgb(26 20 19 / 35%);
+}
+
+.cubby-chat[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.cubby-chat::backdrop {
+  background: rgb(18 16 24 / 32%);
+}
+
+.cubby-chat-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--cabinet-bg);
+}
+
+.cubby-chat-header > img {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+}
+
+.cubby-chat h2,
+.cubby-chat h3 {
+  margin: 0;
+  font-family: var(--display-font);
+  font-weight: 900;
+}
+.cubby-chat h2 {
+  font-size: 1.28rem;
+}
+.cubby-chat p {
+  margin: 0;
+}
+.cubby-chat-header p,
+.cubby-disclosure,
+.cubby-chat small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.cubby-chat-header button,
+.cubby-attachment button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.7rem;
+}
+.cubby-chat-header button:hover,
+.cubby-attachment button:hover,
+.cubby-quiet:hover {
+  background: var(--hover);
+}
+.cubby-chat button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.cubby-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.cubby-intro {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem 0.9rem 0.9rem 0.3rem;
+  background: var(--sidebar);
+}
+.cubby-intro img {
+  width: 3.4rem;
+  height: auto;
+}
+.cubby-intro h3 {
+  margin-bottom: 0.15rem;
+  font-size: 1.05rem;
+}
+.cubby-intro p {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.cubby-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+.cubby-examples button {
+  font-size: 0.78rem;
+}
+
+.cubby-user-message,
+.cubby-history-reply {
+  width: fit-content;
+  max-width: 90%;
+  padding: 0.55rem 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 0.88rem;
+}
+.cubby-user-message {
+  align-self: end;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem 0.85rem 0.25rem 0.85rem;
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+.cubby-history {
+  display: grid;
+  gap: 0.8rem;
+}
+.cubby-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.cubby-chat .cubby-history-reply {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.85rem 0.85rem 0.85rem 0.25rem;
+  background: var(--sidebar);
+}
+.cubby-history-reply img {
+  width: 1.43rem;
+  height: 1.43rem;
+  flex: none;
+  object-fit: contain;
+}
+.cubby-review {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--sidebar);
+}
+.cubby-review,
+.cubby-reply {
+  overflow-wrap: anywhere;
+}
+.cubby-review fieldset,
+.cubby-browse,
+.cubby-destination,
+.cubby-review-form {
+  display: grid;
+  gap: 0.62rem;
+  min-width: 0;
+}
+.cubby-review label {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.cubby-review small {
+  font-weight: 500;
+}
+.cubby-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.cubby-review :is(input, select, textarea),
+.cubby-composer textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.58rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.58rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.cubby-review :is(input, select) {
+  min-height: 2.6rem;
+}
+.cubby-chat textarea {
+  resize: vertical;
+}
+.cubby-chat :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cubby-primary,
+.cubby-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.48rem;
+  padding: 0.3rem 0.68rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 750;
+}
+.cubby-primary {
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  border-color: var(--press-edge);
+  box-shadow: 0 2px var(--press-edge);
+}
+.cubby-primary:hover:enabled {
+  filter: brightness(1.07);
+}
+.cubby-results {
+  display: grid;
+  gap: 0.4rem;
+}
+.cubby-results a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface);
+}
+.cubby-results a:hover {
+  background: var(--hover);
+}
+.cubby-results :is(strong, small) {
+  display: block;
+}
+.cubby-results svg {
+  flex: none;
+}
+
+.cubby-composer {
+  display: grid;
+  gap: 0.42rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.cubby-composer-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.cubby-composer textarea {
+  max-height: 6rem;
+}
+.cubby-status:empty {
+  position: absolute;
+}
+.cubby-status[data-complete] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cubby-status,
+.cubby-error {
+  font-size: 0.84rem;
+}
+.cubby-error {
+  color: var(--auth-error-ink, var(--cabinet-ink));
+}
+.cubby-composer-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.cubby-attachment {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.cubby-attachment .cubby-thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  background: var(--hover);
+  border-radius: 0.4rem;
+}
+.cubby-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.4rem;
+  object-fit: cover;
+}
+.cubby-attachment span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cubby-attachment button {
+  flex: none;
+}
+.cubby-drop {
+  position: absolute;
+  inset: 0.65rem;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.45rem;
+  border: 2px dashed var(--focus);
+  border-radius: 0.9rem;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  font-weight: 850;
+  pointer-events: none;
+}
+
+@media (width < 48rem) {
+  .cubby-chat {
+    inset: auto 0 0;
+    width: 100%;
+    height: min(44rem, calc(100dvh - max(0.75rem, env(safe-area-inset-top))));
+    border-bottom: 0;
+    border-radius: 1.2rem 1.2rem 0 0;
+  }
+  .cubby-thread {
+    padding: 0.75rem;
+    scrollbar-gutter: auto;
+  }
+  .cubby-chat-header {
+    padding-block: 0.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cubby-chat[open] {
+    animation: cubby-chat-open var(--motion-reveal) var(--motion-ease);
+  }
+  @keyframes cubby-chat-open {
+    from {
+      opacity: 0;
+      transform: translateY(0.65rem);
+    }
+  }
+}
