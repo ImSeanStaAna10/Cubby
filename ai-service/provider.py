@@ -1,4 +1,5 @@
 from base64 import b64encode
+from typing import Protocol
 from urllib.parse import quote
 
 import httpx
@@ -31,12 +32,15 @@ class InvalidProviderResponse(Exception):
     pass
 
 
-async def analyze_with_gemini(
-    client: httpx.AsyncClient, *, api_key: str, model: str, image: bytes
-) -> Suggestions | None:
-    text = await generate_structured(
-        client, api_key=api_key, model=model, prompt=_PROMPT, schema=_SCHEMA, image=image,
-    )
+class StructuredGenerator(Protocol):
+    async def __call__(
+        self, *, prompt: str, schema: dict, message: str = "",
+        image: bytes | None = None,
+    ) -> str | None: ...
+
+
+async def analyze_image(generate: StructuredGenerator, image: bytes) -> Suggestions | None:
+    text = await generate(prompt=_PROMPT, schema=_SCHEMA, image=image)
     if not text:
         return None
     try:
@@ -46,7 +50,7 @@ async def analyze_with_gemini(
         raise InvalidProviderResponse from error
 
 
-async def generate_structured(
+async def generate_with_gemini(
     client: httpx.AsyncClient, *, api_key: str, model: str, prompt: str, schema: dict,
     image: bytes | None = None, message: str = "",
 ) -> str | None:

@@ -3,12 +3,18 @@ export type SupabaseAuthConfig = {
   publishableKey: string;
 };
 
+export type SmartAddConfig = {
+  origin: string;
+  token: string;
+  timeoutMs?: number;
+};
+
 type Environment = {
   port: number;
   databaseUrl: string;
   supabaseAuth?: SupabaseAuthConfig;
   webOrigin?: string;
-  smartAdd?: { origin: string; token: string };
+  smartAdd?: SmartAddConfig;
 };
 
 export class EnvironmentError extends Error {}
@@ -78,7 +84,21 @@ export function readEnvironment(env: NodeJS.ProcessEnv): Environment {
         "SMART_ADD_TOKEN must be a URL-safe token of at least 32 characters.",
       );
     }
-    settings.smartAdd = { origin, token: aiToken };
+    const timeout = env.SMART_ADD_TIMEOUT_MS?.trim();
+    const timeoutMs = Number(timeout);
+    if (
+      timeout &&
+      (!/^\d+$/.test(timeout) || timeoutMs < 16000 || timeoutMs > 100000)
+    ) {
+      throw new EnvironmentError(
+        "SMART_ADD_TIMEOUT_MS must be between 16000 and 100000.",
+      );
+    }
+    settings.smartAdd = {
+      origin,
+      token: aiToken,
+      ...(timeout ? { timeoutMs } : {}),
+    };
   }
   const webOrigin = env.WEB_ORIGIN?.trim();
   if (webOrigin) {

@@ -5,6 +5,7 @@ import type { DragEvent } from "react";
 import cubbyLogo from "../assets/cubby-logo.png";
 import { useAuth } from "../auth/session-context";
 import { useEntryOrganization } from "../entries/use-entries";
+import { smartAddChatNotice } from "../smart-add-config";
 import { cubbyApi, cubbyError } from "./cubby-api";
 import type { BotChange, BotReply } from "./cubby-api";
 import { CubbyReview } from "./CubbyReview";
@@ -452,8 +453,7 @@ export function CubbyChat({
           </button>
         </div>
         <p id={`${id}-disclosure`} className="cubby-disclosure">
-          Google Gemini processes your message and image. Use samples without
-          personal or confidential information.
+          {smartAddChatNotice}
         </p>
       </form>
       {dragging && (

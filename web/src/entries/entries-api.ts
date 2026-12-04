@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import { api } from "../api";
+import { smartAddRequestTimeout } from "../smart-add-config";
 
 export type BookmarkFields = {
   title: string;
@@ -319,7 +320,7 @@ export function imagesApi(accessToken: string) {
       const { data } = await api.post<{ suggestions: ImageSuggestions | null }>(
         "/entries/image/analyze",
         body,
-        { ...config, signal },
+        { ...config, signal, timeout: smartAddRequestTimeout },
       );
       const result = data?.suggestions;
       if (result === null) return null;

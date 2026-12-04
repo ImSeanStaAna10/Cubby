@@ -134,6 +134,12 @@
 - The cabinet illustration requests a compact list of up to four objects once per visible shelf. Previously it loaded all five entry-type lists. The inventory still fetches full results when opened. Creation, editing, moves, Trash, and restore invalidate the affected previews. The API suite passed 59 tests on disposable PostgreSQL 17, including preview limits and ownership. All 45 browser tests passed, including request counts and reuse when returning to a cabinet. [API contract](api-overview.md#cabinets-shelves-and-trash) · [Decision](architecture/decisions/ADR-014-workspace-performance.md)
 - Cubby Bot and Smart Add stay available locally. The Render build exposes the AI controls only after an explicit opt-in for a configured hosted provider. [Deployment guide](ci-cd.md)
 
+## Hosted AI for Cubby Bot and Smart Add
+
+- The approved $0 hosting plan runs FastAPI on Render Free and calls Cloudflare Workers AI directly for text and vision. The AI routes preserve the existing request and success shapes and report usage limits with a manual fallback. [Deployment runbook](cubby-bot-deploy.md) · [Decision](architecture/decisions/ADR-015-hosted-ai-provider.md)
+- All 11 FastAPI tests passed with fixture responses, including provider selection, authenticated text and image requests, quota exhaustion, and invalid results. GitHub API and Web CI passed on the integration commit.
+- Local FastAPI returned `200` for a synthetic Taglish move command, a pasted bookmark link, and a generated WebP screenshot through live Cloudflare inference. It found both inventory lines in the image, and it returned `401` to a request without a service token. The three model calls took about 12 to 25 seconds. Deploying the FastAPI service and enabling the AI controls on Render are pending.
+
 ## Render deployment setup
 
 - Render settings are managed in the dashboard. Both services release from `main` after GitHub checks pass. The API builds the repository's Dockerfile and uses the existing Supabase database. [Deployment guide](ci-cd.md) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
@@ -143,7 +149,7 @@
 
 ## Next
 
-1. Review Cubby Bot in the local signed-in app with sample content. Use a provider setup that permits personal content before enabling Gemini features for live users. [Cubby Bot spec](cubby-bot-spec.md)
+1. Deploy the Render Free FastAPI service and verify hosted text and image inference before enabling the production feature flag. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
 2. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks

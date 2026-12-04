@@ -133,7 +133,8 @@ test("rejects invalid or unauthenticated requests before the provider and reject
     .mockResolvedValueOnce(
       Response.json({ plan: { ...movePlan, action: "purge" } }),
     )
-    .mockResolvedValueOnce(new Response(null, { status: 504 }));
+    .mockResolvedValueOnce(new Response(null, { status: 504 }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
   const { request, entry, shelf } = await fixture(onTestFinished, upstream);
   expect((await request(form("Test"), false)).status).toBe(401);
   expect((await request(form())).status).toBe(400);
@@ -141,6 +142,11 @@ test("rejects invalid or unauthenticated requests before the provider and reject
   expect(upstream).not.toHaveBeenCalled();
   expect((await request(form("Test"))).status).toBe(502);
   expect((await request(form("Test"))).status).toBe(504);
+  const rateLimit = await request(form("Test"));
+  expect(rateLimit.status).toBe(429);
+  expect((await rateLimit.json()).error.message).toMatch(
+    /usage limit.*cabinet directly/,
+  );
   expect(entry).not.toHaveBeenCalled();
   expect(shelf).not.toHaveBeenCalled();
 });
