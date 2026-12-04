@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { smartAddImageNotice } from "../smart-add-config";
 import { entryError } from "./entries-api";
 import type { imagesApi, ImageSuggestions } from "./entries-api";
 
@@ -85,8 +86,7 @@ export function ImageAnalysis({
         <Sparkles size={18} aria-hidden="true" /> Smart Add
       </h3>
       <p id={`${id}-notice`} className="image-analysis-note">
-        Analyze sends this image to Google Gemini for optional suggestions. Use
-        sample images without personal or confidential information.
+        {smartAddImageNotice}
       </p>
       <div className="cabinet-actions">
         <button

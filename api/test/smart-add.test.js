@@ -115,6 +115,7 @@ test("returns stable fallback responses for empty, invalid, unavailable, and tim
     .mockResolvedValueOnce(Response.json({ suggestions: null }))
     .mockResolvedValueOnce(Response.json({ suggestions: { tags: ["x"] } }))
     .mockResolvedValueOnce(new Response(null, { status: 504 }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
     .mockRejectedValueOnce(new Error("Private upstream failure"));
   const request = await fixture(onTestFinished, upstream);
   expect(await (await request(upload())).json()).toEqual({ suggestions: null });
@@ -122,6 +123,11 @@ test("returns stable fallback responses for empty, invalid, unavailable, and tim
   const timeout = await request(upload());
   expect(timeout.status).toBe(504);
   expect((await timeout.json()).error.message).toMatch(/save manually/);
+  const rateLimit = await request(upload());
+  expect(rateLimit.status).toBe(429);
+  expect((await rateLimit.json()).error.message).toMatch(
+    /usage limit.*save manually/,
+  );
   const network = await request(upload());
   expect(network.status).toBe(502);
   expect(await network.text()).not.toContain("Private upstream failure");
@@ -139,6 +145,22 @@ test("accepts optional paired settings and restricts plain HTTP to loopback", ()
       SMART_ADD_TOKEN: config.token,
     }).smartAdd,
   ).toEqual(config);
+  expect(
+    readEnvironment({
+      ...env,
+      SMART_ADD_ORIGIN: "https://cubby-smart-add.example.test",
+      SMART_ADD_TOKEN: config.token,
+      SMART_ADD_TIMEOUT_MS: "100000",
+    }).smartAdd?.timeoutMs,
+  ).toBe(100000);
+  expect(() =>
+    readEnvironment({
+      ...env,
+      SMART_ADD_ORIGIN: config.origin,
+      SMART_ADD_TOKEN: config.token,
+      SMART_ADD_TIMEOUT_MS: "100001",
+    }),
+  ).toThrow(/SMART_ADD_TIMEOUT_MS/);
   expect(() =>
     readEnvironment({ ...env, SMART_ADD_ORIGIN: config.origin }),
   ).toThrow(/set together/);

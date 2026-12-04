@@ -113,7 +113,7 @@ export type PlanCommand = (
 ) => Promise<CubbyPlan | null>;
 
 export function createCubbyPlanner(
-  config?: { origin: string; token: string },
+  config?: SmartAddConfig,
   send: typeof fetch = fetch,
 ): PlanCommand {
   return async (message, file) => {
@@ -122,7 +122,7 @@ export function createCubbyPlanner(
     if (image && image.length > maxImageBytes)
       throw new RequestError(413, "Choose an image that is 5 MiB or smaller.");
 
-    const signal = AbortSignal.timeout(16_000);
+    const signal = AbortSignal.timeout(config.timeoutMs ?? 16_000);
     try {
       const response = await send(new URL("/plan", config.origin), {
         method: "POST",
@@ -137,6 +137,12 @@ export function createCubbyPlanner(
         redirect: "error",
         signal,
       });
+      if (response.status === 429) {
+        throw new RequestError(
+          429,
+          "Cubby Bot has reached a usage limit. You can still use the cabinet directly.",
+        );
+      }
       if (response.status === 504)
         throw new RequestError(504, "Cubby Bot timed out. Try again.");
       if (response.status === 503) throw new RequestError(503, unavailable);
@@ -150,3 +156,4 @@ export function createCubbyPlanner(
     }
   };
 }
+import type { SmartAddConfig } from "../../config/env.js";

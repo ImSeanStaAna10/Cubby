@@ -68,7 +68,7 @@ function readSuggestions(payload: unknown): { suggestions: Suggestion | null } {
 }
 
 export function createImageAnalyzer(
-  config?: { origin: string; token: string },
+  config?: SmartAddConfig,
   send: typeof fetch = fetch,
 ): AnalyzeImage {
   return async (file) => {
@@ -77,7 +77,7 @@ export function createImageAnalyzer(
     if (image.length > maxImageBytes) {
       throw new RequestError(413, "Choose an image that is 5 MiB or smaller.");
     }
-    const signal = AbortSignal.timeout(16_000);
+    const signal = AbortSignal.timeout(config.timeoutMs ?? 16_000);
     try {
       const response = await send(new URL("/analyze", config.origin), {
         method: "POST",
@@ -89,6 +89,12 @@ export function createImageAnalyzer(
         redirect: "error",
         signal,
       });
+      if (response.status === 429) {
+        throw new RequestError(
+          429,
+          "Image analysis has reached a usage limit. You can still save manually.",
+        );
+      }
       if (response.status === 504) throw new RequestError(504, timedOut);
       if (response.status === 503) throw new RequestError(503, unavailable);
       if (!response.ok) throw new RequestError(502, unavailable);
@@ -100,3 +106,4 @@ export function createImageAnalyzer(
     }
   };
 }
+import type { SmartAddConfig } from "../../config/env.js";

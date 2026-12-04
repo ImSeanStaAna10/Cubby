@@ -47,7 +47,7 @@ In Render, create a **Static Site** from the Cubby repository. The deployed fron
 
 Set the three `VITE_` variables below before building. In **Redirects/Rewrites**, add a **Rewrite** from `/*` to `/index.html` so React can handle direct navigation to routes such as `/dashboard` and `/auth/callback`. [Render rewrites](https://render.com/docs/redirects-rewrites)
 
-Hosted builds hide Cubby Bot and Smart Add by default. Set `VITE_SMART_ADD_ENABLED=true` only after deploying FastAPI, configuring `SMART_ADD_ORIGIN` and `SMART_ADD_TOKEN` on the API, and verifying the hosted provider with data it permits. Local development enables both controls by default. [Cubby Bot spec](cubby-bot-spec.md)
+Hosted builds hide Cubby Bot and Smart Add by default. Deploy and verify FastAPI and Cloudflare inference, then configure the Express service and rebuild the frontend with the Cloudflare provider setting. Local development enables both AI controls by default. [AI deployment guide](cubby-bot-deploy.md)
 
 ### Environment variables and TLS
 

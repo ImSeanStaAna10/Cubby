@@ -1,9 +1,8 @@
 from typing import Literal, get_args
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from provider import InvalidProviderResponse, generate_structured
+from provider import InvalidProviderResponse, StructuredGenerator
 from suggestions import Tag
 
 Action = Literal["draft", "find", "move", "rename", "label", "trash", "restore", "clarify"]
@@ -92,12 +91,11 @@ _FIELDS = {
 }
 
 
-async def plan_with_gemini(
-    client: httpx.AsyncClient, *, api_key: str, model: str,
-    message: str, image: bytes | None,
+async def plan_command(
+    generate: StructuredGenerator, *, message: str, image: bytes | None,
 ) -> Plan | None:
-    text = await generate_structured(
-        client, api_key=api_key, model=model, prompt=_PROMPT,
+    text = await generate(
+        prompt=_PROMPT,
         schema={
             "type": "object", "properties": _FIELDS, "required": list(_FIELDS),
             "additionalProperties": False,

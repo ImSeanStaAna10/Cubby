@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import { api } from "../api";
+import { smartAddRequestTimeout } from "../smart-add-config";
 import { entryOrganizationApi, imagesApi } from "../entries/entries-api";
 import type { Entry, EntryType, MovieFields } from "../entries/entries-api";
 
@@ -121,6 +122,7 @@ export function cubbyApi(token: string) {
       const { data } = await api.post<BotReply>("/cubby/plan", form, {
         ...config,
         signal,
+        timeout: smartAddRequestTimeout,
       });
       if (
         !Array.isArray(data?.entries) ||
