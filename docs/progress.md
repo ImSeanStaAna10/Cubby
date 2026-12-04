@@ -137,7 +137,8 @@
 ## Hosted AI for Cubby Bot and Smart Add
 
 - The approved $0 hosting plan runs FastAPI on Render Free and calls Cloudflare Workers AI directly for text and vision. The AI routes preserve the existing request and success shapes and report usage limits with a manual fallback. [Deployment runbook](cubby-bot-deploy.md) · [Decision](architecture/decisions/ADR-015-hosted-ai-provider.md)
-- All 11 FastAPI tests passed with fixture responses, including provider selection, authenticated text and image requests, quota exhaustion, and invalid results. Live inference and the hosted feature flag are pending provider and Render configuration.
+- All 11 FastAPI tests passed with fixture responses, including provider selection, authenticated text and image requests, quota exhaustion, and invalid results. GitHub API and Web CI passed on the integration commit.
+- Local FastAPI returned `200` for a synthetic Taglish move command, a pasted bookmark link, and a generated WebP screenshot through live Cloudflare inference. It found both inventory lines in the image, and it returned `401` to a request without a service token. The three model calls took about 12 to 25 seconds. Deploying the FastAPI service and enabling the AI controls on Render are pending.
 
 ## Render deployment setup
 
@@ -148,7 +149,7 @@
 
 ## Next
 
-1. Configure Cloudflare Workers AI and the Render Free FastAPI service. Verify hosted text and image inference before enabling the production feature flag. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
+1. Deploy the Render Free FastAPI service and verify hosted text and image inference before enabling the production feature flag. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
 2. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
