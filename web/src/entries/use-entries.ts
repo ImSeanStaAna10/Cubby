@@ -26,6 +26,8 @@ function useEntryAccess<Client>(
     client: makeClient(session.access_token),
     scopeKey,
     shelfKey: (shelfId: string) => [...typeKey, "shelf", shelfId] as const,
+    shelfObjectsKey: (shelfId: string) =>
+      [...scopeKey, "objects", shelfId] as const,
     trashKey: [...typeKey, "trash"] as const,
   };
 }
@@ -105,6 +107,15 @@ export function useEntryLabels(enabled: boolean) {
     queryFn: ({ signal }) => client.labels(signal),
     ...browsingCache,
     enabled,
+  });
+}
+
+export function useShelfObjects(shelfId: string) {
+  const { client, scopeKey } = useEntryOrganization();
+  return useQuery({
+    queryKey: [...scopeKey, "objects", shelfId],
+    queryFn: ({ signal }) => client.shelfObjects(shelfId, signal),
+    ...browsingCache,
   });
 }
 

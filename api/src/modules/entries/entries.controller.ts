@@ -14,6 +14,7 @@ import {
   readNewImageEntry,
 } from "./entries.validation.js";
 import { findMoviePoster } from "./movie-preview.js";
+import type { AnalyzeImage } from "./smart-add.service.js";
 
 type EntryHandler = RequestHandler<
   Record<string, string>,
@@ -23,7 +24,7 @@ type EntryHandler = RequestHandler<
   AuthLocals
 >;
 
-export function entryController(service: EntryService) {
+export function entryController(service: EntryService, analyze: AnalyzeImage) {
   const list: EntryHandler = async (request, response) => {
     const { shelfId, type, page, filters } = readEntryList(request.query);
     response.json(
@@ -71,10 +72,17 @@ export function entryController(service: EntryService) {
   };
 
   const create: EntryHandler = async (request, response) => {
-    const { shelfId, fields } = readNewEntry(request.body);
+    const { shelfId, fields, classification } = readNewEntry(request.body);
     response
       .status(201)
-      .json(await service.create(response.locals.authUser.id, shelfId, fields));
+      .json(
+        await service.create(
+          response.locals.authUser.id,
+          shelfId,
+          fields,
+          classification,
+        ),
+      );
   };
 
   const createImage: EntryHandler = async (request, response) => {
@@ -88,6 +96,11 @@ export function entryController(service: EntryService) {
           request.file,
         ),
       );
+  };
+
+  const analyzeImage: EntryHandler = async (request, response) => {
+    if (!request.file) throw new RequestError(400, "Choose an image.", "image");
+    response.json(await analyze(request.file));
   };
 
   const readImage: EntryHandler = async (request, response) => {
@@ -149,6 +162,7 @@ export function entryController(service: EntryService) {
     listTrash,
     create,
     createImage,
+    analyzeImage,
     readImage,
     moviePreview,
     read,

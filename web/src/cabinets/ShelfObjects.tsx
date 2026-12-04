@@ -1,12 +1,6 @@
 import { Bookmark, Film, Image, Package, StickyNote } from "lucide-react";
-import type { Entry } from "../entries/entries-api";
-import {
-  useBookmarkList,
-  useImageList,
-  useMovieList,
-  useNoteList,
-  usePhysicalItemList,
-} from "../entries/use-entries";
+import type { ShelfObject } from "../entries/entries-api";
+import { useShelfObjects } from "../entries/use-entries";
 import "./shelf-objects.css";
 
 const objectIcons = {
@@ -24,26 +18,13 @@ export function ShelfObjects({
 }: {
   shelfId: string;
   selectedEntryId?: string;
-  onOpen: (entry: Entry, trigger: HTMLButtonElement) => void;
+  onOpen: (entry: ShelfObject, trigger: HTMLButtonElement) => void;
 }) {
-  const target = { shelfId };
-  const queries = [
-    useBookmarkList(target),
-    useNoteList(target),
-    useMovieList(target),
-    usePhysicalItemList(target),
-    useImageList(target),
-  ];
-  const collections = queries.map<Entry[]>(
-    (query) => query.data?.pages[0]?.items ?? [],
-  );
-  const objects = collections
-    .flatMap((items) => items.slice(0, 1))
-    .concat(collections.flatMap((items) => items.slice(1, 4)))
-    .slice(0, 4);
+  const query = useShelfObjects(shelfId);
+  const objects = query.data ?? [];
 
   if (!objects.length) {
-    return queries.every((query) => query.isSuccess) ? (
+    return query.isSuccess ? (
       <span className="shelf-objects-empty" aria-hidden="true">
         Empty
       </span>

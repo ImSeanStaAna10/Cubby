@@ -112,6 +112,28 @@
 - Cabinet, shelf, and entry browsing data stays fresh for two minutes and in memory for up to ten minutes while unused. The Room record renders a cabinet shell while the first detail request runs. Edits update the cached record, Trash removes the cached active cabinet, and signed URLs keep their separate refresh settings.
 - All 39 Playwright feature checks passed locally. The checks cover the wardrobe shortcuts and shelf picker, keyboard focus, the on-demand wave, reduced motion, cabinet and entry flows, and image uploads with fixtures. Desktop and mobile screenshots also passed visual review.
 
+## Module 5 AI Smart Add
+
+- The approved spec lets users review suggestions individually and apply extracted text or summaries to Description. [Spec](ai-smart-add-spec.md) · [Decision](architecture/decisions/ADR-012-reviewable-image-analysis.md)
+- The Express analysis endpoint validates the selected image and sends a normalized WebP to FastAPI. FastAPI validates structured suggestions and handles empty results and upstream failures. The analysis path has no database or Storage writes and keeps the existing image-save contract. [API contract and Postman steps](api-overview.md#ai-smart-add)
+- The API build, lint, and formatting checks for changed files passed. All 55 Vitest tests passed against disposable PostgreSQL 17, and all four FastAPI tests passed with a mocked OpenAI provider. The hosted provider smoke test is pending service configuration. The API-wide formatter still flags 11 pre-existing files.
+- The image editor has an optional **Analyze image** action and editable suggestions that can be applied or discarded one at a time. Extracted text and summaries can be appended to Description within its existing limit. Users can keep editing and save manually during analysis, when it fails, or when no suggestions are available.
+- The local Express-to-FastAPI smoke test forwarded a normalized image and returned suggestions using a mocked OpenAI response. All 42 Playwright tests passed. The desktop and 320px browser checks verify per-field review, save retry, and rejection of late results after selecting another image.
+- Smart Add now uses Gemini 3.1 Flash-Lite for free-tier testing with non-sensitive sample images. All four FastAPI tests and four focused Express tests passed, including rejected uploads, upstream quota exhaustion, invalid output, and timeout. All 42 Playwright tests passed again with the Gemini disclosure. [Google's unpaid service terms](https://aistudio.google.com/docs/terms#unpaid-services)
+- The local Express route returned `200` through FastAPI and the live Gemini API with fixture authentication and a synthetic shelf plan. Gemini transcribed both inventory lines and returned title, category, tags, and summary suggestions. The test performed no database or Storage operations. Smart Add is still local.
+
+## Module 5A Cubby Bot
+
+- The backend now accepts a command, pasted link or text, and an optional image. It returns one proposed action and resolves matching entries or shelves within the current account. Existing entry endpoints will apply confirmed changes. Planning does not save chat history, entries, or images. [Spec](cubby-bot-spec.md) · [API contract](api-overview.md#cubby-bot) · [Decision](architecture/decisions/ADR-013-cubby-bot-plans.md)
+- The API build and lint passed, along with seven focused Express tests and seven FastAPI tests across Smart Add and Cubby Bot. A synthetic Taglish move command returned `200` through Express, FastAPI, and live Gemini with fixture authentication and inventory matches. The local Vite proxy returned `401` without authentication.
+- The signed-in workspace now has a floating Cubby mascot button that opens an on-demand desktop chat panel or mobile bottom sheet. It accepts dropped and pasted content, preserves drafts on errors, shows matches and editable proposals, and asks for confirmation before changing entries. Search results open the matching shelf. All 45 Playwright tests passed, including keyboard focus, link and image drops, save retry, a choice between duplicate titles, and a 320px dark-mode layout. All 58 API tests passed on disposable PostgreSQL 17, including saving optional labels with a new entry in one transaction.
+
+## Workspace performance
+
+- The browser now ships Supabase Auth without the full SDK and preserves the existing project session and PKCE storage keys. The Supabase chunk dropped from 56.22 kB to 23.07 kB gzip in Vite's production build. The workspace shell and password recovery now load on demand.
+- The cabinet illustration requests a compact list of up to four objects once per visible shelf. Previously it loaded all five entry-type lists. The inventory still fetches full results when opened. Creation, editing, moves, Trash, and restore invalidate the affected previews. The API suite passed 59 tests on disposable PostgreSQL 17, including preview limits and ownership. All 45 browser tests passed, including request counts and reuse when returning to a cabinet. [API contract](api-overview.md#cabinets-shelves-and-trash) · [Decision](architecture/decisions/ADR-014-workspace-performance.md)
+- Cubby Bot and Smart Add stay available locally. The Render build exposes the AI controls only after an explicit opt-in for a configured hosted provider. [Deployment guide](ci-cd.md)
+
 ## Render deployment setup
 
 - Render settings are managed in the dashboard. Both services release from `main` after GitHub checks pass. The API builds the repository's Dockerfile and uses the existing Supabase database. [Deployment guide](ci-cd.md) · [Hosting decision](architecture/decisions/ADR-010-render-deployment.md)
@@ -121,7 +143,8 @@
 
 ## Next
 
-1. Draft the Module 5 AI Smart Add spec for optional analysis, suggestion review, and manual fallback. [Module roadmap](module-roadmap.md)
+1. Review Cubby Bot in the local signed-in app with sample content. Use a provider setup that permits personal content before enabling Gemini features for live users. [Cubby Bot spec](cubby-bot-spec.md)
+2. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
 

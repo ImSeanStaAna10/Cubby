@@ -47,6 +47,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 - With an image or screenshot selected, the user can explicitly request analysis. When returned, suggested title, extracted text, category, tags, and short summary appear for review before save.
 - The user can edit or discard suggestions and explicitly save the entry. The saved entry reflects the values the user chose to keep. Running analysis alone creates zero cabinet records.
+- The user can apply suggestions individually and add extracted text or a summary to the existing description. [AI Smart Add spec](ai-smart-add-spec.md)
 - Skipping analysis, a timeout, a service error, or a response with no usable suggestions still allows the user to complete a manual save.
 
 ## Search
@@ -65,7 +66,6 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 | Decision | What needs confirmation |
 | --- | --- |
 | Cabinet photo cleanup | Cabinet framed photo replacement still uses best-effort cleanup. Image entry cleanup and retry behavior are defined in the [Images spec](entry-images-spec.md). |
-| Accepted AI suggestions | The scope includes extracted text and a summary, and the ERD has no dedicated fields for either. Decide whether accepted values go in the description, are stored separately, or appear only during review. Confirm whether suggestions can be accepted individually. |
 | Search and recent entries | Confirm case and partial-match rules, how multiple filters combine, and the recent-entry limit. The roadmap includes pagination and sorting, while the scope leaves those details open. Confirm page size, default order, and any user-facing sort options. |
 | Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |
 

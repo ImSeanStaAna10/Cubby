@@ -36,7 +36,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
   const headingId = useId();
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
-  const { client, shelfKey, trashKey } = useNoteAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey } = useNoteAccess();
   const list = useNoteList({ shelfId });
   const { dialog, setDialog, focusAdd } =
     useShelfEntryDialog<NoteDialog | null>("note", null);
@@ -50,6 +50,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),
         }),

@@ -372,7 +372,12 @@ export function createEntryService(
       return presentEntry(entry);
     },
 
-    create(ownerId: string, shelfId: string, fields: NewEntryFields) {
+    create(
+      ownerId: string,
+      shelfId: string,
+      fields: NewEntryFields,
+      classification?: EntryClassification,
+    ) {
       return withActiveCabinet(
         prisma,
         ownerId,
@@ -384,6 +389,9 @@ export function createEntryService(
           });
           if (!shelf) throw new RequestError(404, "Shelf not found.");
           const { type, title, description } = fields;
+          const labels = classification
+            ? await resolveClassification(tx, ownerId, classification)
+            : undefined;
           return presentEntry(
             await tx.entry.create({
               data: {
@@ -391,6 +399,8 @@ export function createEntryService(
                 type,
                 title,
                 description,
+                categoryId: labels?.categoryId,
+                tags: labels && { create: labels.tags },
                 ...(fields.type === "bookmark"
                   ? { bookmark: { create: { url: fields.url } } }
                   : {}),

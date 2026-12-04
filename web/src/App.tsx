@@ -4,16 +4,31 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AuthCallback, AuthPage } from "./auth/AuthPage";
 import {
-  ForgotPasswordPage,
-  ResetPasswordPage,
-} from "./auth/PasswordRecoveryPages";
-import { RequireAccount } from "./auth/RequireAccount";
-import {
   authCallbackPath,
   forgotPasswordPath,
   resetPasswordPath,
 } from "./auth/supabase";
-import { AppShell } from "./components/AppShell";
+
+const ForgotPasswordPage = lazy(() =>
+  import("./auth/PasswordRecoveryPages").then(({ ForgotPasswordPage }) => ({
+    default: ForgotPasswordPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("./auth/PasswordRecoveryPages").then(({ ResetPasswordPage }) => ({
+    default: ResetPasswordPage,
+  })),
+);
+const RequireAccount = lazy(() =>
+  import("./auth/RequireAccount").then(({ RequireAccount }) => ({
+    default: RequireAccount,
+  })),
+);
+const AppShell = lazy(() =>
+  import("./components/AppShell").then(({ AppShell }) => ({
+    default: AppShell,
+  })),
+);
 
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then(({ DashboardPage }) => ({
@@ -76,50 +91,58 @@ function WorkspaceScreen({ children }: { children: ReactNode }) {
 
 export function App() {
   return (
-    <Routes>
-      <Route index element={<AuthPage mode="login" />} />
-      <Route path="login" element={<AuthPage mode="login" />} />
-      <Route path="signup" element={<AuthPage mode="signup" />} />
-      <Route path={authCallbackPath} element={<AuthCallback />} />
-      <Route path={forgotPasswordPath} element={<ForgotPasswordPage />} />
-      <Route path={resetPasswordPath} element={<ResetPasswordPage />} />
-      <Route element={<RequireAccount />}>
-        <Route element={<AppShell />}>
-          <Route
-            path="dashboard"
-            element={
-              <WorkspaceScreen>
-                <DashboardPage />
-              </WorkspaceScreen>
-            }
-          />
-          <Route
-            path="cabinets/:cabinetId"
-            element={
-              <WorkspaceScreen>
-                <CabinetPage />
-              </WorkspaceScreen>
-            }
-          />
-          <Route
-            path="trash"
-            element={
-              <WorkspaceScreen>
-                <TrashPage />
-              </WorkspaceScreen>
-            }
-          />
-          <Route
-            path="settings"
-            element={
-              <WorkspaceScreen>
-                <SettingsPage />
-              </WorkspaceScreen>
-            }
-          />
+    <Suspense
+      fallback={
+        <p className="page-content" role="status">
+          Loading Cubby…
+        </p>
+      }
+    >
+      <Routes>
+        <Route index element={<AuthPage mode="login" />} />
+        <Route path="login" element={<AuthPage mode="login" />} />
+        <Route path="signup" element={<AuthPage mode="signup" />} />
+        <Route path={authCallbackPath} element={<AuthCallback />} />
+        <Route path={forgotPasswordPath} element={<ForgotPasswordPage />} />
+        <Route path={resetPasswordPath} element={<ResetPasswordPage />} />
+        <Route element={<RequireAccount />}>
+          <Route element={<AppShell />}>
+            <Route
+              path="dashboard"
+              element={
+                <WorkspaceScreen>
+                  <DashboardPage />
+                </WorkspaceScreen>
+              }
+            />
+            <Route
+              path="cabinets/:cabinetId"
+              element={
+                <WorkspaceScreen>
+                  <CabinetPage />
+                </WorkspaceScreen>
+              }
+            />
+            <Route
+              path="trash"
+              element={
+                <WorkspaceScreen>
+                  <TrashPage />
+                </WorkspaceScreen>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <WorkspaceScreen>
+                  <SettingsPage />
+                </WorkspaceScreen>
+              }
+            />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

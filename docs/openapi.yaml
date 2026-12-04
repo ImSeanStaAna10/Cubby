@@ -526,6 +526,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthError"
         default: *cabinetRequestError
+  /api/shelves/{shelfId}/objects:
+    get:
+      operationId: listShelfObjects
+      summary: List up to four illustrated objects for an active shelf
+      security: *cabinetSecurity
+      parameters:
+        - name: shelfId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Active entries with a representative item per type first.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 4
+                items:
+                  type: object
+                  required: [id, title, type, shelfId]
+                  properties:
+                    id: { type: string, format: uuid }
+                    title: { type: string }
+                    type: { enum: [bookmark, note, movie, physical_item, image] }
+                    shelfId: { type: string, format: uuid }
+        "400": *cabinetRequestError
+        "401": *cabinetUnauthorized
+        "404": *cabinetMissing
   /api/entries:
     get:
       operationId: listEntries
@@ -620,6 +652,118 @@ paths:
         "413": *entryRequestError
         "415": *entryRequestError
         "503": *entryRequestError
+  /api/entries/image/analyze:
+    post:
+      operationId: analyzeImageEntry
+      summary: Suggest metadata for a selected image before save
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: One JPEG, PNG, or WebP file up to 5 MiB.
+      responses:
+        "200":
+          description: Reviewable suggestions. A null value means there are no usable suggestions. Analysis creates no entry.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: [object, "null"]
+                    required: [title, extractedText, category, tags, summary]
+                    properties:
+                      title: { type: [string, "null"], maxLength: 160 }
+                      extractedText: { type: [string, "null"], maxLength: 2000 }
+                      category: { type: [string, "null"], maxLength: 40 }
+                      summary: { type: [string, "null"], maxLength: 500 }
+                      tags:
+                        type: array
+                        maxItems: 12
+                        items: { type: string, minLength: 1, maxLength: 40 }
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "403": *entryRequestError
+        "413": *entryRequestError
+        "415": *entryRequestError
+        "502": *entryRequestError
+        "503": *entryRequestError
+        "504": *entryRequestError
+  /api/cubby/plan:
+    post:
+      operationId: planCubbyCommand
+      summary: Draft a Cubby Bot action and look up account-owned matches
+      security: *cabinetSecurity
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              anyOf:
+                - required: [message]
+                - required: [image]
+              properties:
+                message: { type: string, maxLength: 2000 }
+                image:
+                  type: string
+                  format: binary
+                  description: One JPEG, PNG, or WebP file up to 5 MiB.
+      responses:
+        "200":
+          description: A proposed action and account-owned match choices. The request makes no changes.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plan, entries, shelves]
+                properties:
+                  plan:
+                    anyOf:
+                      - $ref: "#/components/schemas/CubbyPlan"
+                      - type: "null"
+                  entries:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      required: [id, title, type, shelf]
+                      properties:
+                        id: { type: string, format: uuid }
+                        title: { type: string }
+                        type: { enum: [bookmark, note, movie, physical_item, image] }
+                        shelf:
+                          $ref: "#/components/schemas/CubbyShelf"
+                  shelves:
+                    type: array
+                    maxItems: 20
+                    items:
+                      $ref: "#/components/schemas/CubbyShelf"
+        "400": *entryRequestError
+        "401": *cabinetUnauthorized
+        "403": *entryRequestError
+        "413": *entryRequestError
+        "415": *entryRequestError
+        "502": *entryRequestError
+        "503": *entryRequestError
+        "504": *entryRequestError
   /api/entries/{entryId}/image:
     get:
       operationId: readEntryImage
@@ -936,6 +1080,40 @@ components:
           schema:
             $ref: "#/components/schemas/AuthError"
   schemas:
+    CubbyPlan:
+      type: object
+      required: [action, entryType, entryQuery, cabinet, shelf, title, description, category, tags, quantity, condition, kind, watchStatus, question, url]
+      properties:
+        action: { enum: [draft, find, move, rename, label, trash, restore, clarify] }
+        entryType: { enum: [bookmark, note, movie, physical_item, image, null] }
+        entryQuery: { type: [string, "null"], maxLength: 160 }
+        cabinet: { type: [string, "null"], maxLength: 80 }
+        shelf: { type: [string, "null"], maxLength: 80 }
+        title: { type: [string, "null"], maxLength: 160 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        category: { type: [string, "null"], maxLength: 40 }
+        tags:
+          type: array
+          maxItems: 12
+          items: { type: string, maxLength: 40 }
+        quantity: { type: [integer, "null"], minimum: 1, maximum: 2147483647 }
+        condition: { type: [string, "null"], maxLength: 80 }
+        kind: { enum: [movie, series, null] }
+        watchStatus: { enum: [planned, watching, finished, null] }
+        question: { type: [string, "null"], maxLength: 240 }
+        url: { type: [string, "null"], format: uri }
+    CubbyShelf:
+      type: object
+      required: [id, name, cabinet]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        cabinet:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
     CabinetResourceName:
       type: string
       minLength: 1
@@ -1041,6 +1219,7 @@ components:
       properties:
         shelfId: { type: string, format: uuid }
         type: { type: string, const: bookmark }
+        classification: { $ref: "#/components/schemas/EntryClassificationInput" }
         title:
           $ref: "#/components/schemas/BookmarkTitle"
         description:
@@ -1096,6 +1275,7 @@ components:
       properties:
         shelfId: { type: string, format: uuid }
         type: { type: string, const: note }
+        classification: { $ref: "#/components/schemas/EntryClassificationInput" }
         title:
           $ref: "#/components/schemas/BookmarkTitle"
         description:
@@ -1139,6 +1319,7 @@ components:
       properties:
         shelfId: { type: string, format: uuid }
         type: { type: string, const: movie }
+        classification: { $ref: "#/components/schemas/EntryClassificationInput" }
         title: { $ref: "#/components/schemas/BookmarkTitle" }
         description: { $ref: "#/components/schemas/BookmarkDescription" }
         kind: { type: string, enum: [movie, series] }
@@ -1192,6 +1373,7 @@ components:
       properties:
         shelfId: { type: string, format: uuid }
         type: { type: string, const: physical_item }
+        classification: { $ref: "#/components/schemas/EntryClassificationInput" }
         title: { $ref: "#/components/schemas/BookmarkTitle" }
         description: { $ref: "#/components/schemas/BookmarkDescription" }
         quantity: { $ref: "#/components/schemas/ItemQuantity" }

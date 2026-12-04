@@ -9,8 +9,10 @@ import {
 } from "react-router-dom";
 
 import type { VerifiedAccount } from "../auth/account-api";
+import { CubbyLauncher } from "../cubby/CubbyLauncher";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
+import { smartAddEnabled } from "../smart-add-config";
 import { BrandLink } from "./BrandLink";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -106,6 +108,7 @@ export function AppShell() {
       <main className="page-content" id="main-content" ref={main} tabIndex={-1}>
         <Outlet context={account} />
       </main>
+      {smartAddEnabled && <CubbyLauncher key={account.id} />}
     </div>
   );
 }

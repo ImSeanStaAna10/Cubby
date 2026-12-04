@@ -52,6 +52,7 @@ Use **Bearer Token** with a Supabase access token for each request. The API deri
 | DELETE | `/api/cabinets/trash/:cabinetId?confirm=true` | Explicit confirmation in the query | `204` after permanent deletion of the cabinet and its shelves. |
 | GET | `/api/cabinets/:cabinetId/shelves` | UUID in the path | `200` with all shelves in saved order. |
 | POST | `/api/cabinets/:cabinetId/shelves` | `{"name":"Favorites"}` | `201` with the new shelf at the end of the list. |
+| GET | `/api/shelves/:shelfId/objects` | UUID in the path | `200` with up to four active entry summaries for the cabinet illustration. |
 | PATCH | `/api/shelves/:shelfId` | `{"name":"Read next"}` | `200` with the renamed shelf. |
 | DELETE | `/api/shelves/:shelfId` | UUID in the path | `204` after deleting an empty shelf. `409` if it contains an active or trashed entry. |
 | PUT | `/api/cabinets/:cabinetId/shelves/order` | `{"shelfIds":["<second-shelf-uuid>","<first-shelf-uuid>"]}` | `200` with shelves in saved order. |
@@ -153,11 +154,28 @@ The API accepts one JPEG, PNG, or WebP up to 5 MiB. A successful upload returns 
 
 Use `PATCH /api/entries/:entryId` to edit the title and description. Entry and cabinet Trash preserve the stored file. Permanent deletion with `confirm=true` removes the file. Storage failures during deletion return `503` and leave the item available for a retry. Once cleanup starts, restore returns `409` until deletion is completed.
 
+### AI Smart Add
+
+In Postman, send `POST /api/entries/image/analyze` with your Cubby access token and one `image` File field under **Body → form-data**. Use a sample image without personal or confidential information on the Gemini free tier. [Google's unpaid service terms](https://aistudio.google.com/docs/terms#unpaid-services)
+
+Successful analysis returns `{ "suggestions": { "title": "Shelf sketch", "extractedText": null, "category": "Projects", "tags": ["Woodworking"], "summary": "A sketch with measurements." } }`. A `200` with `{ "suggestions": null }` means there was no usable result. `502` indicates a failed or invalid upstream response, `503` means analysis is unavailable, and `504` means the request timed out. Manual save remains available through `POST /api/entries/image`.
+
+For local development, install `ai-service/requirements.txt` in a Python environment. Set the same `SMART_ADD_TOKEN` in both processes and set `SMART_ADD_ORIGIN=http://127.0.0.1:8001` in Express. Export `GEMINI_API_KEY` and, optionally, `GEMINI_MODEL` into the FastAPI process environment before running `python -m uvicorn main:app --host 127.0.0.1 --port 8001` from `ai-service/`. The default model is `gemini-3.1-flash-lite`. Check `GET /health` on FastAPI for liveness and run `python -m unittest -v` in its directory. [Google AI Studio API keys](https://aistudio.google.com/apikey) · [Gemini model](https://aistudio.google.com/docs/models/gemini-3.1-flash-lite)
+
+The internal `POST /analyze` accepts the shared bearer token and a raw normalized WebP up to 5 MiB and 2,048 pixels per side. It returns the same success shape. Invalid service auth returns `401`. FastAPI sends the normalized image inline with the structured-output prompt. Express retains the user's access token. A provider quota error returns the generic `502` response. [Gemini generateContent API](https://aistudio.google.com/api-reference/generate-content)
+
+### Cubby Bot
+
+In Postman, send `POST /api/cubby/plan` with a confirmed Cubby access token. Under **Body → form-data**, enter a `message` such as “Ilipat ang bookmark na Woodworking sa Workshop cabinet, shelf na Ideas.” You can also send an `image` file with or without a message. Use sample content with the Gemini free tier.
+
+A successful response contains `{ plan, entries, shelves }`. The plan identifies one action and its editable fields. The two arrays list up to 20 matching entries and destination shelves from the signed-in owner's collection. An empty result uses `plan: null`. To apply an approved change, use the existing owner-scoped entry endpoint for that action. Planning performs no writes. For new bookmarks, notes, movies or series, and physical items, `POST /api/entries` accepts optional `classification: { category, tags }` and saves those labels with the entry in one transaction.
+
+Express forwards only the submitted message and an optional normalized WebP to the internal `POST /plan` as JSON `{ message, image }`, using the same service token as Smart Add. FastAPI returns `{ plan }` and does not receive lookup results. Error statuses follow the Smart Add contract. [Cubby Bot spec](cubby-bot-spec.md)
+
 ## Planned endpoints
 
 | Area | Draft endpoints |
 |---|---|
-| AI | POST /api/ai/image-suggestions; Express forwards request to FastAPI |
 | Analytics | GET /api/analytics/summary, /by-type, /by-category |
 
 ## API conventions to decide in module specs

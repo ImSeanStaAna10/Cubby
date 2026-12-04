@@ -51,6 +51,13 @@ export type PhysicalItemFields = {
 export type PhysicalItem = EntryMetadata &
   PhysicalItemFields & { type: "physical_item" };
 export type ImageFields = { title: string; description: string | null };
+export type ImageSuggestions = {
+  title: string | null;
+  extractedText: string | null;
+  category: string | null;
+  tags: string[];
+  summary: string | null;
+};
 export type ImageDraft = ImageFields & {
   file: File;
   category: string | null;
@@ -66,6 +73,7 @@ export type ImageEntry = EntryMetadata &
   };
 export type Entry = Bookmark | Note | Movie | PhysicalItem | ImageEntry;
 export type EntryType = Entry["type"];
+export type ShelfObject = Pick<Entry, "id" | "title" | "type" | "shelfId">;
 export type EntryList = ({ shelfId: string } & EntryFilters) | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
 type FieldError = {
@@ -305,6 +313,31 @@ export function imagesApi(accessToken: string) {
   const config = entryConfig(accessToken);
   return {
     ...entryApi<ImageFields, ImageEntry>(accessToken, "image", readImage),
+    async analyze(file: File, signal: AbortSignal) {
+      const body = new FormData();
+      body.set("image", file);
+      const { data } = await api.post<{ suggestions: ImageSuggestions | null }>(
+        "/entries/image/analyze",
+        body,
+        { ...config, signal },
+      );
+      const result = data?.suggestions;
+      if (result === null) return null;
+      if (
+        !result ||
+        ![
+          result.title,
+          result.extractedText,
+          result.category,
+          result.summary,
+        ].every((value) => value === null || typeof value === "string") ||
+        !Array.isArray(result.tags) ||
+        !result.tags.every((tag) => typeof tag === "string")
+      ) {
+        throw new Error("Invalid image analysis response.");
+      }
+      return result;
+    },
     async create(
       shelfId: string,
       { file, title, description, category, tags }: ImageDraft,
@@ -342,6 +375,15 @@ export function entryOrganizationApi(accessToken: string) {
   const config = entryConfig(accessToken);
   const path = (id: string) => `/entries/${encodeURIComponent(id)}`;
   return {
+    async shelfObjects(shelfId: string, signal: AbortSignal) {
+      const { data } = await api.get<ShelfObject[]>(
+        `/shelves/${encodeURIComponent(shelfId)}/objects`,
+        { ...config, signal },
+      );
+      if (!Array.isArray(data) || data.length > 4)
+        throw new Error("Invalid shelf preview.");
+      return data;
+    },
     async labels(signal: AbortSignal) {
       const { data } = await api.get<EntryLabels>("/entries/classification", {
         ...config,
@@ -376,7 +418,8 @@ export function entryError(error: unknown, fallback: string): FieldError {
     status !== 409 &&
     status !== 413 &&
     status !== 415 &&
-    status !== 503
+    status !== 503 &&
+    status !== 504
   ) {
     return { message: fallback };
   }

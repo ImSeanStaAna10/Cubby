@@ -2,15 +2,27 @@ import { Camera, ImagePlus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CabinetDialog } from "../cabinets/CabinetDialog";
-import { entryError } from "./entries-api";
+import { ImageAnalysis } from "./ImageAnalysis";
+import { smartAddEnabled } from "../smart-add-config";
+import type { ApplyImageSuggestion } from "./ImageAnalysis";
+import type { entryError, imagesApi } from "./entries-api";
 import type { ImageDraft, ImageEntry, ImageFields } from "./entries-api";
 
 const imageTypes = "image/jpeg,image/png,image/webp";
+const maxDescriptionLength = 2000;
+
+function readTags(text: string) {
+  return text
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
 
 export function ImageEntryEditor({
   item,
   pending,
   error,
+  analyze,
   onChange,
   onClose,
   onCreate,
@@ -19,6 +31,7 @@ export function ImageEntryEditor({
   item?: ImageEntry;
   pending: boolean;
   error?: ReturnType<typeof entryError>;
+  analyze: ReturnType<typeof imagesApi>["analyze"];
   onChange: () => void;
   onClose: () => void;
   onCreate: (draft: ImageDraft) => void;
@@ -28,6 +41,7 @@ export function ImageEntryEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
+  const labels = useRef<HTMLDetailsElement>(null);
   const [selection, setSelection] = useState<{ file: File; url: string }>();
   const [fileError, setFileError] = useState("");
   const [previewReady, setPreviewReady] = useState(false);
@@ -57,6 +71,45 @@ export function ImageEntryEditor({
     }
   }
 
+  const applySuggestion: ApplyImageSuggestion = (field, text) => {
+    switch (field) {
+      case "title":
+        setTitle(text);
+        break;
+      case "category":
+        setCategory(text);
+        if (labels.current) labels.current.open = true;
+        break;
+      case "tags": {
+        const existing = readTags(tags);
+        const used = new Set(existing.map((tag) => tag.toLocaleLowerCase()));
+        for (const tag of readTags(text)) {
+          if ([...tag].length > 40)
+            return "Shorten each suggested tag to 40 characters or less.";
+          const key = tag.toLocaleLowerCase();
+          if (used.has(key)) continue;
+          existing.push(tag);
+          used.add(key);
+        }
+        if (existing.length > 12)
+          return "Keep up to 12 tags. Remove some before adding these.";
+        setTags(existing.join(", "));
+        if (labels.current) labels.current.open = true;
+        break;
+      }
+      case "summary":
+      case "extractedText": {
+        const next = description.trim() ? `${description}\n\n${text}` : text;
+        if (next.length > maxDescriptionLength) {
+          return "Shorten this suggestion or your description to fit 2,000 characters.";
+        }
+        setDescription(next);
+        break;
+      }
+    }
+    onChange();
+  };
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -70,10 +123,7 @@ export function ImageEntryEditor({
         ...fields,
         file: selection.file,
         category: category.trim() || null,
-        tags: tags
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter(Boolean),
+        tags: readTags(tags),
       });
     } else if (!selection) {
       setFileError("Choose an image before saving.");
@@ -163,6 +213,15 @@ export function ImageEntryEditor({
           </div>
         )}
         <div className="entry-image-details">
+          {smartAddEnabled && !item && selection && previewReady && (
+            <ImageAnalysis
+              key={selection.url}
+              file={selection.file}
+              analyze={analyze}
+              pending={pending}
+              onApply={applySuggestion}
+            />
+          )}
           <label className="cabinet-field">
             Title
             <input
@@ -185,7 +244,7 @@ export function ImageEntryEditor({
             <textarea
               rows={3}
               value={description}
-              maxLength={2000}
+              maxLength={maxDescriptionLength}
               disabled={pending}
               aria-invalid={error?.field === "description" || undefined}
               onChange={(event) => {
@@ -196,6 +255,7 @@ export function ImageEntryEditor({
           </label>
           {!item && (
             <details
+              ref={labels}
               open={
                 error?.field === "category" ||
                 error?.field === "tags" ||
@@ -230,10 +290,10 @@ export function ImageEntryEditor({
                     onChange();
                   }}
                 />
-                <span id={`${id}-tags`}>
-                  Separate up to 12 tags with commas.
-                </span>
               </label>
+              <p id={`${id}-tags`} className="bookmark-field-hint">
+                Separate up to 12 tags with commas.
+              </p>
             </details>
           )}
         </div>

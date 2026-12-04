@@ -66,7 +66,7 @@ const entryGroups = {
 export function TrashedEntries({
   type,
   query,
-  access: { client, shelfKey, trashKey },
+  access: { client, shelfKey, shelfObjectsKey, trashKey },
   visible,
   showEmpty,
 }: TrashSection & { visible: boolean; showEmpty: boolean }) {
@@ -87,6 +87,9 @@ export function TrashedEntries({
     },
     onSuccess: async (_, { entry, kind }) => {
       await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: shelfObjectsKey(entry.shelfId),
+        }),
         queryClient.invalidateQueries({
           queryKey: shelfKey(entry.shelfId),
         }),

@@ -48,3 +48,9 @@ jobs:
         run: npx prisma migrate deploy
       - name: Build and run Vitest API tests
         run: npm test
+      - name: Run FastAPI analysis tests
+        working-directory: ai-service
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m unittest -v

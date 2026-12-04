@@ -107,6 +107,58 @@ async function startFixture(onTestFinished, photoOptions = {}) {
   return { request, createCabinet, createShelf, prisma, files };
 }
 
+test("lists four representative objects for an owned active shelf", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createShelf, prisma } =
+    await startFixture(onTestFinished);
+  const cabinet = await createCabinet();
+  const shelf = await createShelf(cabinet.id, "Supplies");
+  const path = `/shelves/${shelf.id}/objects`;
+  expect(await (await request("GET", path)).json()).toEqual([]);
+  await prisma.entry.createMany({
+    data: [
+      {
+        shelfId: shelf.id,
+        title: "Older bookmark",
+        type: "bookmark",
+        createdAt: new Date(1),
+      },
+      {
+        shelfId: shelf.id,
+        title: "Latest bookmark",
+        type: "bookmark",
+        createdAt: new Date(2),
+      },
+      {
+        shelfId: shelf.id,
+        title: "Trashed bookmark",
+        type: "bookmark",
+        createdAt: new Date(3),
+        trashedAt: new Date(),
+      },
+      { shelfId: shelf.id, title: "Note", type: "note" },
+      { shelfId: shelf.id, title: "Watchlist", type: "movie" },
+      { shelfId: shelf.id, title: "Item", type: "physical_item" },
+    ],
+  });
+  const response = await request("GET", path);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  const items = await response.json();
+  expect(items.map(({ title }) => title)).toEqual([
+    "Latest bookmark",
+    "Note",
+    "Watchlist",
+    "Item",
+  ]);
+  expect(items.every((item) => item.shelfId === shelf.id)).toBe(true);
+  expect((await request("GET", path, undefined, secondToken)).status).toBe(404);
+  expect((await request("GET", path, undefined, "")).status).toBe(401);
+  expect((await request("DELETE", `/cabinets/${cabinet.id}`)).status).toBe(204);
+  expect((await request("GET", path)).status).toBe(404);
+});
+
 const stickers = [
   { slot: "top-left", sticker: "flower" },
   { slot: "bottom-right", sticker: "rainbow" },

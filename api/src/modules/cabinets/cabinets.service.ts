@@ -6,6 +6,7 @@ import {
 import {
   Prisma,
   type CabinetFinish,
+  type EntryType,
   type PrismaClient,
 } from "../../generated/prisma/client.js";
 import type {
@@ -282,6 +283,38 @@ export function createCabinetService(
         select: { shelves: { orderBy: { position: "asc" } } },
       });
       return requireFound(cabinet, "Cabinet").shelves;
+    },
+
+    async listShelfObjects(ownerId: string, shelfId: string) {
+      const rows = await prisma.$queryRaw<
+        { id: string | null; title: string | null; type: EntryType | null }[]
+      >`
+        SELECT item.id, item.title, item.type
+        FROM shelves AS shelf
+        JOIN cabinets AS cabinet ON cabinet.id = shelf.cabinet_id
+        CROSS JOIN unnest(enum_range(NULL::entry_type))
+          WITH ORDINALITY AS kinds(kind, position)
+        LEFT JOIN LATERAL (
+          SELECT recent.id, recent.title, recent.type,
+                 row_number() OVER (ORDER BY recent.created_at DESC, recent.id DESC) AS rank
+          FROM (
+            SELECT id, title, type, created_at
+            FROM entries
+            WHERE shelf_id = shelf.id AND type = kinds.kind AND trashed_at IS NULL
+            ORDER BY created_at DESC, id DESC
+            LIMIT 4
+          ) AS recent
+        ) AS item ON true
+        WHERE shelf.id = ${shelfId}::uuid
+          AND cabinet.owner_id = ${ownerId}::uuid
+          AND cabinet.trashed_at IS NULL
+        ORDER BY (item.rank > 1), kinds.position, item.rank
+        LIMIT 4
+      `;
+      if (!rows.length) throw new RequestError(404, "Shelf not found.");
+      return rows.flatMap(({ id, title, type }) =>
+        id && title !== null && type ? [{ id, title, type, shelfId }] : [],
+      );
     },
 
     createShelf(ownerId: string, cabinetId: string, name: string) {
