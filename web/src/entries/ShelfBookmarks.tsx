@@ -78,7 +78,8 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
   const headingId = useId();
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
-  const { client, shelfKey, shelfObjectsKey, trashKey } = useBookmarkAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
+    useBookmarkAccess();
   const list = useBookmarkList({ shelfId });
   const { dialog, setDialog, focusAdd } =
     useShelfEntryDialog<BookmarkDialog | null>("bookmark", null);
@@ -92,6 +93,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: searchKey }),
         queryClient.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),
@@ -125,7 +127,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     setDialog(next);
   }
 
-  const bookmarks = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const bookmarks = list.items;
   const error = action.isError
     ? entryError(action.error, "Could not save that change. Try again.")
     : undefined;
@@ -139,6 +141,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
       hasMore={list.hasNextPage}
       empty={list.isSuccess && bookmarks.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
+      linkedState={list.linkedState}
     >
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">

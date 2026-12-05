@@ -3,6 +3,11 @@
   min-width: 0;
   flex-wrap: wrap;
   gap: var(--workshop-control-gap);
+  padding: 0.42rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--sheet-shadow);
 }
 
 .settings-sections a {
@@ -11,11 +16,10 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.42rem clamp(0.48rem, 1.25vw, 0.85rem);
-  border: 1px solid var(--workshop-line);
+  border: 1px solid transparent;
   border-radius: 0.5rem;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--workshop-depth);
   font-size: 0.84rem;
   font-weight: 800;
 }
@@ -38,14 +42,14 @@
 
 .settings-page .content-panel {
   padding: var(--workshop-padding);
-  border: 1px solid var(--workshop-line);
-  border-block-start-width: 3px;
+  border: 1px solid var(--border);
+  border-block-start: 3px solid var(--workshop-wood);
   border-radius: var(--workshop-radius);
-  box-shadow: 0 4px 0 var(--workshop-depth);
+  box-shadow: var(--sheet-shadow);
 }
 
 .settings-page .settings-profile {
-  background: var(--workshop-wall);
+  background: var(--surface);
 }
 
 .settings-profile > .panel-heading .section-icon {
@@ -56,10 +60,9 @@
 
 .settings-profile .profile-photo {
   padding: clamp(0.95rem, 3vw, 1.5rem);
-  border: 1px solid var(--workshop-line);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: var(--workshop-paper);
-  box-shadow: 0 2px 0 var(--workshop-depth);
+  background: var(--sidebar);
 }
 
 .settings-profile .profile-photo-preview {
@@ -111,9 +114,55 @@
 
 .settings-verified-email {
   padding: 0.65rem 0.8rem;
-  border: 1px solid var(--workshop-line);
+  border: 1px solid var(--border);
   border-radius: 0.62rem;
-  background: var(--workshop-paper);
+  background: var(--sidebar);
+}
+
+@media (width >= 70rem) {
+  .settings-page {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .settings-page > .workshop-banner {
+    grid-column: 1 / -1;
+  }
+
+  .settings-sections {
+    position: sticky;
+    top: 1rem;
+    display: grid;
+    gap: 0.18rem;
+  }
+}
+
+@media (width < 36rem) {
+  .settings-sections {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.18rem;
+  }
+
+  .settings-sections a {
+    justify-content: center;
+    gap: 0.28rem;
+    padding-inline: 0.12rem;
+    font-size: 0.77rem;
+  }
+
+  .settings-sections svg {
+    width: 0.95rem;
+    flex: none;
+  }
+}
+
+@media (width < 23rem) {
+  .settings-sections a {
+    flex-direction: column;
+    gap: 0.12rem;
+    padding-block: 0.35rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

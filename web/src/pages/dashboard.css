@@ -1,6 +1,7 @@
 .dashboard-hero {
   display: grid;
-  grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.28fr);
+  grid-template-rows: minmax(0, 1fr);
   padding: 0;
   overflow: hidden;
   background: var(--game-night);
@@ -10,16 +11,26 @@
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: var(--workshop-gap);
+  gap: clamp(1.05rem, 2.4vw, 1.85rem);
   min-width: 0;
-  padding: clamp(1.1rem, 3.2vw, 2.5rem);
+  padding: clamp(1.15rem, 4vw, 3rem);
+}
+
+.dashboard-intro .page-header::before {
+  display: block;
+  width: 2.4rem;
+  height: 0.22rem;
+  margin-block-end: 1rem;
+  border-radius: 1rem;
+  background: var(--game-highlight);
+  content: "";
 }
 
 .dashboard-intro .page-header h1 {
-  max-width: 9ch;
+  max-width: 9.5ch;
   color: var(--game-cream);
-  font-size: clamp(2.55rem, 5.2vw, 4.65rem);
-  line-height: 0.94;
+  font-size: clamp(2.55rem, 5.4vw, 5.1rem);
+  line-height: 0.96;
 }
 
 .dashboard-intro .page-header p {
@@ -42,7 +53,7 @@
   border-radius: 0.52rem;
   background: var(--game-highlight);
   color: #332818;
-  box-shadow: 0 3px 0 #132f2b;
+  box-shadow: 0 3px 0 #171927;
   font-size: 0.88rem;
   font-weight: 850;
 }
@@ -65,12 +76,12 @@
   position: relative;
   display: grid;
   min-width: 0;
-  min-height: clamp(13rem, 23vw, 19rem);
+  min-height: clamp(13rem, 22vw, 18.75rem);
   align-content: end;
   justify-content: start;
   padding: var(--workshop-padding);
   overflow: hidden;
-  background: var(--game-night) var(--workshop-art) center 72% / cover no-repeat;
+  background: var(--game-night) var(--workshop-art) center 70% / cover no-repeat;
 }
 
 :root[data-theme="dark"] .dashboard-scene {
@@ -212,7 +223,7 @@
   gap: var(--workshop-control-gap);
   padding: 0.6rem var(--workshop-padding);
   border-block-start: 1px solid var(--game-frame);
-  background: var(--game-paper);
+  background: var(--sidebar);
 }
 
 .dashboard-nook-actions :is(a, button) {
@@ -235,9 +246,9 @@
 }
 
 .dashboard-nook-actions .dashboard-wave {
-  background: var(--brand-fill);
-  color: var(--brand-ink);
-  box-shadow: 0 2px 0 var(--panel-depth);
+  border-color: var(--border);
+  background: var(--active-bg);
+  color: var(--active-ink);
 }
 
 .dashboard-wave-reply {
@@ -307,6 +318,10 @@
   .dashboard-intro .page-header h1 {
     max-width: none;
     font-size: clamp(2.05rem, 10vw, 3.65rem);
+  }
+
+  .dashboard-intro .page-header::before {
+    margin-block-end: 0.7rem;
   }
 
   .dashboard-nook {

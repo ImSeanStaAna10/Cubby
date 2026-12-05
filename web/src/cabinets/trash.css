@@ -3,6 +3,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--workshop-control-gap);
+  border-color: var(--game-frame);
+  border-block-end-color: var(--workshop-wood);
   background: var(--game-night);
 }
 
@@ -87,9 +89,9 @@
   min-width: 0;
   padding: 0 var(--workshop-padding) var(--workshop-padding);
   border: 1px solid var(--border);
-  border-radius: var(--workshop-radius);
+  border-radius: 0.76rem;
   background: var(--surface);
-  box-shadow: 0 2px 0 var(--panel-depth);
+  box-shadow: var(--sheet-shadow);
 }
 
 .trash-filters legend {
@@ -137,10 +139,10 @@
 }
 
 .trash-filter input:checked + span {
-  border-color: var(--game-frame);
+  border-color: var(--active-ink);
   background: var(--active-bg);
   color: var(--active-ink);
-  box-shadow: inset 0 -3px 0 var(--game-frame);
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
 .trash-filter input:focus-visible + span {
@@ -157,7 +159,7 @@
   padding: clamp(0.8rem, 2.75vw, 1.5rem);
   border: 1px dashed var(--outline);
   border-radius: 0.7rem;
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--muted);
 }
 
@@ -207,14 +209,15 @@
   padding: var(--workshop-padding);
   border-color: var(--border);
   border-radius: var(--workshop-radius);
-  background: var(--workshop-wall);
-  box-shadow: 0 2px 0 var(--panel-depth);
+  background: var(--surface);
+  box-shadow: var(--sheet-shadow);
 }
 
 .trash-workbench .cabinet-trash-row {
-  padding: 0.7rem;
+  padding: 0.74rem;
   border-color: var(--border);
-  border-block-end: 3px solid var(--workshop-wood);
+  border-block-end: 1px solid var(--border);
+  background: var(--sidebar);
 }
 
 .trash-workbench .trash-restore-button {

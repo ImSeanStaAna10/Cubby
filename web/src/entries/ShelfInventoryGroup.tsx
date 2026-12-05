@@ -6,7 +6,7 @@ import {
   Package,
   StickyNote,
 } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { EntryType } from "./entries-api";
 import { ShelfEntryContext } from "./shelf-entry-context";
@@ -27,6 +27,7 @@ export function ShelfInventoryGroup({
   hasMore,
   empty,
   keepExpanded,
+  linkedState,
   children,
 }: {
   id: string;
@@ -36,9 +37,27 @@ export function ShelfInventoryGroup({
   hasMore: boolean;
   empty: boolean;
   keepExpanded: boolean;
+  linkedState?: { kind: "loading" } | { kind: "error"; retry: () => void };
   children: ReactNode;
 }) {
   const context = useContext(ShelfEntryContext);
+  const section = useRef<HTMLElement>(null);
+  const focusedEntry = useRef<string>(undefined);
+  const linkedId = context?.linkedEntry?.id;
+  useLayoutEffect(() => {
+    if (!linkedId || focusedEntry.current === linkedId) return;
+    const frame = requestAnimationFrame(() => {
+      const row = section.current?.querySelector<HTMLElement>(
+        `[data-entry-id="${CSS.escape(linkedId)}"]`,
+      );
+      if (row) {
+        focusedEntry.current = linkedId;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "nearest" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [linkedId, count]);
   const [collapsed, setCollapsed] = useState(false);
   const canCollapse = context?.browseAll && !!count && !keepExpanded;
   const isCollapsed = canCollapse && collapsed;
@@ -67,11 +86,27 @@ export function ShelfInventoryGroup({
 
   return (
     <section
+      ref={section}
       className="shelf-bookmarks"
       aria-labelledby={id}
       data-empty={empty}
       data-entry-type={type}
     >
+      {linkedState?.kind === "loading" && <p role="status">Opening entry…</p>}
+      {linkedState?.kind === "error" && (
+        <div className="cabinet-list-state">
+          <p className="cabinet-error" role="alert">
+            Could not open the selected entry.
+          </p>
+          <button
+            className="cabinet-button"
+            type="button"
+            onClick={linkedState.retry}
+          >
+            Retry opening entry
+          </button>
+        </div>
+      )}
       <h3 className="inventory-group-heading">
         {canCollapse ? (
           <button

@@ -1,3 +1,4 @@
+import { MessageCircle } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
 import cubbyLogo from "../assets/cubby-logo.png";
 import "./cubby-launcher.css";
@@ -24,8 +25,13 @@ export function CubbyLauncher() {
           setOpen(true);
         }}
       >
-        <img src={cubbyLogo} alt="" width={96} height={96} />
-        <span>Cubby Bot</span>
+        <span className="cubby-launcher-bubble">Cubby Bot</span>
+        <span className="cubby-launcher-mascot">
+          <img src={cubbyLogo} alt="" width={96} height={96} />
+          <span className="cubby-launcher-chat-icon" aria-hidden="true">
+            <MessageCircle size={12} />
+          </span>
+        </span>
       </button>
       {loaded && (
         <Suspense

@@ -4,7 +4,7 @@ Cubby Bot expands Smart Add into an assistant for the signed-in user's collectio
 
 ## Acceptance criteria
 
-- Signed-in workspace screens show a floating Cubby mascot button. It opens a desktop chat panel or a mobile bottom sheet, focuses the composer, and returns keyboard focus when dismissed. Closing and reopening preserves the current conversation in memory.
+- Signed-in workspace screens show Cubby as a floating mascot with a speech bubble on wider screens and a chat badge beside the navigation on narrow phones. Its short entrance and hover animation respect reduced motion. Activating the mascot opens a desktop chat panel or a mobile bottom sheet, focuses the composer, and returns keyboard focus when dismissed. Closing and reopening preserves the current conversation in memory.
 - Users can drop a link, text, or image into chat, paste an image, or choose one through the file picker. Sending is explicit. The composer identifies the configured service and preserves the request when planning fails.
 - A drop or typed command can draft a bookmark, note, watchlist entry, physical item, or image. The draft shows the proposed details and an existing shelf. Missing or ambiguous details remain editable. Links come from the user's input.
 - A command can find entries by title, description, or location, or propose moving, renaming, relabeling, trashing, or restoring an entry. Cubby shows matching entries with their cabinet and shelf. The user selects between ambiguous matches.

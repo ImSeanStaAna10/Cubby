@@ -51,6 +51,24 @@ export type EntryUpdate = Partial<
 
 type EntryPage = { limit: number; offset: number };
 
+export type EntrySearch = EntryFilters & {
+  text: string;
+  cabinetId?: string;
+  shelfId?: string;
+  type?: EntryType;
+  sort: "newest" | "oldest";
+  page: EntryPage;
+};
+
+function descriptionExcerpt(description: string | null) {
+  const text = description?.trim();
+  if (!text) return null;
+  const characters = [...text];
+  return characters.length > 240
+    ? `${characters.slice(0, 239).join("")}…`
+    : text;
+}
+
 const entryFields = {
   id: true,
   shelfId: true,
@@ -293,6 +311,66 @@ export function createEntryService(
         page,
         [{ createdAt: "desc" }, { id: "desc" }],
       );
+    },
+
+    async search(
+      ownerId: string,
+      {
+        text,
+        cabinetId,
+        shelfId,
+        categoryId,
+        tagId,
+        type,
+        sort,
+        page: { limit, offset },
+      }: EntrySearch,
+    ) {
+      // Prisma translates contains into LIKE/ILIKE. Escape literal pattern characters.
+      const match = {
+        contains: text.replace(/[\\%_]/g, "\\$&"),
+        mode: "insensitive",
+      } as const;
+      const direction = sort === "oldest" ? "asc" : "desc";
+      const rows = await prisma.entry.findMany({
+        where: {
+          type,
+          shelfId,
+          trashedAt: null,
+          shelf: { cabinet: { id: cabinetId, ownerId, trashedAt: null } },
+          category: categoryId ? { id: categoryId, ownerId } : undefined,
+          tags: tagId ? { some: { tag: { id: tagId, ownerId } } } : undefined,
+          OR: text ? [{ title: match }, { description: match }] : undefined,
+        },
+        orderBy: [{ createdAt: direction }, { id: direction }],
+        skip: offset,
+        take: limit + 1,
+        select: {
+          id: true,
+          type: true,
+          title: true,
+          description: true,
+          createdAt: true,
+          shelf: {
+            select: {
+              id: true,
+              name: true,
+              cabinet: { select: { id: true, name: true } },
+            },
+          },
+        },
+      });
+      return {
+        items: rows.slice(0, limit).map(({ description, shelf, ...entry }) => ({
+          ...entry,
+          descriptionExcerpt: descriptionExcerpt(description),
+          cabinetId: shelf.cabinet.id,
+          cabinetName: shelf.cabinet.name,
+          shelfId: shelf.id,
+          shelfName: shelf.name,
+        })),
+        nextOffset: rows.length > limit ? offset + limit : null,
+      };
     },
 
     listLabels(ownerId: string) {

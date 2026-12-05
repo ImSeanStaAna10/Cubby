@@ -92,7 +92,7 @@ function CabinetDetails({
   const interiorId = useId();
   const details = useCabinetDetails(id, isOpen);
   const { cabinet, client, detailKey, listKey, photo, photoKey } = details;
-  const { scopeKey: entryScope } = useBookmarkAccess();
+  const { scopeKey: entryScope, searchKey } = useBookmarkAccess();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { state: roomState } = useLocation();
@@ -137,6 +137,7 @@ function CabinetDetails({
         { updatedAt: queryClient.getQueryState(activeListKey)?.dataUpdatedAt },
       );
       if (updated) {
+        void queryClient.invalidateQueries({ queryKey: searchKey });
         await queryClient.cancelQueries({ queryKey: detailKey, exact: true });
         queryClient.setQueryData<typeof updated>(detailKey, (cached) =>
           cached ? updated : undefined,
@@ -265,11 +266,7 @@ function CabinetDetails({
                   ? item.name
                   : "Cabinet"}
             </h1>
-            <p
-              className={
-                item && !missing ? "cabinet-detail-guidance" : undefined
-              }
-            >
+            <p>
               {missing
                 ? "This cabinet may have moved to Trash."
                 : isOpen
@@ -539,6 +536,7 @@ function ShelfSection({
   onPreview: (shelfId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { shelves, shelvesKey, client } = details;
+  const { searchKey } = useBookmarkAccess();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<ShelfDialog | null>(null);
   const [notice, setNotice] = useState("");
@@ -562,6 +560,8 @@ function ShelfSection({
           cached ? updated : undefined,
         );
       } else await queryClient.invalidateQueries({ queryKey: shelvesKey });
+      if (kind === "rename" || kind === "delete")
+        void queryClient.invalidateQueries({ queryKey: searchKey });
       setDialog(null);
       setNotice(
         {

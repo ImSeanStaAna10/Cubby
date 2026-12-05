@@ -123,18 +123,6 @@ export function ShelfEntries({
     if (results.current) results.current.scrollTop = 0;
   }, [type, filters.categoryId, filters.tagId]);
 
-  useLayoutEffect(() => {
-    if (!entry) return;
-    const frame = requestAnimationFrame(() => {
-      const row = results.current?.querySelector<HTMLElement>(
-        `[data-entry-id="${CSS.escape(entry.id)}"]`,
-      );
-      row?.focus({ preventScroll: true });
-      row?.scrollIntoView({ block: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [entry]);
-
   function startAdd(next: EntryType) {
     focusAdd();
     setOpenTool(undefined);
@@ -149,6 +137,7 @@ export function ShelfEntries({
       value={{
         filters,
         browseAll: type === "",
+        linkedEntry: entry?.type === type ? entry : undefined,
         addType,
         finishAdd: () => setAddType(undefined),
         focusAdd,

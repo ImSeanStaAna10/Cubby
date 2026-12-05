@@ -7,6 +7,11 @@
 - Themes: light and dark mode.
 - Navigation: desktop sidebar; mobile bottom navigation.
 
+## Typography
+
+- Bricolage Grotesque sets the Cubby wordmark and major headings. Use the shared title tracking and enough line height for names that wrap. [Bricolage Grotesque typeface](https://github.com/ateliertriay/bricolage)
+- DM Sans sets body copy, navigation, form controls, and dense labels. Vite serves both variable fonts from the app as WOFF2 assets. [Fontsource Bricolage Grotesque package](https://fontsource.org/fonts/bricolage-grotesque/use)
+
 ## Initial screen map
 1. Dashboard: greeting, Add Anything action, cabinet cards, recent saves, compact analytics.
 2. Cabinet view: personalized cabinet header, shelves, entry cards, search/filter controls.

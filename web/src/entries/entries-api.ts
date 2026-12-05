@@ -77,6 +77,22 @@ export type EntryType = Entry["type"];
 export type ShelfObject = Pick<Entry, "id" | "title" | "type" | "shelfId">;
 export type EntryList = ({ shelfId: string } & EntryFilters) | { trash: true };
 export type EntryPage<Item> = { items: Item[]; nextOffset: number | null };
+export type EntrySearch = EntryFilters & {
+  q?: string;
+  cabinetId?: string;
+  shelfId?: string;
+  type?: EntryType;
+  sort: "newest" | "oldest";
+};
+export type EntrySearchResult = Pick<
+  Entry,
+  "id" | "type" | "title" | "createdAt" | "shelfId"
+> & {
+  descriptionExcerpt: string | null;
+  cabinetId: string;
+  cabinetName: string;
+  shelfName: string;
+};
 type FieldError = {
   message: string;
   field?:
@@ -207,6 +223,13 @@ function entryApi<Fields, Item extends Entry>(
   const trashPath = (id: string) => `/entries/trash/${encodeURIComponent(id)}`;
 
   return {
+    async read(id: string, signal: AbortSignal) {
+      const { data } = await api.get<Item>(entryPath(id), {
+        ...config,
+        signal,
+      });
+      return parse(data);
+    },
     async list(target: EntryList, offset: number, signal: AbortSignal) {
       const { data } = await api.get<EntryPage<Item>>(
         "trash" in target ? "/entries/trash" : "/entries",
@@ -376,6 +399,41 @@ export function entryOrganizationApi(accessToken: string) {
   const config = entryConfig(accessToken);
   const path = (id: string) => `/entries/${encodeURIComponent(id)}`;
   return {
+    async search(filters: EntrySearch, offset: number, signal: AbortSignal) {
+      const { data } = await api.get<EntryPage<EntrySearchResult>>(
+        "/entries/search",
+        { ...config, signal, params: { ...filters, offset } },
+      );
+      if (
+        !Array.isArray(data?.items) ||
+        (data.nextOffset !== null &&
+          (!Number.isSafeInteger(data.nextOffset) || data.nextOffset <= offset))
+      ) {
+        throw new Error("Invalid search results.");
+      }
+      for (const item of data.items) {
+        if (
+          !item ||
+          ![
+            item.id,
+            item.title,
+            item.createdAt,
+            item.cabinetId,
+            item.cabinetName,
+            item.shelfId,
+            item.shelfName,
+          ].every((value) => typeof value === "string") ||
+          !["bookmark", "note", "movie", "physical_item", "image"].includes(
+            item.type,
+          ) ||
+          (item.descriptionExcerpt !== null &&
+            typeof item.descriptionExcerpt !== "string")
+        ) {
+          throw new Error("Invalid search result.");
+        }
+      }
+      return data;
+    },
     async shelfObjects(shelfId: string, signal: AbortSignal) {
       const { data } = await api.get<ShelfObject[]>(
         `/shelves/${encodeURIComponent(shelfId)}/objects`,

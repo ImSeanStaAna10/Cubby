@@ -22,7 +22,8 @@
   min-height: 2.75rem;
   align-items: center;
   gap: 0.48rem;
-  padding: 0.29rem 0.42rem;
+  padding: 0.32rem 0.56rem;
+  border-inline-start: 3px solid var(--drawer-edge, var(--outline));
   border-block-end: 1px solid var(--drawer-seam, var(--border));
   border-radius: 0.4rem 0.4rem 0 0;
   background: var(--drawer-files, var(--surface));
@@ -73,7 +74,7 @@ button.inventory-group-label:is(:hover, :focus-visible) {
   display: grid;
   min-inline-size: 0;
   gap: 0.55rem;
-  padding: 0.7rem 0.3rem;
+  padding: 0.78rem 0.5rem;
   border-block-end: 1px solid var(--border);
   overflow-wrap: anywhere;
 }

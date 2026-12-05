@@ -130,6 +130,8 @@ test("opens with keyboard focus, drafts a dropped link, and saves only after rev
   await page.keyboard.press("Escape");
   await expect(chat).not.toBeVisible();
   await expect(launcher).toBeFocused();
+  await launcher.press("Enter");
+  await expect(chat.getByLabel("Message Cubby")).toBeFocused();
 });
 
 test("fits a narrow dark screen, accepts an image drop, and waits for an entry choice before moving", async ({
@@ -137,7 +139,7 @@ test("fits a narrow dark screen, accepts an image drop, and waits for an entry c
 }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  const { chat } = await openChat(page);
+  const { chat, launcher } = await openChat(page);
   const duplicate = { ...bookmark, id: "fixture-duplicate", shelf: ideas };
   const moved: unknown[] = [];
   await page.route("**/api/cubby/plan", async (route) => {
@@ -208,6 +210,22 @@ test("fits a narrow dark screen, accepts an image drop, and waits for an entry c
     "Moved “Woodworking” to Ideas.",
   );
   expect(moved).toEqual([{ shelfId: ideas.id }]);
+
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+  const mascot = launcher.locator("img");
+  await expect(mascot).toHaveJSProperty("naturalWidth", 96);
+  await expect(mascot).toHaveCSS("animation-name", "none");
+  const buttonBounds = await launcher.boundingBox();
+  const navBounds = await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .boundingBox();
+  if (!buttonBounds || !navBounds)
+    throw new Error(
+      "Expected the floating mascot and navigation to be visible.",
+    );
+  expect(buttonBounds.height).toBeGreaterThanOrEqual(44);
+  expect(navBounds.x + navBounds.width).toBeLessThan(buttonBounds.x);
 });
 
 test("shows found entries with their location and opens the matching shelf", async ({

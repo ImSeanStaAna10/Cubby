@@ -172,6 +172,14 @@ A successful response contains `{ plan, entries, shelves }`. The plan identifies
 
 Express forwards only the submitted message and an optional normalized WebP to the internal `POST /plan` as JSON `{ message, image }`, using the same service token as Smart Add. FastAPI returns `{ plan }` and does not receive lookup results. Error statuses follow the Smart Add contract. [Cubby Bot spec](cubby-bot-spec.md)
 
+### Collection search
+
+In Postman, send `GET http://localhost:3000/api/entries/search?q=SQL&sort=newest&limit=2` against the updated local API. Use **Authorization → Bearer Token** with a signed-in account's Supabase access token. Omit the token to verify `401`. A request with valid auth returns `200`, including an empty page if nothing matches.
+
+`q` matches a case-insensitive literal substring of the title or description. Omit it or leave it blank to browse active entries. Combine it with any of `cabinetId`, `shelfId`, `categoryId`, `tagId`, or `type`. Each accepts one value. Search omits trashed entries, entries in trashed cabinets, and other accounts' data.
+
+The response contains `{ items, nextOffset }`. Each item includes `id`, `type`, `title`, `descriptionExcerpt`, `createdAt`, `cabinetId`, `cabinetName`, `shelfId`, and `shelfName`. Excerpts contain up to 240 characters. `sort` accepts `newest` (default) or `oldest`. The API defaults to 30 results per page and accepts up to 100. To fetch the next page, keep the same query, filters, and sort, and pass `nextOffset` as `offset`. A null offset marks the end. [OpenAPI contract](openapi.yaml)
+
 ## Planned endpoints
 
 | Area | Draft endpoints |

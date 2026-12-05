@@ -45,6 +45,11 @@ const TrashPage = lazy(() =>
     default: TrashPage,
   })),
 );
+const SearchPage = lazy(() =>
+  import("./search/SearchPage").then(({ SearchPage }) => ({
+    default: SearchPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then(({ SettingsPage }) => ({
     default: SettingsPage,
@@ -120,6 +125,14 @@ export function App() {
               element={
                 <WorkspaceScreen>
                   <CabinetPage />
+                </WorkspaceScreen>
+              }
+            />
+            <Route
+              path="search"
+              element={
+                <WorkspaceScreen>
+                  <SearchPage />
                 </WorkspaceScreen>
               }
             />
