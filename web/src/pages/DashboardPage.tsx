@@ -12,28 +12,17 @@ import { Link, useOutletContext } from "react-router-dom";
 
 import { DashboardAnalytics } from "../analytics/DashboardAnalytics";
 import cabinetMascot from "../assets/cubby-cabinet.webp";
-import cottage from "../assets/cubby-cottage.webp";
-import cottageMobile from "../assets/cubby-cottage-mobile.webp";
-import cottageNight from "../assets/cubby-cottage-night.webp";
-import cottageNightMobile from "../assets/cubby-cottage-night-mobile.webp";
 import type { VerifiedAccount } from "../auth/account-api";
 import { DashboardCabinets } from "../cabinets/DashboardCabinets";
+import { CottageArtwork } from "../components/CottageArtwork";
 import { PageHeader } from "../components/PageHeader";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
-import { useTheme } from "../theme/theme-context";
 import "../profile/profile.css";
 import "./dashboard.css";
 
-const cottageArt = {
-  light: { desktop: cottage, mobile: cottageMobile },
-  dark: { desktop: cottageNight, mobile: cottageNightMobile },
-};
-
 export function DashboardPage() {
   const account = useOutletContext<VerifiedAccount>();
-  const { theme } = useTheme();
-  const { desktop, mobile } = cottageArt[theme];
   const { query } = useProfile();
   const displayName = query.data?.displayName ?? null;
   const avatarUrl = query.data?.avatarUrl ?? null;
@@ -85,15 +74,9 @@ export function DashboardPage() {
       <div className="dashboard-hero">
         <aside className="dashboard-nook" aria-label="Cubby and your character">
           <div className="dashboard-scene">
-            <img
+            <CottageArtwork
               className="dashboard-cottage"
-              src={desktop}
-              srcSet={mobile + " 640w, " + desktop + " 1080w"}
               sizes="(max-width: 767px) 100vw, (max-width: 1280px) 62vw, 780px"
-              alt=""
-              width={1080}
-              height={720}
-              fetchPriority="high"
             />
             <a className="dashboard-door" href="#your-cabinets">
               <span className="dashboard-door-mark" aria-hidden="true">

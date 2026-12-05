@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import mascot from "../assets/cubby-cabinet.webp";
 import { BrandLink } from "../components/BrandLink";
+import { CottageArtwork } from "../components/CottageArtwork";
 import { ThemeToggle } from "../components/ThemeToggle";
 
 export function AuthLayout({
@@ -29,16 +30,26 @@ export function AuthLayout({
         <ThemeToggle />
       </header>
       <main className="auth-panel">
-        <div className="auth-illustration" aria-hidden="true">
-          <div className="mascot-frame">
-            <img src={mascot} alt="" width={384} height={384} />
-          </div>
-        </div>
         <div className="auth-content">
           <h1 ref={heading} tabIndex={-1}>
             {title}
           </h1>
           {children}
+        </div>
+        <div className="auth-illustration" aria-hidden="true">
+          <CottageArtwork
+            className="auth-cottage"
+            sizes="(max-width: 767px) 92vw, 430px"
+            loading="lazy"
+          />
+          <img
+            className="auth-porch-cubby"
+            src={mascot}
+            alt=""
+            width={512}
+            height={512}
+            loading="lazy"
+          />
         </div>
       </main>
     </div>

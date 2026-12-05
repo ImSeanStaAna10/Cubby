@@ -44,7 +44,27 @@ body::before {
 }
 
 .app-shell .room-toolbar {
+  border-block-end-color: var(--home-frame);
   background: var(--world-surface);
+  box-shadow: 0 2px 0 var(--home-trim);
+}
+
+.app-shell .main-navigation {
+  border-color: var(--home-frame);
+  background: var(--home-sign);
+  box-shadow: inset 0 -2px 0 var(--panel-depth);
+}
+
+.app-shell .nav-link:is([aria-current="page"], [data-in-room="true"]) {
+  border-color: var(--home-frame);
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}
+
+.app-shell :is(.workshop-banner, .search-desk, .cabinet-collection-panel) {
+  box-shadow:
+    inset 0 3px 0 var(--home-trim),
+    var(--sheet-shadow);
 }
 
 .auth-layout .auth-header {

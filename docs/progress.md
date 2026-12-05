@@ -13,6 +13,9 @@
 - Express verifies Supabase bearer tokens on [GET /api/auth/me](api-overview.md#current-account). The user verified the authenticated and unauthorized responses in Postman.
 - The user verified live email signup, email confirmation, login, Google sign-in, and password recovery. The recovery test covered email delivery, opening the reset link in the same browser, and signing in with the new password.
 - All 16 Vitest API tests and all 16 Chromium browser tests passed locally. API checks included a disposable PostgreSQL instance and a simulated database outage. Browser tests used fixtures for the auth flows and covered protected routes, signup and recovery errors, Change password, and the landing page.
+- The public landing page shares the Cabinet Room's responsive daylight and night artwork. Visitors can knock to greet Cubby and select sample cabinet items directly from the preview before signing in. The sign-in panel stays beside the scene on desktop and stacks below it on phones. The greeting respects reduced motion.
+- The landing page groups the cottage and sign-in in one welcome section. The sample cabinet and four-item shelf sorting game share an aligned row below on desktop and stack on phones. Visitors can play and restart before signing in, with touch, keyboard, and reduced-motion support.
+- Dedicated sign-in and signup routes put the form first on mobile. Password recovery shares the day and night cottage artwork. Completing the shelf game offers a signup link alongside replay.
 
 ## Module 1A Profile Personalization
 
