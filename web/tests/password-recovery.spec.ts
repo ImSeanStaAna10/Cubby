@@ -10,12 +10,23 @@ test("requests and completes a password reset with a PKCE recovery link", async 
   page,
 }) => {
   const auth = await mockAuth(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   await expect(
     page.getByRole("heading", { name: "Forgot your password?" }),
   ).toBeVisible();
+  const recoveryArt = page.locator(".auth-cottage");
+  await expect
+    .poll(() =>
+      recoveryArt.evaluate((art) => (art as HTMLImageElement).currentSrc),
+    )
+    .toMatch(/cubby-cottage-night-mobile-/);
+  await expect(
+    page.getByRole("button", { name: "Send reset link" }),
+  ).toBeInViewport();
   await page.getByLabel("Email", { exact: true }).fill(fixtureEmail);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status")).toContainText("If an account exists");

@@ -19,12 +19,12 @@
 }
 
 :root[data-theme="dark"] .dashboard-hero {
-  --room-sign: #2d304b;
-  --room-sign-hover: #393e5b;
-  --room-sign-seam: #515573;
-  --room-sign-icon: #454969;
-  --room-sign-ink: #ece5fb;
-  --room-porch: #222640;
+  --room-sign: var(--home-sign);
+  --room-sign-hover: var(--hover);
+  --room-sign-seam: var(--home-frame);
+  --room-sign-icon: var(--sun-bg);
+  --room-sign-ink: var(--sun-ink);
+  --room-porch: var(--sidebar);
   --room-door: #f8d590;
   --room-door-hover: #ffebbe;
   --room-door-edge: #664226;

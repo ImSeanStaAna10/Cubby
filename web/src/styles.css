@@ -26,6 +26,9 @@
   --sky-ink: #20504f;
   --panel-depth: #dac9aa;
   --panel-highlight: #fff8eb;
+  --home-trim: #b78350;
+  --home-frame: #b68b64;
+  --home-sign: #f7e8d0;
   --room-warmth: #f4dec3;
   --room-sky: #e3e6f8;
   --press-edge: #b96839;
@@ -68,19 +71,19 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #151725;
-  --surface: #25283a;
-  --sidebar: #1e2233;
-  --ink: #f2eee8;
-  --muted: #cbc2cc;
-  --border: #484a63;
-  --outline: #8c8da7;
-  --hover: #333850;
+  --canvas: #11192a;
+  --surface: #222e46;
+  --sidebar: #19243a;
+  --ink: #fff3e2;
+  --muted: #c5cfe2;
+  --border: #465674;
+  --outline: #889abc;
+  --hover: #354561;
   --brand-fill: #f8c681;
   --brand-ink: #372817;
-  --active-bg: #373d60;
-  --active-ink: #ebe6ff;
-  --focus: #dac3ff;
+  --active-bg: #354768;
+  --active-ink: #eef3ff;
+  --focus: #ffd69e;
   --cabinet-bg: #342820;
   --cabinet-border: #604733;
   --cabinet-ink: #ffbf96;
@@ -88,23 +91,26 @@
   --sun-line: #b97855;
   --sun-bg: #53442d;
   --sun-ink: #ffe3b0;
-  --sky-bg: #303a50;
+  --sky-bg: #2e4160;
   --sky-ink: #d1e2ff;
-  --panel-depth: #100e15;
-  --panel-highlight: #303951;
+  --panel-depth: #0e1625;
+  --panel-highlight: #354864;
+  --home-trim: #a37850;
+  --home-frame: #637698;
+  --home-sign: #2b3b58;
   --room-warmth: #37263a;
   --room-sky: #222c51;
   --press-edge: #a65436;
-  --game-frame: #797995;
-  --game-night: #1c2034;
+  --game-frame: #7082a2;
+  --game-night: #1b2941;
   --game-paper: #292d42;
-  --workshop-wall: #202436;
-  --workshop-paper: #2b3044;
-  --workshop-line: #8586a1;
+  --workshop-wall: #23334e;
+  --workshop-paper: #2b3a53;
+  --workshop-line: #8597b6;
   --workshop-ink: #f4eee9;
   --workshop-wood: #9a724a;
   --workshop-ledge: #795337;
-  --workshop-depth: #191522;
+  --workshop-depth: #141d30;
   --shadow: 0 16px 35px -24px rgb(0 0 0 / 70%);
 }
 

@@ -22,32 +22,37 @@
   display: grid;
   width: min(100%, 58rem);
   min-height: 30rem;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-self: center;
   margin-block: auto;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-block-start: 3px solid var(--workshop-wood);
+  border: 1px solid var(--home-frame);
+  border-block-start: 3px solid var(--home-trim);
   border-radius: 1.2rem;
   background: var(--surface);
   box-shadow: var(--sheet-shadow);
 }
 
 .auth-illustration {
-  display: grid;
-  place-items: end start;
-  padding: 1rem;
-  border-inline-end: 1px solid var(--game-frame);
-  background: var(--game-night) var(--workshop-art) 61% center / cover no-repeat;
+  position: relative;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--home-frame);
+  background: var(--home-sign);
 }
 
-.auth-illustration .mascot-frame {
-  width: min(39%, 6rem);
+.auth-cottage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.auth-illustration .mascot-frame::before,
-.auth-illustration .mascot-frame::after {
-  content: none;
+.auth-porch-cubby {
+  position: absolute;
+  inset: auto auto 0.8rem 0.8rem;
+  width: clamp(3rem, 14%, 5rem);
+  height: auto;
 }
 
 .auth-content {
@@ -299,13 +304,9 @@
   }
 
   .auth-illustration {
-    min-height: 7.25rem;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--cabinet-border);
-  }
-
-  .auth-illustration .mascot-frame {
-    width: 6.1rem;
+    aspect-ratio: 2.25;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--home-frame);
   }
 
   .auth-content {

@@ -1,0 +1,194 @@
+.shelf-game {
+  min-width: 0;
+  padding: var(--landing-section-gap);
+  scroll-margin-block: 1rem;
+  border-inline-start: 1px solid var(--landing-edge);
+  border-radius: 0 var(--landing-frame-radius) var(--landing-frame-radius) 0;
+}
+
+.shelf-game:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -5px;
+}
+
+.shelf-game-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.45rem 0.75rem;
+  margin-block-end: 0.75rem;
+}
+
+.shelf-game-header h2 {
+  color: var(--ink);
+  font: 780 clamp(1.32rem, 3vw, 1.8rem) / 1.08 var(--title-font);
+  letter-spacing: var(--title-tracking);
+}
+
+.shelf-game-header p {
+  margin-block-start: 0.28rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.shelf-game-count {
+  padding: 0.24rem 0.46rem;
+  border: 1px solid var(--landing-edge);
+  border-radius: 0.36rem;
+  background: var(--landing-paper);
+  color: var(--ink);
+  font-size: 0.77rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-game-board {
+  display: grid;
+  align-content: start;
+  gap: 0.66rem;
+  padding: clamp(0.6rem, 2vw, 1rem);
+  border: 2px solid var(--landing-edge);
+  border-block-end: 5px solid var(--landing-beam);
+  border-radius: 0.57rem;
+  background: var(--landing-paper);
+}
+
+.shelf-game-find {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: center;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--landing-edge);
+  border-radius: 0.16rem 0.58rem 0.24rem 0.24rem;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px var(--panel-depth);
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.shelf-game-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.3rem, 1.4vw, 0.66rem);
+}
+
+.shelf-game-shelf {
+  display: grid;
+  min-height: 4.15rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.22rem;
+  padding: 0.35rem 0.16rem;
+  border: 1px solid var(--landing-edge);
+  border-block-end: 3px solid var(--landing-edge);
+  border-radius: 0.48rem 0.48rem 0.27rem 0.27rem;
+  background: var(--sky-bg);
+  color: var(--sky-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.shelf-game-shelf[data-shelf="links"] {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.shelf-game-shelf[data-shelf="notes"] {
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}
+
+.shelf-game-shelf:hover,
+.shelf-game-again:hover {
+  border-color: var(--outline);
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.shelf-game-feedback {
+  min-height: 2.5em;
+  margin-block-start: 0.5rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.shelf-game-finish {
+  display: grid;
+  min-height: 7.2rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.shelf-game-finish img {
+  width: 2.75rem;
+  height: auto;
+}
+
+.shelf-game-finish strong {
+  font: 780 1.22rem / 1.08 var(--title-font);
+}
+
+.shelf-game-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.shelf-game-actions .auth-primary {
+  font-size: 0.82rem;
+}
+
+.shelf-game-again {
+  display: inline-flex;
+  min-height: var(--control-size);
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.35rem 0.58rem;
+  border: 1px solid var(--landing-edge);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 780;
+}
+
+@media (width <= 55rem) {
+  .shelf-game {
+    border-block-start: 1px solid var(--landing-edge);
+    border-inline-start: 0;
+    border-radius: 0 0 var(--landing-frame-radius) var(--landing-frame-radius);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-game-finish img {
+    animation: shelf-game-cubby-hop 420ms var(--motion-ease);
+  }
+
+  .shelf-game-find {
+    animation: shelf-game-find-in 220ms var(--motion-ease);
+  }
+
+  .shelf-game-shelf:active {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes shelf-game-cubby-hop {
+  42% {
+    transform: translateY(-0.45rem) rotate(-7deg);
+  }
+}
+
+@keyframes shelf-game-find-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
