@@ -78,8 +78,14 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
   const headingId = useId();
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
-  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
-    useBookmarkAccess();
+  const {
+    client,
+    shelfKey,
+    shelfObjectsKey,
+    trashKey,
+    searchKey,
+    analyticsKey,
+  } = useBookmarkAccess();
   const list = useBookmarkList({ shelfId });
   const { dialog, setDialog, focusAdd } =
     useShelfEntryDialog<BookmarkDialog | null>("bookmark", null);
@@ -94,6 +100,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
     onSuccess: async (_, change) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: searchKey }),
+        queryClient.invalidateQueries({ queryKey: analyticsKey }),
         queryClient.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),

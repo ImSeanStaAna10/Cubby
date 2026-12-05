@@ -180,11 +180,13 @@ In Postman, send `GET http://localhost:3000/api/entries/search?q=SQL&sort=newest
 
 The response contains `{ items, nextOffset }`. Each item includes `id`, `type`, `title`, `descriptionExcerpt`, `createdAt`, `cabinetId`, `cabinetName`, `shelfId`, and `shelfName`. Excerpts contain up to 240 characters. `sort` accepts `newest` (default) or `oldest`. The API defaults to 30 results per page and accepts up to 100. To fetch the next page, keep the same query, filters, and sort, and pass `nextOffset` as `offset`. A null offset marks the end. [OpenAPI contract](openapi.yaml)
 
-## Planned endpoints
+### Collection analytics
 
-| Area | Draft endpoints |
-|---|---|
-| Analytics | GET /api/analytics/summary, /by-type, /by-category |
+In Postman, send `GET http://localhost:3000/api/analytics/summary` with the Supabase access token under **Authorization → Bearer Token**. Leave the query parameters and request body empty. A valid account receives `200` with `{ totals, byType, byCategory, recentEntries }`. A missing or invalid token returns `401`.
+
+`totals` counts active cabinets, their shelves, and their active entries. `byType` includes all five types even when a type has zero entries. `byCategory` lists populated categories and appends **Uncategorized** with a null `categoryId` when needed. The group counts each add up to the entry total. A saved physical item contributes one entry.
+
+`recentEntries` contains up to five entries, newest by creation time with entry ID as the tie-breaker. Each entry includes its type, cabinet, and shelf details. Trashing a cabinet hides its shelves and entries from the summary. For a smoke test, compare the summary before and after trashing and restoring a disposable entry. [OpenAPI contract](openapi.yaml)
 
 ## API conventions to decide in module specs
 - Use consistent JSON response and error shapes.
@@ -193,5 +195,3 @@ The response contains `{ items, nextOffset }`. Each item includes `id`, `type`, 
 - Return `401` for unauthenticated requests, `403` for ineligible accounts, and `404` for private resources unavailable to the caller.
 - Scope private resource queries to the authenticated user.
 - Document finalized endpoints in OpenAPI after each API module.
-
-These routes are planning placeholders, not a frozen API contract.

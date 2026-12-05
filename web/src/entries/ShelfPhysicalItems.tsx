@@ -32,8 +32,14 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
   );
   const id = useId();
   const restoreFocus = useRef(false);
-  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
-    usePhysicalItemAccess();
+  const {
+    client,
+    shelfKey,
+    shelfObjectsKey,
+    trashKey,
+    searchKey,
+    analyticsKey,
+  } = usePhysicalItemAccess();
   const list = usePhysicalItemList({ shelfId });
   const cache = useQueryClient();
   const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
@@ -49,6 +55,7 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
     onSuccess: async (_, change) => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: searchKey }),
+        cache.invalidateQueries({ queryKey: analyticsKey }),
         cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({ queryKey: trashKey, exact: true }),

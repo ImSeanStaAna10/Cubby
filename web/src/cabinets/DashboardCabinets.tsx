@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, LayoutGrid, List, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEntryScope } from "../entries/use-entries";
 import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
@@ -26,6 +27,7 @@ export function DashboardCabinets() {
     void navigate(location, { replace: true, state: { ...room, ...changes } });
   }
   const queryClient = useQueryClient();
+  const { analyticsKey } = useEntryScope();
   const { client, listKey } = useCabinetAccess();
   const cabinets = useCabinetList("active");
   const hasCabinets = cabinets.data?.pages.some(
@@ -34,6 +36,7 @@ export function DashboardCabinets() {
   const create = useMutation({
     mutationFn: client.create,
     onSuccess: async (cabinet) => {
+      void queryClient.invalidateQueries({ queryKey: analyticsKey });
       await queryClient.invalidateQueries({ queryKey: [...listKey, "active"] });
       if (pageIndex > 0) updateRoom({ cabinetPage: 0 });
       setEditing(false);

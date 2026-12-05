@@ -1,9 +1,22 @@
 import { createHash } from "node:crypto";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import type { AnalyticsSummary } from "../src/analytics/analytics-api";
 
 export const fixtureEmail = "cubby-test@example.com";
 export const fixturePassword = "test-only-password";
+export const emptyAnalytics: AnalyticsSummary = {
+  totals: { cabinets: 0, shelves: 0, entries: 0 },
+  byType: [
+    { type: "bookmark", count: 0 },
+    { type: "note", count: 0 },
+    { type: "movie", count: 0 },
+    { type: "physical_item", count: 0 },
+    { type: "image", count: 0 },
+  ],
+  byCategory: [],
+  recentEntries: [],
+};
 const fixtureUser = {
   id: "11111111-2222-4333-8444-555555555555",
   email: fixtureEmail,
@@ -203,6 +216,12 @@ export async function mockAuth(page: Page) {
     }
     await route.fulfill({ json: { items: [], nextOffset: null } });
   });
+
+  await page.route("**/api/analytics/summary", (route) =>
+    route.request().headers().authorization === "Bearer " + jwt
+      ? route.fulfill({ json: emptyAnalytics })
+      : route.fulfill({ status: 401 }),
+  );
 
   return {
     jwt,

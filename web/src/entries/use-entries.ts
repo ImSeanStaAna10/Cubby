@@ -19,20 +19,31 @@ import type {
 } from "./entries-api";
 import { ShelfEntryContext } from "./shelf-entry-context";
 
-function useEntryAccess<Type extends EntryType, Client>(
-  type: Type,
-  makeClient: (token: string) => Client,
-) {
+export function useEntryScope() {
   const { session, revision } = useAuth();
   if (!session) throw new Error("Entries require a verified session.");
 
   const scopeKey = ["entries", session.user.id, revision] as const;
-  const typeKey = [...scopeKey, type] as const;
   return {
-    client: makeClient(session.access_token),
-    type,
+    accessToken: session.access_token,
     scopeKey,
     searchKey: [...scopeKey, "search"] as const,
+    analyticsKey: [...scopeKey, "analytics"] as const,
+  };
+}
+
+function useEntryAccess<Type extends EntryType, Client>(
+  type: Type,
+  makeClient: (token: string) => Client,
+) {
+  const { accessToken, scopeKey, searchKey, analyticsKey } = useEntryScope();
+  const typeKey = [...scopeKey, type] as const;
+  return {
+    client: makeClient(accessToken),
+    type,
+    scopeKey,
+    searchKey,
+    analyticsKey,
     shelfKey: (shelfId: string) => [...typeKey, "shelf", shelfId] as const,
     shelfObjectsKey: (shelfId: string) =>
       [...scopeKey, "objects", shelfId] as const,
@@ -134,15 +145,12 @@ function useEntryList<Item extends Entry>(
 }
 
 export function useEntryOrganization() {
-  const { session, revision } = useAuth();
-  if (!session)
-    throw new Error("Entry organization requires a verified session.");
-  const scopeKey = ["entries", session.user.id, revision] as const;
+  const { accessToken, scopeKey, searchKey } = useEntryScope();
   return {
     scopeKey,
-    client: entryOrganizationApi(session.access_token),
+    client: entryOrganizationApi(accessToken),
     labelsKey: [...scopeKey, "labels"] as const,
-    searchKey: [...scopeKey, "search"] as const,
+    searchKey,
   };
 }
 

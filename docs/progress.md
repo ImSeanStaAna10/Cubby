@@ -165,9 +165,22 @@
 - The signed-in navigation includes a Search screen with collapsible mobile filters, sorting, and pagination. Searches reuse cached pages and refresh after relevant writes. Back restores the search and page. Result links open and focus the selected entry, including entries beyond the first shelf page.
 - All 48 Playwright tests passed. Search coverage includes signed-out access, keyboard submission, filter combinations, retry, cached pagination, and opening and editing a result beyond the first shelf page. The production build, lint, and formatting of changed frontend files passed. The full web formatting check reported three pre-existing failures in files outside this change.
 
+## Module 7 Analytics
+
+- `GET /api/analytics/summary` returns active cabinet, shelf, and entry totals, type and category breakdowns, and the five newest entries. All reads use a repeatable-read snapshot scoped to the signed-in owner. [Analytics spec](analytics-spec.md) · [API and Postman guide](api-overview.md#collection-analytics)
+- All 67 Vitest API tests passed with disposable PostgreSQL 17, including four Analytics tests for authentication, exact totals, Trash and restore, and a write during a summary request. The API build, lint, formatting, Prisma validation, and OpenAPI reference checks passed.
+- The summary reused existing indexes on a 32,500-entry test fixture. [Analytics decision](architecture/decisions/ADR-017-collection-analytics.md)
+- The signed-in Dashboard shows cabinet, shelf, and saved-entry totals, up to five recent entries that open directly on their shelves, and labeled breakdowns by entry type and category. Categories beyond the first five are expandable, with Uncategorized always visible when applicable.
+- The overview reuses the account-scoped browsing cache and refreshes after relevant cabinet, shelf, and entry changes. An empty account shows zero totals, and an independent retry lets the user keep browsing cabinets if the summary fails.
+- All 50 Playwright tests passed. Analytics coverage includes labeled counts, keyboard navigation to the saved entry, cache reuse, refresh after Trash, and recovery from an outage on a 320 px dark viewport. The production build, lint, type checking, and formatting of changed frontend files passed.
+- The Collection overview now uses a cottage layout with Cubby in the window, window frames for the totals, a mailbox for recently added entries, and shelves for the breakdowns. The layout stacks on narrow screens and respects reduced motion.
+- The Room opens on an illustrated cottage with a keyboard-accessible door to the cabinet gallery, a profile companion, and shortcuts to Search and the overview. Entry types and named categories link to a filtered Search that survives reload. A newly saved entry gets a brief mailbox animation on return to the Dashboard when motion is enabled.
+- The cottage has matched daylight and starry-night scenes. The Room loads one responsive scene per selected theme, uses signposts for Search and the overview, and animates the doorway and destination headings only when motion is enabled.
+- Release verification passed all 51 Playwright tests and 67 Vitest API tests against a fresh PostgreSQL 17 database. The visual review covered the desktop night scene and 320 px daylight scene, and the browser test verified responsive image selection, theme persistence, and keyboard navigation from the cottage.
+
 ## Next
 
-1. Draft the Module 7 Analytics spec for cabinet, shelf, and entry counts, recent entries, and type and category charts. [Module roadmap](module-roadmap.md)
+1. Draft the Module 8 Release prep spec for migration and deployment checks, accessibility and responsive review, and the signed-in smoke tests. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
 
@@ -178,6 +191,7 @@
 5. Save, open, trash, and restore a photo in the hosted Images flow. Verify real mobile camera capture on a supported device.
 6. Open Cubby Bot and Smart Add from a signed-in hosted browser session. Verify draft review and manual save with sample content. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
 7. After release, verify Search in the signed-in hosted app, including changing filters and opening a result on a shelf. [Search spec](search-spec.md)
+8. Verify Analytics with a signed-in Postman request and compare the hosted Dashboard with the collection before and after moving an entry to Trash and restoring it. [Analytics spec](analytics-spec.md)
 
 ## Carried forward
 
