@@ -6,6 +6,7 @@ import type { VerifiedAccount } from "../auth/account-api";
 import { ChangePasswordForm } from "../auth/ChangePasswordForm";
 import { SignOutButton } from "../auth/SignOutButton";
 import { PageHeader } from "../components/PageHeader";
+import { ScenicHeader } from "../components/ScenicHeader";
 import { ProfileSettings } from "../profile/ProfileSettings";
 import { useTheme } from "../theme/theme-context";
 import "./settings.css";
@@ -23,12 +24,12 @@ export function SettingsPage() {
 
   return (
     <div className="workshop-page settings-page">
-      <div className="workshop-banner">
+      <ScenicHeader className="workshop-banner">
         <PageHeader
           title="Settings"
           description="Manage your account and choose how Cubby looks."
         />
-      </div>
+      </ScenicHeader>
 
       <nav className="settings-sections" aria-label="Settings sections">
         <a href="#profile-heading">

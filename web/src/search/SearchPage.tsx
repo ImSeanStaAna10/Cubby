@@ -23,6 +23,7 @@ import {
   useCabinetList,
   useCabinetShelves,
 } from "../cabinets/use-cabinets";
+import { ScenicHeader } from "../components/ScenicHeader";
 import { entryError } from "../entries/entries-api";
 import type { EntrySearch, EntryType } from "../entries/entries-api";
 import { entryTypes } from "../entries/entry-type-info";
@@ -258,7 +259,7 @@ export function SearchPage() {
 
   return (
     <div className="collection-search">
-      <header className="search-desk">
+      <ScenicHeader className="search-desk">
         <div className="search-desk-copy">
           <h1>Search your collection</h1>
           <p>Find saved things across all your cabinets.</p>
@@ -315,7 +316,7 @@ export function SearchPage() {
             </p>
           )}
         </form>
-      </header>
+      </ScenicHeader>
 
       <div className="search-layout">
         <aside

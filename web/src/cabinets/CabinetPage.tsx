@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ScenicHeader } from "../components/ScenicHeader";
 import { useBookmarkAccess } from "../entries/use-entries";
 import type { Entry } from "../entries/entries-api";
 import { useMediaQuery } from "../use-media-query";
@@ -254,7 +255,7 @@ function CabinetDetails({
 
   return (
     <div className="workshop-page cabinet-detail">
-      <header className="workshop-banner cabinet-detail-header">
+      <ScenicHeader className="workshop-banner cabinet-detail-header">
         <Link className="cabinet-back" to="/dashboard" state={roomState}>
           <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
         </Link>
@@ -296,7 +297,7 @@ function CabinetDetails({
             </div>
           )}
         </div>
-      </header>
+      </ScenicHeader>
       {cabinet.isPending && (
         <p className="cabinet-list-state" role="status">
           Loading cabinet…

@@ -70,13 +70,13 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="workshop-page">
+    <div className="workshop-page dashboard-page">
       <div className="dashboard-hero">
         <aside className="dashboard-nook" aria-label="Cubby and your character">
           <div className="dashboard-scene">
             <CottageArtwork
               className="dashboard-cottage"
-              sizes="(max-width: 767px) 100vw, (max-width: 1280px) 62vw, 780px"
+              sizes="(width < 64rem) 100vw, (width < 90rem) 72vw, 940px"
             />
             <a className="dashboard-door" href="#your-cabinets">
               <span className="dashboard-door-mark" aria-hidden="true">

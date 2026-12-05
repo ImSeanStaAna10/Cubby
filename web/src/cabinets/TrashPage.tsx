@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import cubbyLogo from "../assets/cubby-logo.png";
 import { PageHeader } from "../components/PageHeader";
+import { ScenicHeader } from "../components/ScenicHeader";
 import { TrashedEntries } from "../entries/TrashedEntries";
 import {
   useBookmarkAccess,
@@ -164,7 +165,7 @@ export function TrashPage() {
 
   return (
     <div className="workshop-page">
-      <div className="workshop-banner trash-intro">
+      <ScenicHeader className="workshop-banner trash-intro">
         <div className="trash-intro-copy">
           <Link className="cabinet-back" to="/dashboard">
             <ArrowLeft size={18} aria-hidden="true" /> Your cabinets
@@ -180,7 +181,7 @@ export function TrashPage() {
           </div>
           <img src={cubbyLogo} alt="" width={96} height={96} />
         </div>
-      </div>
+      </ScenicHeader>
       <div className="trash-workbench">
         <fieldset className="trash-filters">
           <legend>Filter by type</legend>
