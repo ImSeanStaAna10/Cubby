@@ -96,9 +96,18 @@
   gap: var(--landing-section-gap);
 }
 
-:is(.landing-welcome, .landing-extras) {
+.landing-welcome,
+.landing-extras {
   display: grid;
   grid-template-columns: var(--landing-columns);
+}
+
+.landing-welcome {
+  align-items: center;
+  gap: var(--landing-section-gap);
+}
+
+:is(.landing-intro, .landing-account-scene, .landing-extras) {
   border: 1px solid var(--landing-edge);
   border-radius: var(--landing-frame-radius);
   background: var(--surface);
@@ -110,7 +119,6 @@
   min-width: 0;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--landing-frame-radius) 0 0 var(--landing-frame-radius);
   background: var(--landing-paper);
 }
 
@@ -143,7 +151,7 @@
   position: relative;
   flex: 1 0 auto;
   overflow: hidden;
-  aspect-ratio: 1.92;
+  aspect-ratio: 1.8;
   border-block-start: 0.3rem solid var(--landing-beam);
   background: var(--sidebar);
 }
@@ -225,7 +233,7 @@
   min-width: 0;
   align-items: center;
   padding: clamp(1rem, 3vw, 2.5rem);
-  border-inline-start: 1px solid var(--landing-edge);
+  border-block-start: 3px solid var(--landing-beam);
 }
 
 .landing-account {
@@ -522,17 +530,8 @@
     --landing-columns: minmax(0, 1fr);
   }
 
-  :is(.landing-intro, .landing-example) {
+  .landing-example {
     border-radius: var(--landing-frame-radius) var(--landing-frame-radius) 0 0;
-  }
-
-  .landing-account-scene {
-    border-inline-start: 0;
-  }
-
-  .landing-welcome[data-account-first="true"] .landing-intro {
-    border-block-start: 1px solid var(--landing-edge);
-    border-radius: 0 0 var(--landing-frame-radius) var(--landing-frame-radius);
   }
 
   .landing-title {
@@ -571,6 +570,22 @@
 
   .landing-preview-icon {
     width: 1.9rem;
+  }
+}
+
+@media (width < 48rem) {
+  .landing-welcome[data-account-first="true"] .landing-account-scene {
+    padding-block-start: 0;
+  }
+
+  .landing-welcome[data-account-first="true"] .landing-account-scene::before {
+    height: clamp(3.75rem, 14vw, 4.75rem);
+    margin: 0 calc(-1 * clamp(1rem, 3vw, 2.5rem)) 0.85rem;
+    border-block-end: 2px solid var(--landing-beam);
+    border-start-start-radius: calc(var(--landing-frame-radius) - 1px);
+    border-start-end-radius: calc(var(--landing-frame-radius) - 1px);
+    background: var(--world-art) var(--scenic-position) / cover no-repeat;
+    content: "";
   }
 }
 

@@ -83,6 +83,13 @@ test("provides bottom navigation and usable theme controls on mobile", async ({
 
   await navigation.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  const windowArtwork = () =>
+    page
+      .locator(".scenic-header")
+      .evaluate(
+        (header) => getComputedStyle(header, "::before").backgroundImage,
+      );
+  await expect.poll(windowArtwork).toContain("cubby-farm-night-mobile");
   const switchTheme = page.getByRole("button", { name: /Switch to .* mode/ });
   await expect(switchTheme).toBeInViewport({ ratio: 1 });
   await switchTheme.click();
@@ -95,6 +102,7 @@ test("provides bottom navigation and usable theme controls on mobile", async ({
   await expect
     .poll(() => worldArtwork(page))
     .toContain("cubby-farm-day-mobile");
+  await expect.poll(windowArtwork).toContain("cubby-farm-day-mobile");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

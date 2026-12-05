@@ -159,6 +159,7 @@
 - The production build, lint, changed-file formatting, and all 45 Playwright tests passed. Browser snapshots cover sign-in, Room, open cabinet inventory, Trash, Settings, and Cubby Bot in desktop light mode and mobile dark mode.
 - The typography uses self-hosted Bricolage Grotesque for the Cubby wordmark and major headings, with DM Sans for body text and controls. The illustrated mascot opens Cubby Bot from a floating button. On narrow phones the mascot sits beside the bottom navigation with a chat badge. Desktop and 320px dark-mode checks confirmed layout, tap and keyboard activation, focus restoration, and reduced-motion behavior. [Typography guide](design-system.md#typography) · [Cubby Bot spec](cubby-bot-spec.md)
 - The production build, lint, changed-file formatting, and all 48 Playwright tests passed after the typography and mascot changes.
+- The Room opens on a wide porch scene with a compact welcome sign. Cabinet, Search, Trash, and Settings frame the shared landscape in their headers, and the landing page leaves more of the scenery in view around the form. Portrait screens reuse the existing WebP crops.
 
 ## Module 6 Search
 

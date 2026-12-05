@@ -1,3 +1,12 @@
+.page-content:has(.dashboard-page) {
+  max-width: 89rem;
+}
+
+.dashboard-page > :not(.dashboard-hero) {
+  width: min(100%, 75rem);
+  margin-inline: auto;
+}
+
 .dashboard-hero {
   --room-sign: #f8ecd7;
   --room-sign-hover: #f3dfbd;
@@ -9,8 +18,7 @@
   --room-door-hover: #fff5d7;
   --room-door-edge: #6c4426;
 
-  display: grid;
-  grid-template-columns: minmax(0, 1.88fr) minmax(0, 1fr);
+  position: relative;
   border: 1px solid var(--game-frame);
   border-radius: var(--workshop-radius);
   overflow: hidden;
@@ -36,7 +44,7 @@
   gap: clamp(0.85rem, 2vw, 1.55rem);
   min-width: 0;
   padding: clamp(1rem, 3vw, 2.35rem);
-  border-inline-start: 0.23rem solid var(--game-frame);
+  border-block-start: 1px solid var(--game-frame);
   background: var(--surface);
 }
 
@@ -144,15 +152,13 @@
   --nook-line: #27534a;
   --nook-stars: #ffdd9a;
 
-  display: grid;
   min-width: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .dashboard-scene {
   position: relative;
   min-width: 0;
-  aspect-ratio: 1.7;
+  aspect-ratio: 2;
   overflow: hidden;
   background: var(--game-night);
 }
@@ -163,6 +169,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 35%;
 }
 
 .dashboard-duo {
@@ -387,14 +394,49 @@
   }
 }
 
-@media (max-width: 47.99rem) {
-  .dashboard-hero {
-    grid-template-columns: minmax(0, 1fr);
+@media (width >= 64rem) {
+  .dashboard-scene {
+    min-height: 23rem;
+    aspect-ratio: 2.7;
+    background: var(--world-art) var(--scenic-position) / cover no-repeat;
   }
 
   .dashboard-intro {
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--game-frame);
+    position: absolute;
+    z-index: 3;
+    inset: clamp(1.1rem, 3vw, 2.75rem) auto auto clamp(1.1rem, 3vw, 2.75rem);
+    width: min(28%, 20rem);
+    gap: 1.1rem;
+    padding: clamp(0.9rem, 1.6vw, 1.5rem);
+    border: 1px solid var(--home-frame);
+    border-block-end: 4px solid var(--home-trim);
+    border-radius: 0.9rem;
+    box-shadow: var(--sheet-shadow);
+  }
+
+  .dashboard-intro .page-header h1 {
+    font-size: clamp(2.2rem, 3.8vw, 3.65rem);
+  }
+
+  .dashboard-cottage {
+    inset-inline-start: auto;
+    width: 75%;
+    object-position: center 27%;
+    mask-image: linear-gradient(to right, transparent, #000 21%);
+  }
+
+  .dashboard-door {
+    left: 62.5%;
+  }
+
+  .dashboard-duo {
+    inset-inline-start: 36%;
+  }
+}
+
+@media (width < 48rem) {
+  .dashboard-intro {
+    padding-block: 1rem;
   }
 
   .dashboard-scene {
@@ -402,7 +444,7 @@
   }
 
   .dashboard-door {
-    top: 62%;
+    top: 61%;
   }
 }
 

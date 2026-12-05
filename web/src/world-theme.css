@@ -4,6 +4,7 @@
   --world-veil: rgb(246 241 228 / 14%);
   --world-surface: color-mix(in srgb, var(--surface) 94%, transparent);
   --world-position: center bottom;
+  --scenic-position: left 76%;
 }
 
 :root[data-theme="light"] {
@@ -14,6 +15,7 @@
   --world-art: url("./assets/cubby-farm-night.webp");
   --world-position: center top;
   --world-veil: rgb(16 16 27 / 10%);
+  --scenic-position: right top;
 }
 
 @media (width < 48rem) and (orientation: portrait) {
@@ -65,6 +67,59 @@ body::before {
   box-shadow:
     inset 0 3px 0 var(--home-trim),
     var(--sheet-shadow);
+}
+
+.scenic-header {
+  display: grid;
+  min-width: 0;
+  grid-template-areas: "content scenery";
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 31%);
+  border: 1px solid var(--home-frame);
+  border-block-end: 3px solid var(--workshop-wood);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+  box-shadow: var(--sheet-shadow);
+}
+
+.scenic-header::before {
+  min-height: 8rem;
+  grid-area: scenery;
+  border-inline-start: 3px solid var(--home-trim);
+  border-start-end-radius: calc(var(--workshop-radius) - 1px);
+  border-end-end-radius: calc(var(--workshop-radius) - 1px);
+  background: var(--world-art) var(--scenic-position) / cover no-repeat;
+  content: "";
+}
+
+.app-shell .scenic-header > .scenic-header-body {
+  min-width: 0;
+  grid-area: content;
+  border: 0;
+  border-radius: calc(var(--workshop-radius) - 1px) 0 0
+    calc(var(--workshop-radius) - 1px);
+  box-shadow: inset 0 2px 0 var(--home-trim);
+  animation: none;
+}
+
+@media (width < 48rem) {
+  .scenic-header {
+    grid-template-areas: "scenery" "content";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scenic-header::before {
+    min-height: clamp(4.25rem, 17vw, 6rem);
+    border-inline-start: 0;
+    border-block-end: 3px solid var(--home-trim);
+    border-radius: calc(var(--workshop-radius) - 1px)
+      calc(var(--workshop-radius) - 1px) 0 0;
+  }
+
+  .app-shell .scenic-header > .scenic-header-body {
+    border-radius: 0 0 calc(var(--workshop-radius) - 1px)
+      calc(var(--workshop-radius) - 1px);
+    box-shadow: none;
+  }
 }
 
 .auth-layout .auth-header {
