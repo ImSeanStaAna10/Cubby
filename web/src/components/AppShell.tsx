@@ -1,4 +1,4 @@
-import { ArrowUpRight, House, Settings2, Trash2 } from "lucide-react";
+import { ArrowUpRight, House, Search, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -18,6 +18,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { label: "Room", to: "/dashboard", icon: House },
+  { label: "Search", to: "/search", icon: Search },
   { label: "Trash", to: "/trash", icon: Trash2 },
   { label: "Settings", to: "/settings", icon: Settings2 },
 ];
@@ -31,14 +32,12 @@ export function AppShell() {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const title =
-      pathname === "/settings"
-        ? "Settings"
-        : pathname === "/trash"
-          ? "Trash"
-          : pathname.startsWith("/cabinets/")
-            ? "Cabinet"
-            : "Cabinet room";
+    const title = pathname.startsWith("/cabinets/")
+      ? "Cabinet"
+      : pathname === "/dashboard"
+        ? "Cabinet room"
+        : (navigation.find(({ to }) => to === pathname)?.label ??
+          "Cabinet room");
     document.title = `${title} · Cubby`;
     if (previousPath.current !== pathname) {
       previousPath.current = pathname;

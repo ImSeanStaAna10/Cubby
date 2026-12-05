@@ -167,6 +167,235 @@ function imageStorageFixture() {
   };
 }
 
+test("requires an account and validates collection search parameters", async ({
+  onTestFinished,
+}) => {
+  const { request } = await startFixture(onTestFinished);
+  const path = "/entries/search";
+  const signedOut = await request("GET", path, undefined, "");
+  expect(signedOut.headers.get("cache-control")).toBe("no-store");
+  await expectJson(signedOut, 401);
+  expect(await expectJson(await request("GET", path), 200)).toEqual({
+    items: [],
+    nextOffset: null,
+  });
+  for (const invalidQuery of [
+    "q=first&q=second",
+    "q=%00",
+    `q=${"a".repeat(161)}`,
+    "sort=title",
+    "limit=101",
+    "offset=-1",
+    "type=unknown",
+    "cabinetId=invalid",
+    "shelfId=invalid",
+    "categoryId=invalid",
+    "tagId=invalid",
+    "unexpected=true",
+  ]) {
+    await expectJson(await request("GET", `${path}?${invalidQuery}`), 400);
+  }
+});
+
+test("matches title or description once and treats search punctuation literally", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createNote, createBookmark } =
+    await startFixture(onTestFinished);
+  const { cabinet, shelf } = await createCabinet();
+  const title = await createBookmark(shelf.id, { title: "My SQL guide" });
+  const description = await createNote(shelf.id, {
+    description: `Learn sql. ${"📚".repeat(250)}`,
+  });
+  const both = await createNote(shelf.id, {
+    title: "SQL snippets",
+    description: "Bookmark this SQL pattern: 50%_match\\example",
+  });
+  await createNote(shelf.id, { description: "Try 50x-match/example" });
+
+  async function search(q) {
+    return (
+      await expectJson(
+        await request("GET", `/entries/search?${new URLSearchParams({ q })}`),
+        200,
+      )
+    ).items;
+  }
+
+  const results = await search("  sQl  ");
+  expect(results.map(({ id }) => id).sort()).toEqual(
+    [title.id, description.id, both.id].sort(),
+  );
+  expect(results.find(({ id }) => id === title.id)).toEqual({
+    id: title.id,
+    title: title.title,
+    type: "bookmark",
+    descriptionExcerpt: null,
+    createdAt: title.createdAt,
+    cabinetId: cabinet.id,
+    cabinetName: cabinet.name,
+    shelfId: shelf.id,
+    shelfName: shelf.name,
+  });
+  const excerpt = results.find(
+    ({ id }) => id === description.id,
+  ).descriptionExcerpt;
+  expect(excerpt).toMatch(/^Learn sql\. .*…$/u);
+  expect([...excerpt]).toHaveLength(240);
+  for (const literal of ["%", "_", "\\", "50%_match\\example"]) {
+    expect((await search(literal)).map(({ id }) => id)).toEqual([both.id]);
+  }
+  expect(await search("no matching entry")).toEqual([]);
+  expect(await search("  ")).toHaveLength(4);
+});
+
+test("combines search filters, isolates accounts, and tracks Trash and restore", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, createShelf, createNote, createBookmark } =
+    await startFixture(onTestFinished);
+  const own = await createCabinet();
+  const secondShelf = await createShelf(own.cabinet.id, "Reference");
+  const secondCabinet = await createCabinet();
+  const foreign = await createCabinet(otherToken);
+  const classification = { category: "Search category", tags: ["Search tag"] };
+  const fields = { title: "Shared phrase", classification };
+  const match = await createNote(own.shelf.id, fields);
+  const wrongTag = await createNote(own.shelf.id, {
+    ...fields,
+    classification: { category: classification.category, tags: ["Other"] },
+  });
+  const wrongCategory = await createNote(own.shelf.id, {
+    ...fields,
+    classification: { category: "Other", tags: classification.tags },
+  });
+  const wrongType = await createBookmark(own.shelf.id, fields);
+  const wrongShelf = await createNote(secondShelf.id, fields);
+  const wrongCabinet = await createNote(secondCabinet.shelf.id, fields);
+  const wrongText = await createNote(own.shelf.id, { classification });
+  const otherEntry = await createNote(foreign.shelf.id, fields, otherToken);
+
+  async function ids(filters) {
+    const { items } = await expectJson(
+      await request("GET", `/entries/search?${new URLSearchParams(filters)}`),
+      200,
+    );
+    return items.map(({ id }) => id).sort();
+  }
+
+  const q = "Shared phrase";
+  const filters = {
+    q,
+    cabinetId: own.cabinet.id,
+    shelfId: own.shelf.id,
+    categoryId: match.category.id,
+    tagId: match.tags[0].id,
+    type: "note",
+  };
+  expect(await ids({ q, cabinetId: filters.cabinetId })).toEqual(
+    [match, wrongTag, wrongCategory, wrongType, wrongShelf]
+      .map(({ id }) => id)
+      .sort(),
+  );
+  expect(await ids({ q, shelfId: filters.shelfId })).toEqual(
+    [match, wrongTag, wrongCategory, wrongType].map(({ id }) => id).sort(),
+  );
+  expect(await ids({ q, categoryId: filters.categoryId })).toEqual(
+    [match, wrongTag, wrongType, wrongShelf, wrongCabinet]
+      .map(({ id }) => id)
+      .sort(),
+  );
+  expect(await ids({ q, tagId: filters.tagId })).toEqual(
+    [match, wrongCategory, wrongType, wrongShelf, wrongCabinet]
+      .map(({ id }) => id)
+      .sort(),
+  );
+  expect(await ids({ q, type: "note" })).toEqual(
+    [match, wrongTag, wrongCategory, wrongShelf, wrongCabinet]
+      .map(({ id }) => id)
+      .sort(),
+  );
+  expect(await ids(filters)).toEqual([match.id]);
+  expect(await ids({ ...filters, q: "Design notes" })).toEqual([wrongText.id]);
+  for (const foreignFilter of [
+    { cabinetId: foreign.cabinet.id },
+    { shelfId: foreign.shelf.id },
+    { categoryId: otherEntry.category.id },
+    { tagId: otherEntry.tags[0].id },
+    { cabinetId: secondCabinet.cabinet.id, shelfId: own.shelf.id },
+  ]) {
+    expect(await ids({ q, ...foreignFilter })).toEqual([]);
+  }
+
+  expect((await request("DELETE", `/entries/${match.id}`)).status).toBe(204);
+  expect(await ids(filters)).toEqual([]);
+  expect(
+    (await request("POST", `/entries/trash/${match.id}/restore`)).status,
+  ).toBe(200);
+  expect(await ids(filters)).toEqual([match.id]);
+  expect((await request("DELETE", `/cabinets/${own.cabinet.id}`)).status).toBe(
+    204,
+  );
+  expect(await ids({ q })).toEqual([wrongCabinet.id]);
+  expect(
+    (await request("POST", `/cabinets/trash/${own.cabinet.id}/restore`)).status,
+  ).toBe(200);
+  expect(await ids(filters)).toEqual([match.id]);
+});
+
+test("search pages all supported entry types with stable ties and keeps filters", async ({
+  onTestFinished,
+}) => {
+  const { request, createCabinet, prisma } = await startFixture(onTestFinished);
+  const { shelf } = await createCabinet();
+  const types = ["bookmark", "note", "movie", "physical_item", "image"];
+  const fixtures = Array.from({ length: 32 }, (_, index) => ({
+    id: randomUUID(),
+    shelfId: shelf.id,
+    title: "Page match",
+    type: types[index % types.length],
+    createdAt: new Date(index < 5 ? "2026-01-01" : "2026-02-01"),
+  }));
+  // Search reads common entry fields independently of type-specific detail records.
+  await prisma.entry.createMany({
+    data: [...fixtures, { ...fixtures[0], id: randomUUID(), title: "Exclude" }],
+  });
+  const oldest = [...fixtures].sort(
+    (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+  );
+  const newest = [...oldest].reverse();
+  const path = "/entries/search?q=Page";
+  const firstPage = await expectJson(await request("GET", path), 200);
+  expect(firstPage.nextOffset).toBe(30);
+  expect(new Set(firstPage.items.map(({ type }) => type))).toEqual(
+    new Set(types),
+  );
+  const lastPage = await expectJson(
+    await request("GET", `${path}&offset=${firstPage.nextOffset}`),
+    200,
+  );
+  expect(lastPage.nextOffset).toBeNull();
+  expect([...firstPage.items, ...lastPage.items].map(({ id }) => id)).toEqual(
+    newest.map(({ id }) => id),
+  );
+
+  const filteredPath = `${path}&sort=oldest&type=image&limit=2`;
+  const firstImages = await expectJson(await request("GET", filteredPath), 200);
+  expect(firstImages.nextOffset).toBe(2);
+  const moreImages = await expectJson(
+    await request("GET", `${filteredPath}&offset=${firstImages.nextOffset}`),
+    200,
+  );
+  expect(
+    [...firstImages.items, ...moreImages.items].map(({ id }) => id),
+  ).toEqual(
+    oldest
+      .filter(({ type }) => type === "image")
+      .slice(0, 4)
+      .map(({ id }) => id),
+  );
+});
+
 async function picture(shelfId, bytes, mime = "image/png") {
   const upload = new FormData();
   upload.set("shelfId", shelfId);

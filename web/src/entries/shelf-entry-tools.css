@@ -160,8 +160,8 @@
   min-inline-size: 0;
   padding: 0.24rem;
   border: 1px solid var(--border);
-  border-radius: 0.7rem;
-  background: var(--canvas);
+  border-radius: 0.6rem;
+  background: var(--sidebar);
 }
 
 .entry-view-picker {
@@ -192,10 +192,9 @@
 }
 
 .entry-view-tabs input:checked + span {
-  border-color: var(--entry-type-ink, var(--active-ink));
   background: var(--entry-type-bg, var(--active-bg));
   color: var(--entry-type-ink, var(--active-ink));
-  box-shadow: inset 0 -2px 0 var(--game-frame);
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
 .entry-view-tabs input:focus-visible + span {

@@ -4,6 +4,7 @@ import type { Entry, EntryFilters, EntryType } from "./entries-api";
 export const ShelfEntryContext = createContext<{
   filters: EntryFilters;
   browseAll: boolean;
+  linkedEntry?: Pick<Entry, "id" | "type">;
   addType?: EntryType;
   finishAdd: () => void;
   focusAdd: () => void;

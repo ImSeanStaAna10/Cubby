@@ -52,9 +52,9 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 
 ## Search
 
-- A test collection includes a title-only match, a description-only match, and a nonmatching entry. A search returns both matches and excludes the nonmatching entry.
-- Cabinet, shelf, category, tag, and entry type each narrow the results. A query with a filter returns entries that satisfy both. A query with no matches shows an empty state and leaves the controls available.
-- For a fixed result set that spans multiple pages, paging through the results returns every matching entry once. Filters continue to apply as the user pages through results.
+- A case-insensitive, literal partial match returns entries that match only the title or only the description. An entry that matches both appears once.
+- Cabinet, shelf, category, tag, and entry type each narrow the results. A search with multiple filters returns entries that satisfy the text query and every filter. A query with no matches shows an empty state and leaves the controls available.
+- The default page shows up to 30 entries ordered newest first. Users can switch to oldest first. Paging through a fixed result set returns every match once and keeps the active filters. Selecting a result opens the entry on its shelf, including entries beyond the first shelf page. [Search spec](search-spec.md)
 
 ## Analytics and dashboard
 
@@ -66,7 +66,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 | Decision | What needs confirmation |
 | --- | --- |
 | Cabinet photo cleanup | Cabinet framed photo replacement still uses best-effort cleanup. Image entry cleanup and retry behavior are defined in the [Images spec](entry-images-spec.md). |
-| Search and recent entries | Confirm case and partial-match rules, how multiple filters combine, and the recent-entry limit. The roadmap includes pagination and sorting, while the scope leaves those details open. Confirm page size, default order, and any user-facing sort options. |
+| Recent entries | Confirm the recent-entry limit in the Analytics module spec. |
 | Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |
 
 The roadmap places cabinet views before the analytics slice and lists filter work under both Entries and Search. The criteria follow that order by placing the cabinet list with Cabinets and shelves and full search and filter verification with Search. Foundation and Release prep also include technical tasks whose acceptance checks belong in their module specs.

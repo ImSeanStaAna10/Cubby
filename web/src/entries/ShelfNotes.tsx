@@ -36,7 +36,8 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
   const headingId = useId();
   const restoreFocusToAdd = useRef(false);
   const queryClient = useQueryClient();
-  const { client, shelfKey, shelfObjectsKey, trashKey } = useNoteAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
+    useNoteAccess();
   const list = useNoteList({ shelfId });
   const { dialog, setDialog, focusAdd } =
     useShelfEntryDialog<NoteDialog | null>("note", null);
@@ -50,6 +51,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: searchKey }),
         queryClient.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         queryClient.invalidateQueries({
           queryKey: shelfKey(shelfId),
@@ -83,7 +85,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
     setDialog(next);
   }
 
-  const notes = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const notes = list.items;
   const error = action.isError
     ? entryError(action.error, "Could not save that change. Try again.")
     : undefined;
@@ -97,6 +99,7 @@ export function ShelfNotes({ shelfId }: { shelfId: string }) {
       hasMore={list.hasNextPage}
       empty={list.isSuccess && notes.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
+      linkedState={list.linkedState}
     >
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">

@@ -47,39 +47,9 @@ body::before {
   background: var(--world-surface);
 }
 
-.landing .landing-header,
-.landing .landing-footer,
 .auth-layout .auth-header {
   padding: 0.52rem;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--world-surface);
-}
-
-.landing .landing-intro {
-  padding: clamp(0.85rem, 2.2vw, 1.5rem);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--world-surface);
-}
-
-@media (width < 24rem) {
-  .landing .landing-header {
-    gap: 0.38rem;
-    padding-inline: 0.34rem;
-  }
-
-  .landing .landing-header .app-brand {
-    gap: 0.35rem;
-    font-size: 1.5rem;
-  }
-
-  .landing-header .brand-icon {
-    width: 2.3rem;
-  }
-
-  .landing .landing-header .landing-start {
-    padding-inline: 0.5rem;
-    font-size: 0.82rem;
-  }
 }

@@ -1,10 +1,10 @@
 .cabinet-detail
   :is(.cabinet-shelf-panel, .cabinet-shelf-sheet, .cabinet-shelf-index) {
-  --drawer-wood: #54382b;
-  --drawer-edge: #976948;
-  --drawer-seam: #c4a679;
-  --drawer-paper: #fff9ea;
-  --drawer-files: #f0e5cc;
+  --drawer-wood: #382c33;
+  --drawer-edge: #9f7754;
+  --drawer-seam: #d4bb96;
+  --drawer-paper: var(--surface);
+  --drawer-files: #f0e2cc;
   --drawer-brass: #f3cb84;
   --drawer-title: #fff3dc;
   --drawer-highlight: #f5e8c8;
@@ -21,12 +21,12 @@
 
 :root[data-theme="dark"]
   :is(.cabinet-shelf-panel, .cabinet-shelf-sheet, .cabinet-shelf-index) {
-  --drawer-wood: #342932;
-  --drawer-edge: #a78466;
-  --drawer-seam: #766678;
-  --drawer-paper: #20212b;
-  --drawer-files: #2b2936;
-  --drawer-highlight: #393044;
+  --drawer-wood: #1c2033;
+  --drawer-edge: #a78e80;
+  --drawer-seam: #6e6980;
+  --drawer-paper: var(--surface);
+  --drawer-files: #32364d;
+  --drawer-highlight: #423a56;
 }
 
 .cabinet-detail .cabinet-shelf-panel {
@@ -68,7 +68,7 @@
 }
 
 .inventory-index-header h2 {
-  font: 900 clamp(1rem, 2vw, 1.5rem)/1.2 var(--display-font);
+  font: 700 clamp(1.2rem, 2vw, 1.55rem)/1.2 var(--title-font);
 }
 
 .inventory-index-header > span {
@@ -141,7 +141,7 @@
 .inventory-index-list {
   display: grid;
   max-height: min(22rem, 50dvh);
-  gap: 0.34rem;
+  gap: 0.2rem;
   padding: 0.18rem;
   overflow-y: auto;
   scrollbar-color: var(--outline) transparent;
@@ -156,10 +156,9 @@
   align-items: center;
   gap: 0.62rem;
   padding: 0.32rem 0.55rem 0.32rem 0.32rem;
-  border: 1px solid var(--drawer-seam);
-  border-bottom: 2px solid var(--drawer-edge);
-  border-radius: 0.44rem;
-  background: var(--drawer-files);
+  border-block-end: 1px solid var(--drawer-seam);
+  border-radius: 0.24rem;
+  background: var(--drawer-paper);
   color: var(--ink);
   text-align: start;
 }

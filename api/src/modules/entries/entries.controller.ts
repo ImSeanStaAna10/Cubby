@@ -8,6 +8,7 @@ import {
   readEntryClassification,
   readEntryDestination,
   readEntryPage,
+  readEntrySearch,
   readEntryUpdate,
   readMoviePreview,
   readNewEntry,
@@ -40,6 +41,15 @@ export function entryController(service: EntryService, analyze: AnalyzeImage) {
 
   const listLabels: EntryHandler = async (_request, response) => {
     response.json(await service.listLabels(response.locals.authUser.id));
+  };
+
+  const search: EntryHandler = async (request, response) => {
+    response.json(
+      await service.search(
+        response.locals.authUser.id,
+        readEntrySearch(request.query),
+      ),
+    );
   };
 
   const classify: EntryHandler = async (request, response) => {
@@ -156,6 +166,7 @@ export function entryController(service: EntryService, analyze: AnalyzeImage) {
 
   return {
     list,
+    search,
     listLabels,
     classify,
     move,

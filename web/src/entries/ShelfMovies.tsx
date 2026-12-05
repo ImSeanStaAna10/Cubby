@@ -33,7 +33,8 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
   );
   const id = useId();
   const restoreFocus = useRef(false);
-  const { client, shelfKey, shelfObjectsKey, trashKey } = useMovieAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
+    useMovieAccess();
   const list = useMovieList({ shelfId });
   const cache = useQueryClient();
   const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
@@ -49,6 +50,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, action) => {
       await Promise.all([
+        cache.invalidateQueries({ queryKey: searchKey }),
         cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({ queryKey: trashKey }),
@@ -77,7 +79,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     setDialog(next);
     if (next) setNotice(undefined);
   }
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = list.items;
   const error = mutation.isError
     ? entryError(mutation.error, "Could not save that change. Try again.")
     : undefined;
@@ -91,6 +93,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
       hasMore={list.hasNextPage}
       empty={list.isSuccess && items.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
+      linkedState={list.linkedState}
     >
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">

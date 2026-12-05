@@ -32,9 +32,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.7rem 0.8rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--cabinet-bg);
+  padding: 0.78rem 0.83rem;
+  border-bottom: 3px solid var(--workshop-wood);
+  background: var(--game-night);
+  color: var(--game-cream);
 }
 
 .cubby-chat-header > img {
@@ -50,16 +51,24 @@
   font-weight: 900;
 }
 .cubby-chat h2 {
-  font-size: 1.28rem;
+  font: 700 1.48rem/1.15 var(--title-font);
 }
 .cubby-chat p {
   margin: 0;
 }
-.cubby-chat-header p,
 .cubby-disclosure,
 .cubby-chat small {
   color: var(--muted);
   font-size: 0.76rem;
+}
+
+.cubby-chat-header p {
+  color: var(--game-cream-muted);
+  font-size: 0.77rem;
+}
+
+.cubby-chat-header button:focus-visible {
+  outline-color: var(--game-highlight);
 }
 
 .cubby-chat-header button,
@@ -70,10 +79,13 @@
   height: 2.75rem;
   border-radius: 0.7rem;
 }
-.cubby-chat-header button:hover,
 .cubby-attachment button:hover,
 .cubby-quiet:hover {
   background: var(--hover);
+}
+
+.cubby-chat-header button:hover {
+  background: rgb(255 255 255 / 13%);
 }
 .cubby-chat button:disabled {
   cursor: default;
@@ -98,7 +110,8 @@
   gap: 0.7rem;
   padding: 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 0.9rem 0.9rem 0.9rem 0.3rem;
+  border-inline-start: 3px solid var(--workshop-wood);
+  border-radius: 0.6rem;
   background: var(--sidebar);
 }
 .cubby-intro img {

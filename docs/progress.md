@@ -148,9 +148,26 @@
 - Prisma was patched to 7.10.1 and its config package uses a patched Effect dependency. The API runtime dependency audit reported zero vulnerabilities.
 - The API now has a Node 24 Docker image for manual Render deploys from `main`. The Linux build passed. The container returned `200` and `503` for the disposable database health checks, and `200` against Supabase with verified TLS through the Render certificate path.
 
+## Frontend visual refresh
+
+- The sign-in page pairs the illustrated cabinet sample with a matching account panel. Room view displays each row of cabinets on a shared ledge, and the compact welcome scene keeps Cubby and the profile character together.
+- Cabinet detail, shelf inventory, Trash, Settings, and Cubby Bot share a warm paper and navy palette, clearer active controls, and serif headings. The light farm and dark countryside backgrounds use the existing assets. Settings has a desktop section index and mobile shortcuts.
+- Mobile spacing leaves room for the floating bot and bottom navigation. The revised layouts keep the existing entry actions, confirmation flows, cached data, and reduced-motion support.
+- The production build, lint, changed-file formatting, and all 45 Playwright tests passed. Browser snapshots cover sign-in, Room, open cabinet inventory, Trash, Settings, and Cubby Bot in desktop light mode and mobile dark mode.
+- The typography uses self-hosted Bricolage Grotesque for the Cubby wordmark and major headings, with DM Sans for body text and controls. The illustrated mascot opens Cubby Bot from a floating button. On narrow phones the mascot sits beside the bottom navigation with a chat badge. Desktop and 320px dark-mode checks confirmed layout, tap and keyboard activation, focus restoration, and reduced-motion behavior. [Typography guide](design-system.md#typography) · [Cubby Bot spec](cubby-bot-spec.md)
+- The production build, lint, changed-file formatting, and all 48 Playwright tests passed after the typography and mascot changes.
+
+## Module 6 Search
+
+- `GET /api/entries/search` searches the signed-in account's active entries by title or description. It combines cabinet, shelf, category, tag, and type filters with sorting and pagination. Each result identifies its cabinet and shelf. [Search spec](search-spec.md) · [API and Postman guide](api-overview.md#collection-search)
+- All 63 API tests passed against disposable PostgreSQL 17, including four cases for Search. Build, lint, Prisma schema validation, OpenAPI reference checks, and formatting of the changed API files passed. The full API formatting check reported seven pre-existing failures in files outside this change.
+- PostgreSQL used the existing entry index for a 32,500-entry test collection. Measured first-page execution was 1.9–2.4 ms on that local fixture. [Search decision](architecture/decisions/ADR-016-collection-search.md)
+- The signed-in navigation includes a Search screen with collapsible mobile filters, sorting, and pagination. Searches reuse cached pages and refresh after relevant writes. Back restores the search and page. Result links open and focus the selected entry, including entries beyond the first shelf page.
+- All 48 Playwright tests passed. Search coverage includes signed-out access, keyboard submission, filter combinations, retry, cached pagination, and opening and editing a result beyond the first shelf page. The production build, lint, and formatting of changed frontend files passed. The full web formatting check reported three pre-existing failures in files outside this change.
+
 ## Next
 
-1. Draft the Module 6 Search spec for title and description matching, filters, sorting, and pagination. [Module roadmap](module-roadmap.md)
+1. Draft the Module 7 Analytics spec for cabinet, shelf, and entry counts, recent entries, and type and category charts. [Module roadmap](module-roadmap.md)
 
 ## Pending signed-in checks
 
@@ -160,6 +177,7 @@
 4. Verify [entry organization](entry-organization-spec.md) with a signed-in hosted account.
 5. Save, open, trash, and restore a photo in the hosted Images flow. Verify real mobile camera capture on a supported device.
 6. Open Cubby Bot and Smart Add from a signed-in hosted browser session. Verify draft review and manual save with sample content. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
+7. After release, verify Search in the signed-in hosted app, including changing filters and opening a result on a shelf. [Search spec](search-spec.md)
 
 ## Carried forward
 

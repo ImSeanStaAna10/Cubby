@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { cabinetEntryLink } from "../cabinets/cabinet-entry-link";
 import {
   useCabinetAccess,
   useCabinetList,
@@ -45,12 +46,12 @@ function shelfName(shelf: CubbyShelf) {
 }
 
 function entryLink(entry: CubbyEntry) {
-  const query = new URLSearchParams({
-    shelf: entry.shelf.id,
-    entry: entry.id,
+  return cabinetEntryLink({
+    cabinetId: entry.shelf.cabinet.id,
+    shelfId: entry.shelf.id,
+    id: entry.id,
     type: entry.type,
   });
-  return `/cabinets/${encodeURIComponent(entry.shelf.cabinet.id)}?${query}`;
 }
 
 function BrowseShelves({

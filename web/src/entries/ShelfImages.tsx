@@ -95,7 +95,8 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     "No images yet",
     "No images match these filters",
   );
-  const { client, shelfKey, shelfObjectsKey, trashKey } = useImageAccess();
+  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
+    useImageAccess();
   const { labelsKey } = useEntryOrganization();
   const list = useImageList({ shelfId });
   const cache = useQueryClient();
@@ -112,6 +113,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     },
     onSuccess: async (_, change) => {
       await Promise.all([
+        cache.invalidateQueries({ queryKey: searchKey }),
         cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({
@@ -140,7 +142,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     setDialog(next);
   }
 
-  const items = list.data?.pages.flatMap(({ items }) => items) ?? [];
+  const items = list.items;
   const error = mutation.isError
     ? entryError(mutation.error, "Could not save that change. Try again.")
     : undefined;
@@ -154,6 +156,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
       hasMore={list.hasNextPage}
       empty={list.isSuccess && items.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
+      linkedState={list.linkedState}
     >
       {notice && (
         <p className="cabinet-notice bookmark-notice" role="status">

@@ -12,7 +12,7 @@ Every module is delivered backend-first, then frontend, then integrated before t
 | 4 | [Images](entry-images-spec.md) | Upload validation and storage integration | Camera/gallery selection and previews | User can save pictures/screenshots |
 | 5 | [AI Smart Add](ai-smart-add-spec.md) | FastAPI analysis endpoint, structured response, timeout/fallback | Analyze action and suggestion review | AI-assisted, user-approved save |
 | 5A | [Cubby Bot](cubby-bot-spec.md) | Command planning and owner-scoped match lookup | Drop zone, chat input, and action review | Reviewable add, find, and organize commands |
-| 6 | Search | Search/filter/pagination endpoints and indexes | Search, filters, sorting | User can retrieve entries |
+| 6 | [Search](search-spec.md) | Search/filter/pagination endpoints and indexes | Search, filters, sorting | User can retrieve entries |
 | 7 | Analytics | Aggregate summary endpoints | Summary cards and charts | User can inspect the collection |
 | 8 | Release prep | Security review, migration handling, Docker/deployment settings | Accessibility and responsive polish | Deployable portfolio project |
 

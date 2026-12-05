@@ -1,7 +1,11 @@
 import type { EntryType } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import { readId, readPage } from "../cabinets/cabinets.validation.js";
-import type { EntryUpdate, NewEntryFields } from "./entries.service.js";
+import type {
+  EntrySearch,
+  EntryUpdate,
+  NewEntryFields,
+} from "./entries.service.js";
 import type { EntryClassification } from "./entries.organization.js";
 import { movieHttpsUrl } from "./movie-url.js";
 
@@ -177,6 +181,40 @@ export function readEntryList(query: Record<string, unknown>) {
       tagId: tagId === undefined ? undefined : readId(tagId),
     },
     ...readEntryPage(options),
+  };
+}
+
+function readOptionalId(value: unknown) {
+  return value === undefined ? undefined : readId(value);
+}
+
+export function readEntrySearch(query: Record<string, unknown>): EntrySearch {
+  const {
+    q = "",
+    cabinetId,
+    shelfId,
+    categoryId,
+    tagId,
+    type,
+    sort = "newest",
+    ...pagination
+  } = query;
+  const text = typeof q === "string" ? q.trim() : undefined;
+  if (text === undefined || text.includes("\0") || [...text].length > 160) {
+    throw new RequestError(400, "Enter up to 160 search characters.", "q");
+  }
+  if (sort !== "newest" && sort !== "oldest") {
+    throw new RequestError(400, "Choose newest or oldest.", "sort");
+  }
+  return {
+    text,
+    cabinetId: readOptionalId(cabinetId),
+    shelfId: readOptionalId(shelfId),
+    categoryId: readOptionalId(categoryId),
+    tagId: readOptionalId(tagId),
+    type: type === undefined ? undefined : readEntryType(type),
+    sort,
+    page: readPage(pagination),
   };
 }
 

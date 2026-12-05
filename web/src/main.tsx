@@ -1,5 +1,5 @@
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/nunito";
+import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
 import "./world-theme.css";
 import "./auth/auth.css";

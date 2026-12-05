@@ -4,17 +4,22 @@
 
 .cabinet-detail-header {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.55rem;
+  border-block-end-color: var(--border);
 }
 
 .cabinet-detail-header .cabinet-back {
+  width: fit-content;
+  min-height: 2.4rem;
+  align-content: center;
+  margin-block-end: 0;
   font-size: 0.86rem;
 }
 
 .cabinet-detail-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: end;
   gap: var(--workshop-control-gap);
 }
 
@@ -31,8 +36,8 @@
     gap: var(--workshop-gap);
   }
 
-  .cabinet-detail-guidance {
-    display: none;
+  .cabinet-detail-title p {
+    font-size: 0.96rem;
   }
 }
 
@@ -56,6 +61,12 @@
   font-size: 0.84rem;
 }
 
+.cabinet-detail-tools .cabinet-move-to-trash {
+  border-color: var(--border);
+  background: transparent;
+  box-shadow: none;
+}
+
 .cabinet-move-to-trash:hover {
   color: var(--cabinet-danger-ink, #852d22);
 }
@@ -75,7 +86,7 @@
   border-block-start: 1px solid var(--workshop-line);
   border-radius: 0 0 calc(var(--workshop-radius) - 1px)
     calc(var(--workshop-radius) - 1px);
-  background: var(--game-paper);
+  background: var(--sidebar);
 }
 
 .cabinet-companions {
@@ -182,7 +193,7 @@
 }
 
 .cabinet-interior-panel .cabinet-section-header h2 {
-  font: 900 1.3rem/1.15 var(--display-font);
+  font: 700 1.45rem/1.15 var(--title-font);
 }
 
 .cabinet-shelf-actions .cabinet-icon-button {
@@ -202,7 +213,9 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.3rem 0.5rem;
-  border-block-end: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface);
   color: var(--muted);
   font: 800 0.85rem/1.2 var(--display-font);
 }

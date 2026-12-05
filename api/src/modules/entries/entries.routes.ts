@@ -25,6 +25,7 @@ export function entryRoutes(
   const controller = entryController(service, analyzeImage);
   router.use(requireAuthenticatedUser(verifyAccessToken));
   router.get("/", controller.list);
+  router.get("/search", controller.search);
   router.post("/", ...jsonFields, controller.create);
   router.post(
     "/image/analyze",

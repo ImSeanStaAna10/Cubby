@@ -244,8 +244,12 @@
 .cabinet-collection-panel {
   min-width: 0;
   align-content: start;
-  gap: var(--workshop-gap);
+  gap: 0;
   scroll-margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+  box-shadow: var(--sheet-shadow);
 }
 
 .cabinet-gallery-toolbar {
@@ -254,10 +258,9 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--workshop-control-gap);
-  padding: var(--workshop-padding);
-  border: 1px solid var(--game-frame);
-  border-radius: var(--workshop-radius);
-  background: var(--world-surface);
+  padding: 0.82rem var(--workshop-padding);
+  border: 0;
+  border-block-end: 1px solid var(--border);
 }
 
 .cabinet-gallery-toolbar .cabinet-button {
@@ -304,13 +307,14 @@
 
 .cabinet-collection-panel h2 {
   color: var(--ink);
-  font: 900 clamp(1.35rem, 3vw, 1.8rem)/1.12 var(--display-font);
+  font: 700 clamp(1.4rem, 3vw, 1.95rem)/1.12 var(--title-font);
 }
 
 .cabinet-gallery-wall {
   display: grid;
   min-width: 0;
   gap: var(--workshop-gap);
+  padding: var(--workshop-padding);
   color: var(--workshop-ink);
 }
 
@@ -318,9 +322,8 @@
   min-height: 9.65rem;
   align-content: center;
   padding: var(--workshop-padding);
-  border: 1px solid var(--workshop-line);
-  border-radius: var(--workshop-radius);
-  background: var(--workshop-wall);
+  border-radius: 0 0 var(--workshop-radius) var(--workshop-radius);
+  background: var(--sidebar);
 }
 
 .cabinet-view-toggle {
@@ -368,45 +371,31 @@
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: clamp(0.6rem, 2vw, 1.1rem);
-}
-
-.cabinet-gallery-wall[data-view="room"] .cabinet-grid:has(> :only-child) {
-  max-width: 24rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0;
+  row-gap: clamp(0.65rem, 2vw, 1.15rem);
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-card {
   height: 100%;
   grid-template-rows: auto 1fr;
   gap: 0;
-  border: 1px solid var(--workshop-line);
-  border-radius: 0.85rem;
-  background: var(--surface);
-  box-shadow: 0 3px 0 var(--panel-depth);
-  transition:
-    transform 160ms ease-out,
-    box-shadow 160ms ease-out;
-}
-
-.cabinet-gallery-wall[data-view="room"]
-  .cabinet-card:is(:hover, :focus-visible) {
-  transform: translateY(-3px);
-  box-shadow: 0 5px 0 var(--panel-depth);
+  border: 0;
+  border-radius: 0.35rem;
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-display-slot {
   container-type: inline-size;
   overflow: hidden;
-  border-block-end: 5px solid var(--workshop-wood);
-  border-radius: 0.8rem 0.8rem 0 0;
+  border-block-end: 6px solid var(--workshop-wood);
+  border-radius: 0;
   background: var(--workshop-wall);
   box-shadow: none;
 }
 
 .cabinet-gallery-wall[data-view="room"] .cabinet-display-slot::before {
   position: absolute;
-  inset: 12% 13% 0;
+  inset: 11% 10% 0;
   border: 1px solid var(--border);
   border-block-end: 0;
   border-radius: 5rem 5rem 0 0;
@@ -435,12 +424,13 @@
 .cabinet-gallery-wall[data-view="room"] .cabinet-card-name {
   width: 100%;
   max-width: none;
-  min-height: 3.35rem;
+  min-height: 3.2rem;
   justify-content: space-between;
   padding: 0.65rem clamp(0.55rem, 2vw, 1rem);
   border: 0;
-  border-radius: 0 0 0.8rem 0.8rem;
-  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--sidebar);
   color: var(--ink);
   box-shadow: none;
   text-align: start;
@@ -521,7 +511,7 @@
   }
 
   .cabinet-gallery-wall[data-view="room"] .cabinet-grid:has(> :only-child) {
-    max-width: 16rem;
+    max-width: 15rem;
     grid-template-columns: minmax(0, 1fr);
   }
 }
