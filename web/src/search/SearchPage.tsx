@@ -1,15 +1,11 @@
 import {
   ArrowUpRight,
-  Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Film,
-  Image as ImageIcon,
-  Package,
   Search,
   SlidersHorizontal,
-  StickyNote,
+  X,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import {
@@ -29,25 +25,17 @@ import {
 } from "../cabinets/use-cabinets";
 import { entryError } from "../entries/entries-api";
 import type { EntrySearch, EntryType } from "../entries/entries-api";
+import { entryTypes } from "../entries/entry-type-info";
 import { useEntryLabels, useEntrySearch } from "../entries/use-entries";
 import { useMediaQuery } from "../use-media-query";
+import { collectionSearchLink, readCollectionSearchLink } from "./search-link";
 import "./search.css";
-
-const entryTypes = {
-  bookmark: { label: "Link", Icon: Bookmark },
-  note: { label: "Note", Icon: StickyNote },
-  movie: { label: "Movie or series", Icon: Film },
-  physical_item: { label: "Physical item", Icon: Package },
-  image: { label: "Image", Icon: ImageIcon },
-} satisfies Record<EntryType, { label: string; Icon: typeof Bookmark }>;
 
 type SearchState = {
   filters: EntrySearch;
   offsets: number[];
   accountId: string;
 };
-const defaultFilters: EntrySearch = { sort: "newest" };
-
 function SearchFilters({
   filters,
   count,
@@ -228,11 +216,12 @@ function SearchFilters({
 export function SearchPage() {
   const { id: accountId } = useOutletContext<VerifiedAccount>();
   const navigate = useNavigate();
-  const saved = useLocation().state as SearchState | null;
+  const location = useLocation();
+  const saved = location.state as SearchState | null;
   const { filters, offsets } =
     saved?.accountId === accountId
       ? saved
-      : { filters: defaultFilters, offsets: [0] };
+      : { filters: readCollectionSearchLink(location.search), offsets: [0] };
   const [draft, setDraft] = useState(filters.q ?? "");
   const [validation, setValidation] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -240,6 +229,10 @@ export function SearchPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const offset = offsets.at(-1) ?? 0;
   const search = useEntrySearch(filters, offset);
+  const labels = useEntryLabels(Boolean(filters.categoryId));
+  const selectedCategory = labels.data?.categories.find(
+    ({ id }) => id === filters.categoryId,
+  );
   const results = search.data?.items ?? [];
   const nextOffset = search.data?.nextOffset ?? null;
   const filterCount = [
@@ -252,7 +245,7 @@ export function SearchPage() {
   const filtered = Boolean(filters.q || filterCount);
 
   function update(next: EntrySearch, pages = [0]) {
-    void navigate("/search", {
+    void navigate(collectionSearchLink(next), {
       replace: true,
       state: { filters: next, offsets: pages, accountId } satisfies SearchState,
     });
@@ -394,6 +387,33 @@ export function SearchPage() {
               </select>
             </label>
           </header>
+          {(filters.type || filters.categoryId) && (
+            <div
+              className="search-active-labels"
+              aria-label="Active type and category filters"
+            >
+              {filters.type && (
+                <button
+                  type="button"
+                  onClick={() => update({ ...filters, type: undefined })}
+                >
+                  <span className="sr-only">Remove type filter: </span>
+                  {entryTypes[filters.type].plural}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
+              {filters.categoryId && (
+                <button
+                  type="button"
+                  onClick={() => update({ ...filters, categoryId: undefined })}
+                >
+                  <span className="sr-only">Remove category filter: </span>
+                  {selectedCategory?.name ?? "Selected category"}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
           {search.isError ? (
             <div className="search-result-state">
               <p role="alert">

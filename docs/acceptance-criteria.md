@@ -59,14 +59,13 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 ## Analytics and dashboard
 
 - For a known collection, the dashboard shows the correct cabinet, shelf, and entry totals and counts by entry type. The charts by type and category match the saved entries.
-- Recent entries are ordered by creation time, newest first. Adding or deleting an entry updates the applicable counts, charts, and recent entries when the dashboard is revisited. A new account shows zero totals and clear empty states.
+- Up to five recent entries are ordered by creation time, newest first. Adding or deleting an entry updates the applicable counts, charts, and recent entries when the dashboard is revisited. A new account shows zero totals and clear empty states. [Analytics spec](analytics-spec.md)
 
 ## Remaining decisions and document alignment
 
 | Decision | What needs confirmation |
 | --- | --- |
 | Cabinet photo cleanup | Cabinet framed photo replacement still uses best-effort cleanup. Image entry cleanup and retry behavior are defined in the [Images spec](entry-images-spec.md). |
-| Recent entries | Confirm the recent-entry limit in the Analytics module spec. |
 | Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |
 
 The roadmap places cabinet views before the analytics slice and lists filter work under both Entries and Search. The criteria follow that order by placing the cabinet list with Cabinets and shelves and full search and filter verification with Search. Foundation and Release prep also include technical tasks whose acceptance checks belong in their module specs.

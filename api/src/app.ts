@@ -3,6 +3,7 @@ import express from "express";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import type { PrivateImageStorageFactory } from "./media/private-image-storage.js";
 import { handleError, notFound } from "./middleware/errors.js";
+import { analyticsRoutes } from "./modules/analytics/analytics.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import type { VerifyAccessToken } from "./modules/auth/auth.service.js";
 import {
@@ -49,6 +50,7 @@ export function createApp(
   }
   app.use("/api/health", healthRoutes(prisma));
   app.use("/api/auth", authRoutes(verifyAccessToken));
+  app.use("/api/analytics", analyticsRoutes(prisma, verifyAccessToken));
   app.use(
     "/api/profile",
     profileRoutes(prisma, verifyAccessToken, avatarStorage),

@@ -33,8 +33,14 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
   );
   const id = useId();
   const restoreFocus = useRef(false);
-  const { client, shelfKey, shelfObjectsKey, trashKey, searchKey } =
-    useMovieAccess();
+  const {
+    client,
+    shelfKey,
+    shelfObjectsKey,
+    trashKey,
+    searchKey,
+    analyticsKey,
+  } = useMovieAccess();
   const list = useMovieList({ shelfId });
   const cache = useQueryClient();
   const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
@@ -51,6 +57,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
     onSuccess: async (_, action) => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: searchKey }),
+        cache.invalidateQueries({ queryKey: analyticsKey }),
         cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
         cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
         cache.invalidateQueries({ queryKey: trashKey }),

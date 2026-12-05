@@ -1022,6 +1022,38 @@ paths:
         "413": *entryRequestError
         "415": *entryRequestError
         default: *entryRequestError
+  /api/analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      summary: Return the signed-in account's active collection totals and recent entries
+      description: Counts and recent entries come from the same database snapshot. Trashed entries and the contents of trashed cabinets are excluded.
+      security: *cabinetSecurity
+      responses:
+        "200":
+          description: Collection totals, grouping counts, and up to five recent entries.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+        "400":
+          description: The request supplied a query parameter.
+          content: &analyticsErrorBody
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "401": *cabinetUnauthorized
+        "403":
+          description: A confirmed email account is required.
+          content: *analyticsErrorBody
+        "500":
+          description: The database summary could not be loaded.
+          content: *analyticsErrorBody
+        "503":
+          description: The authentication service is unavailable.
+          content: *analyticsErrorBody
 components:
   parameters:
     CabinetId:
@@ -1535,6 +1567,56 @@ components:
         type: { type: string, enum: [bookmark, note, movie, physical_item, image] }
         title: { $ref: "#/components/schemas/BookmarkTitle" }
         descriptionExcerpt: { type: [string, "null"], maxLength: 240 }
+        createdAt: { type: string, format: date-time }
+        cabinetId: { type: string, format: uuid }
+        cabinetName: { type: string }
+        shelfId: { type: string, format: uuid }
+        shelfName: { type: string }
+    AnalyticsSummary:
+      type: object
+      required: [totals, byType, byCategory, recentEntries]
+      properties:
+        totals:
+          type: object
+          required: [cabinets, shelves, entries]
+          properties:
+            cabinets: { type: integer, minimum: 0 }
+            shelves: { type: integer, minimum: 0 }
+            entries: { type: integer, minimum: 0 }
+        byType:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            required: [type, count]
+            properties:
+              type: { $ref: "#/components/schemas/AnalyticsEntryType" }
+              count: { type: integer, minimum: 0 }
+        byCategory:
+          type: array
+          items:
+            type: object
+            required: [categoryId, name, count]
+            properties:
+              categoryId: { type: [string, "null"], format: uuid }
+              name: { type: string }
+              count: { type: integer, minimum: 1 }
+        recentEntries:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AnalyticsRecentEntry"
+    AnalyticsEntryType:
+      type: string
+      enum: [bookmark, note, movie, physical_item, image]
+    AnalyticsRecentEntry:
+      type: object
+      required: [id, title, type, createdAt, cabinetId, cabinetName, shelfId, shelfName]
+      properties:
+        id: { type: string, format: uuid }
+        title: { $ref: "#/components/schemas/BookmarkTitle" }
+        type: { $ref: "#/components/schemas/AnalyticsEntryType" }
         createdAt: { type: string, format: date-time }
         cabinetId: { type: string, format: uuid }
         cabinetName: { type: string }

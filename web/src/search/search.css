@@ -391,3 +391,34 @@
     }
   }
 }
+.search-active-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.65rem var(--workshop-padding) 0;
+}
+
+.search-active-labels button {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: var(--control-size);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.45rem;
+  background: var(--active-bg);
+  color: var(--active-ink);
+  font-size: 0.84rem;
+  font-weight: 740;
+  overflow-wrap: anywhere;
+}
+
+.search-active-labels button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.search-active-labels svg {
+  flex: none;
+}
