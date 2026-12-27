@@ -241,14 +241,21 @@ export async function mockAuth(page: Page) {
     accountHeaders,
     /** Expires the stored token and lets Supabase refresh it, as a waking tab does. */
     refreshSession: () =>
-      page.evaluate(() => {
+      page.evaluate(async () => {
         const key = Object.keys(localStorage).find((name) =>
           name.endsWith("-auth-token"),
         );
         if (!key) throw new Error("Expected a stored session.");
-        const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const read = () => JSON.parse(localStorage.getItem(key) ?? "{}");
+        const stored = read();
         localStorage.setItem(key, JSON.stringify({ ...stored, expires_at: 1 }));
         window.dispatchEvent(new Event("visibilitychange"));
+        const nextFrame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        while (read().access_token === stored.access_token) await nextFrame();
+        // Supabase notifies the app after it stores the session. Let React render.
+        await nextFrame();
+        await nextFrame();
       }),
     getSignupRedirect: () => signupRedirect,
     getGoogleAuthorization: () => googleAuthorization,

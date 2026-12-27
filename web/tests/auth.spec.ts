@@ -124,10 +124,15 @@ test("keeps the open screen and its draft when Supabase refreshes the token", as
       : route.fulfill({ status: 401 }),
   );
   let savedWith = "";
+  let displayName: string | null = null;
   await page.route("**/api/profile", (route) => {
-    if (route.request().method() !== "PATCH") return route.fallback();
-    savedWith = route.request().headers().authorization ?? "";
-    return route.fulfill({ json: route.request().postDataJSON() });
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      savedWith = request.headers().authorization ?? "";
+      displayName = request.postDataJSON().displayName;
+      return route.fulfill({ json: { displayName } });
+    }
+    return route.fulfill({ json: { displayName, avatarUrl: null } });
   });
   await page.goto("/login");
   await submitLogin(page);
@@ -141,13 +146,12 @@ test("keeps the open screen and its draft when Supabase refreshes the token", as
   const name = page.getByRole("textbox", { name: "Display name" });
   await name.fill("Unsaved name");
   const accountChecks = auth.accountHeaders.length;
-  const refreshed = page.waitForResponse(/grant_type=refresh_token/);
   await auth.refreshSession();
-  await refreshed;
-  await page.getByRole("button", { name: "Save name" }).click();
-  await expect.poll(() => savedWith).toBe("Bearer " + auth.refreshedJwt);
   await expect(name).toHaveValue("Unsaved name");
   expect(auth.accountHeaders).toHaveLength(accountChecks);
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByText("Name saved.")).toBeVisible();
+  expect(savedWith).toBe("Bearer " + auth.refreshedJwt);
 
   await page
     .getByRole("navigation", { name: "Main navigation" })
