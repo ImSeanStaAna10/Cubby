@@ -140,8 +140,8 @@ function LandingPorch({ deferArtwork }: { deferArtwork: boolean }) {
           src={mascot}
           alt="Cubby, a smiling cabinet"
           decoding="async"
-          width={512}
-          height={512}
+          width={320}
+          height={320}
         />
         <p className="landing-greeting" role="status">
           {knocks > 0 && <span key={knocks}>Come on in!</span>}
@@ -277,8 +277,8 @@ export function LandingLayout({
                 className="landing-example-cubby"
                 src={mascot}
                 alt=""
-                width={512}
-                height={512}
+                width={320}
+                height={320}
                 loading="lazy"
                 decoding="async"
               />

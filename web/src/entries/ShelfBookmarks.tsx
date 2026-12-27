@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Bookmark as BookmarkIcon, ExternalLink, Link2 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,6 +11,7 @@ import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
 } from "./shelf-entry-context";
+import { useEntryChange } from "./use-entry-change";
 import { entryError } from "./entries-api";
 import type { Bookmark, BookmarkFields } from "./entries-api";
 import { useBookmarkAccess, useBookmarkList } from "./use-entries";
@@ -77,36 +78,26 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
   );
   const headingId = useId();
   const restoreFocusToAdd = useRef(false);
-  const queryClient = useQueryClient();
-  const {
-    client,
-    shelfKey,
-    shelfObjectsKey,
-    trashKey,
-    searchKey,
-    analyticsKey,
-  } = useBookmarkAccess();
+  const access = useBookmarkAccess();
+  const { client } = access;
+  const showChange = useEntryChange(shelfId, access);
   const list = useBookmarkList({ shelfId });
   const { dialog, setDialog, focusAdd } =
     useShelfEntryDialog<BookmarkDialog | null>("bookmark", null);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const action = useMutation({
     mutationFn: async (change: BookmarkAction) => {
-      if (change.kind === "add") await client.create(shelfId, change.fields);
-      else if (change.kind === "edit")
-        await client.update(change.bookmark.id, change.fields);
-      else await client.trash(change.bookmark.id);
+      if (change.kind === "add") return client.create(shelfId, change.fields);
+      if (change.kind === "edit")
+        return client.update(change.bookmark.id, change.fields);
+      await client.trash(change.bookmark.id);
+      return null;
     },
-    onSuccess: async (_, change) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: searchKey }),
-        queryClient.invalidateQueries({ queryKey: analyticsKey }),
-        queryClient.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
-        queryClient.invalidateQueries({
-          queryKey: shelfKey(shelfId),
-        }),
-        queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
-      ]);
+    onSuccess: async (saved, change) => {
+      await showChange(
+        saved,
+        change.kind === "add" ? undefined : change.bookmark,
+      );
       if (change.kind === "trash") restoreFocusToAdd.current = true;
       setNotice({
         message:
@@ -146,6 +137,7 @@ export function ShelfBookmarks({ shelfId }: { shelfId: string }) {
       title="Saved links"
       count={list.data ? bookmarks.length : undefined}
       hasMore={list.hasNextPage}
+      pending={list.isPending}
       empty={list.isSuccess && bookmarks.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
       linkedState={list.linkedState}

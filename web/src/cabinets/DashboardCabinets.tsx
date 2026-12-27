@@ -1,17 +1,38 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, LayoutGrid, List, Plus } from "lucide-react";
+import { ChevronRight, LayoutGrid, List, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEntryScope } from "../entries/use-entries";
+import { mapPages } from "../paged-list";
+import type { PagedList } from "../paged-list";
 import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { CabinetEditor } from "./CabinetDialog";
-import { cabinetErrorMessage } from "./cabinets-api";
+import { CabinetPager } from "./CabinetPager";
+import { cabinetErrorMessage, cabinetPageSize } from "./cabinets-api";
+import type { Cabinet } from "./cabinets-api";
 import { useCabinetAccess, useCabinetList } from "./use-cabinets";
 import "./cabinets.css";
 
 type RoomLocation = { cabinetPage: number; cabinetView: "room" | "list" };
+
+function CabinetPlaceholders() {
+  return (
+    <div className="cabinet-grid" aria-hidden="true">
+      {Array.from({ length: cabinetPageSize }, (_, card) => (
+        <div className="cabinet-card cabinet-placeholder" key={card}>
+          <div className="cabinet-display-slot">
+            <span />
+          </div>
+          <div className="cabinet-card-name">
+            <span />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function DashboardCabinets() {
   const [editing, setEditing] = useState(false);
@@ -30,19 +51,36 @@ export function DashboardCabinets() {
   const { analyticsKey } = useEntryScope();
   const { client, listKey } = useCabinetAccess();
   const cabinets = useCabinetList("active");
-  const hasCabinets = cabinets.data?.pages.some(
-    ({ items }) => items.length > 0,
-  );
+  // Present while loading too, so the toolbar keeps its layout.
+  const showDisplay =
+    cabinets.isPending ||
+    cabinets.data?.pages.some(({ items }) => items.length > 0);
   const create = useMutation({
     mutationFn: client.create,
     onSuccess: async (cabinet) => {
+      const activeKey = [...listKey, "active"];
+      await queryClient.cancelQueries({ queryKey: activeKey });
+      // The new cabinet comes first. The refreshed list settles later pages.
+      queryClient.setQueryData<PagedList<Cabinet>>(
+        activeKey,
+        (list) =>
+          list &&
+          mapPages(list, (items, page) =>
+            page ? items : [cabinet, ...items].slice(0, cabinetPageSize),
+          ),
+      );
+      void queryClient.invalidateQueries({ queryKey: activeKey });
       void queryClient.invalidateQueries({ queryKey: analyticsKey });
-      await queryClient.invalidateQueries({ queryKey: [...listKey, "active"] });
       if (pageIndex > 0) updateRoom({ cabinetPage: 0 });
       setEditing(false);
       setNotice(`${cabinet.name} was created.`);
     },
   });
+
+  const pagination = {
+    index: pageIndex,
+    onChange: (index: number) => updateRoom({ cabinetPage: index }),
+  };
 
   return (
     <section
@@ -53,20 +91,9 @@ export function DashboardCabinets() {
     >
       <div className="cabinet-gallery-toolbar">
         <h2 id="cabinet-heading">Your cabinets</h2>
-        <button
-          className="cabinet-button cabinet-button-primary"
-          type="button"
-          onClick={() => {
-            create.reset();
-            setNotice("");
-            setEditing(true);
-          }}
-        >
-          <Plus size={18} aria-hidden="true" /> Create cabinet
-        </button>
-        {hasCabinets && compact && (
+        {showDisplay && compact && (
           <label className="mobile-picker cabinet-view-picker">
-            <span>Display</span>
+            <span className="sr-only">Display</span>
             <select
               aria-label="Cabinet display"
               value={view}
@@ -81,7 +108,7 @@ export function DashboardCabinets() {
             </select>
           </label>
         )}
-        {hasCabinets && !compact && (
+        {showDisplay && !compact && (
           <div
             className="cabinet-view-toggle"
             role="group"
@@ -104,6 +131,18 @@ export function DashboardCabinets() {
             </button>
           </div>
         )}
+        <CabinetPager query={cabinets} pagination={pagination} />
+        <button
+          className="cabinet-button cabinet-button-primary"
+          type="button"
+          onClick={() => {
+            create.reset();
+            setNotice("");
+            setEditing(true);
+          }}
+        >
+          <Plus size={18} aria-hidden="true" /> Create cabinet
+        </button>
       </div>
       {notice && (
         <p className="cabinet-notice" role="status">
@@ -114,10 +153,8 @@ export function DashboardCabinets() {
         <CabinetCollection
           kind="active"
           query={cabinets}
-          pagination={{
-            index: pageIndex,
-            onChange: (index) => updateRoom({ cabinetPage: index }),
-          }}
+          pagination={pagination}
+          placeholder={<CabinetPlaceholders />}
           empty={
             <div className="cabinet-gallery-empty">
               <div className="cabinet-empty-plot" aria-hidden="true">
@@ -151,7 +188,7 @@ export function DashboardCabinets() {
                     </div>
                     <span className="cabinet-card-name">
                       <span>{cabinet.name}</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
+                      <ChevronRight size={16} aria-hidden="true" />
                     </span>
                   </Link>
                 </li>

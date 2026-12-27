@@ -78,6 +78,47 @@
   line-height: 1.5;
 }
 
+.auth-waking {
+  min-height: 4.6em;
+  margin-block: 1rem 0;
+}
+
+.auth-progress {
+  width: min(100%, 15rem);
+  height: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--home-frame);
+  border-radius: 1rem;
+  background: var(--canvas);
+}
+
+.auth-progress > span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--home-trim);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-progress > span {
+    animation: auth-progress 1.5s ease-in-out infinite alternate;
+  }
+}
+
+/* A still bar would look like progress that has stopped. */
+@media (prefers-reduced-motion: reduce) {
+  .auth-progress {
+    display: none;
+  }
+}
+
+@keyframes auth-progress {
+  to {
+    translate: 163% 0;
+  }
+}
+
 .auth-form {
   display: grid;
   gap: 1rem;
@@ -258,8 +299,9 @@
 }
 
 .auth-error {
-  background: var(--active-bg);
-  color: var(--active-ink);
+  border: 1px solid var(--cabinet-danger-border);
+  background: var(--cabinet-danger-bg);
+  color: var(--cabinet-danger-ink);
 }
 
 .auth-success {

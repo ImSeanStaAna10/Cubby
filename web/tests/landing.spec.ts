@@ -24,7 +24,7 @@ test("shows the public landing and side-mounted account switcher", async ({
   );
   const mascot = page.getByRole("img", { name: "Cubby, a smiling cabinet" });
   await expect(mascot).toBeInViewport();
-  await expect(mascot).toHaveJSProperty("naturalWidth", 512);
+  await expect(mascot).toHaveJSProperty("naturalWidth", 320);
   const door = page.getByRole("button", { name: /Knock on Cubby/ });
   await door.press("Enter");
   await expect(intro.getByRole("status")).toHaveText("Come on in!");

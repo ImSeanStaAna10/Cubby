@@ -12,6 +12,7 @@ import {
 import { entryError } from "./entries-api";
 import type { Entry, EntryLabels } from "./entries-api";
 import { useEntryOrganization } from "./use-entries";
+import "./entry-labels.css";
 
 const entryDate = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -42,7 +43,7 @@ export function EntryOrganizer({
   cabinetId: string;
   labels?: EntryLabels;
   onClose: () => void;
-  onComplete: (message: string) => void;
+  onComplete: (message: string, moved: boolean) => void;
 }) {
   const id = useId();
   const [category, setCategory] = useState(entry.category?.name ?? "");
@@ -60,11 +61,18 @@ export function EntryOrganizer({
         ? client.move(entry.id, change.shelfId)
         : client.classify(entry.id, change.category, change.tags),
     onSuccess: async (_, change) => {
-      await cache.invalidateQueries({ queryKey: scopeKey });
+      void cache.invalidateQueries({ queryKey: scopeKey });
+      // Wait only for the list on screen. The others refresh in the background.
+      await cache.invalidateQueries(
+        { queryKey: [...scopeKey, entry.type, "shelf", entry.shelfId] },
+        { cancelRefetch: false },
+      );
+      const moved = "shelfId" in change;
       onComplete(
-        "shelfId" in change
+        moved
           ? `${entry.title} moved to the selected shelf.`
           : "Entry labels updated.",
+        moved,
       );
     },
   });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { signIntoDashboard } from "./auth-fixture";
+import { mockAuth, signIntoDashboard, submitLogin } from "./auth-fixture";
 
 function worldArtwork(page: Page) {
   return page.evaluate(
@@ -8,7 +8,7 @@ function worldArtwork(page: Page) {
   );
 }
 
-test("navigates desktop screens and preserves the theme within the tab", async ({
+test("navigates desktop screens and preserves the theme after reload", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -26,7 +26,7 @@ test("navigates desktop screens and preserves the theme within the tab", async (
   ).toBeVisible();
   await expect(page.locator(".dashboard-scene-cubby img")).toHaveJSProperty(
     "naturalWidth",
-    512,
+    320,
   );
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
@@ -126,4 +126,106 @@ test("supports a visible keyboard focus and skip link", async ({ page }) => {
   await expect(toggle).toHaveCSS("outline-width", "3px");
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("follows the device theme until a choice, then remembers it for the next visit", async ({
+  page,
+  context,
+}) => {
+  await mockAuth(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/login");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+
+  const nextVisit = await context.newPage();
+  await nextVisit.emulateMedia({ colorScheme: "light" });
+  // Hold the app back to check the theme that the first paint uses.
+  await nextVisit.route(/\/assets\/index-.*\.js$/, () => {});
+  await nextVisit.goto("/login", { waitUntil: "commit" });
+  await expect(nextVisit.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(nextVisit.locator("#root")).toBeEmpty();
+  await expect(nextVisit.locator("html")).toHaveCSS(
+    "background-color",
+    "rgb(17, 25, 42)",
+  );
+});
+
+test("styles the avatar and entry labels when Search or Trash opens directly", async ({
+  page,
+}) => {
+  await signIntoDashboard(page);
+  await page.route(/\/api\/entries\/(search|classification)/, (route) =>
+    route.fulfill({
+      json: route.request().url().includes("search")
+        ? { items: [], nextOffset: null }
+        : { categories: [], tags: [] },
+    }),
+  );
+  await page.route(/\/api\/cabinets\/trash/, (route) =>
+    route.fulfill({ json: { items: [], nextOffset: null } }),
+  );
+  await page.route(/\/api\/entries\/trash/, (route) => {
+    const type = new URL(route.request().url()).searchParams.get("type");
+    const timestamp = "2026-01-01T00:00:00.000Z";
+    const note = {
+      id: "trashed-note",
+      shelfId: "shelf",
+      type: "note",
+      title: "Packing list",
+      description: "Socks",
+      category: { id: "travel", name: "Travel" },
+      tags: [{ id: "gear", name: "gear" }],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      trashedAt: timestamp,
+    };
+    return route.fulfill({
+      json: { items: type === "note" ? [note] : [], nextOffset: null },
+    });
+  });
+  const avatar = page.locator(".shell-profile .profile-avatar");
+
+  await page.goto("/search");
+  await expect(
+    page.getByRole("heading", { name: "Search your collection" }),
+  ).toBeVisible();
+  await expect(avatar).toHaveCSS("border-radius", "50%");
+  await expect(page.getByRole("searchbox")).toBeFocused();
+
+  await page.goto("/trash");
+  const labels = page.getByRole("list", { name: "Category and tags" });
+  await expect(labels).toHaveText("Travelgear");
+  await expect(labels).toHaveCSS("display", "flex");
+  await expect(avatar).toHaveCSS("border-radius", "50%");
+});
+
+test("explains a request that keeps the workspace waiting", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await mockAuth(page);
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/analytics/summary", async (route) => {
+    await answered;
+    await route.fallback();
+  });
+  await page.goto("/login");
+  await submitLogin(page);
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
+  const notice = page.getByText(/Cubby can need up to a minute to wake up/);
+  await expect(notice).toHaveCount(0);
+  await page.clock.fastForward(5000);
+  await expect(notice).toBeVisible();
+  answer();
+  await expect(page.getByText(/Nothing saved yet/)).toBeVisible();
+  await expect(notice).toHaveCount(0);
 });

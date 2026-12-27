@@ -86,6 +86,7 @@ export function ShelfEntries({
   const [openTool, setOpenTool] = useState<"add" | "filters">();
   const [addType, setAddType] = useState<EntryType>();
   const [organizedEntry, setOrganizedEntry] = useState<Entry>();
+  const [removedEntryId, setRemovedEntryId] = useState<string>();
   const labels = useEntryLabels(openTool === "filters" || !!organizedEntry);
   const [notice, setNotice] = useState("");
   const addTrigger = useRef<HTMLButtonElement>(null);
@@ -137,7 +138,10 @@ export function ShelfEntries({
       value={{
         filters,
         browseAll: type === "",
-        linkedEntry: entry?.type === type ? entry : undefined,
+        linkedEntry:
+          entry?.type === type && entry.id !== removedEntryId
+            ? entry
+            : undefined,
         addType,
         finishAdd: () => setAddType(undefined),
         focusAdd,
@@ -145,6 +149,7 @@ export function ShelfEntries({
           setNotice("");
           setOrganizedEntry(entry);
         },
+        forgetEntry: setRemovedEntryId,
       }}
     >
       <div className="entry-shelf-layout">
@@ -369,6 +374,18 @@ export function ShelfEntries({
               ),
           )}
           {!type && (
+            <div className="entry-shelf-loading">
+              <p className="sr-only" role="status">
+                Loading shelf…
+              </p>
+              <div className="row-placeholders" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          )}
+          {!type && (
             <div className="cabinet-empty bookmark-empty entry-shelf-empty">
               <Layers3 size={23} aria-hidden="true" />
               <strong>
@@ -385,7 +402,8 @@ export function ShelfEntries({
               cabinetId={cabinetId}
               labels={labels.data}
               onClose={() => setOrganizedEntry(undefined)}
-              onComplete={(message) => {
+              onComplete={(message, moved) => {
+                if (moved) setRemovedEntryId(organizedEntry.id);
                 setNotice(message);
                 setOrganizedEntry(undefined);
               }}

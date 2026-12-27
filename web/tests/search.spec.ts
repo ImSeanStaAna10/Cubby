@@ -140,6 +140,7 @@ test("searches with the keyboard, caches pages and opens a result past the first
   await expect(page).toHaveTitle("Search · Cubby");
   await expect(page.getByRole("link", { name: /SQL starter/ })).toBeVisible();
   const query = page.getByRole("searchbox");
+  await expect(query).toBeFocused();
   await query.fill("a".repeat(161));
   await query.press("Enter");
   await expect(page.getByRole("alert")).toHaveText(

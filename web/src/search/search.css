@@ -379,7 +379,7 @@
   }
 
   .search-result-link:is(:hover, :focus-visible) .search-result-arrow {
-    transform: translate(2px, -2px);
+    transform: translateX(2px);
   }
 
   @keyframes search-cubby-arrive {

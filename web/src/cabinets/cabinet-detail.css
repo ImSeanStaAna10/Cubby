@@ -68,7 +68,7 @@
 }
 
 .cabinet-move-to-trash:hover {
-  color: var(--cabinet-danger-ink, #852d22);
+  color: var(--cabinet-danger-ink);
 }
 
 .cabinet-stage > .cabinet-scene[data-variant="showcase"] {
@@ -240,15 +240,59 @@
   box-shadow: inset 3px 0 0 var(--game-frame);
 }
 
-@container (width < 27rem) {
-  .cabinet-interior-panel .cabinet-shelf {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.2rem;
+.cabinet-stage-placeholder {
+  display: grid;
+  min-height: clamp(16rem, 38vw, 25rem);
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--workshop-radius);
+  background: var(--surface);
+}
+
+.cabinet-stage-placeholder > span {
+  width: min(62%, 22rem);
+  aspect-ratio: 1.62;
+  border-radius: 0.9rem;
+  background: var(--placeholder);
+}
+
+.cabinet-shelf-actions[hidden] {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .cabinet-shelf-actions {
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+
+  .cabinet-shelf-actions .cabinet-icon-button {
+    width: 2.4rem;
+  }
+}
+
+@media (width < 48rem) {
+  .cabinet-shelf-options {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cabinet-shelf-options[aria-expanded="true"] {
+    border-color: var(--border);
+    background: var(--active-bg);
+    color: var(--active-ink);
   }
 
   .cabinet-shelf-actions {
+    grid-column: 1 / -1;
     justify-content: flex-end;
-    border-block-start: 1px solid var(--border);
+    border-radius: 0.45rem;
+    background: var(--sidebar);
+  }
+
+  .cabinet-shelf-actions .cabinet-icon-button {
+    flex: 1;
   }
 }
 
@@ -275,10 +319,6 @@
     padding-inline: 0.55rem;
     font-size: 0.82rem;
   }
-
-  .cabinet-shelf-actions {
-    gap: 0.25rem;
-  }
 }
 
 @media (width < 23rem) {
@@ -288,6 +328,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .cabinet-stage-placeholder > span {
+    animation: placeholder-breathe 1.6s ease-in-out infinite alternate;
+  }
+
   .cabinet-furniture-shelf-button[aria-pressed="true"]
     .cabinet-furniture-shelf-label {
     animation: shelf-name-set var(--motion-reveal) var(--motion-ease) backwards;

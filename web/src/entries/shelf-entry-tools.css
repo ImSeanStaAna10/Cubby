@@ -7,7 +7,9 @@
   min-inline-size: 0;
 }
 
+/* Positioned so visually hidden labels scroll with the list, not the page. */
 .entry-shelf-results {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -24,6 +26,9 @@
   flex: none;
 }
 
+.entry-shelf-results[data-view="all"] > .shelf-bookmarks[data-pending],
+.entry-shelf-results:not(:has(> .shelf-bookmarks[data-pending]))
+  > .entry-shelf-loading,
 .entry-shelf-results[data-view="all"] > .shelf-bookmarks[data-empty="true"],
 .entry-shelf-results:has(> .shelf-bookmarks:not([data-empty="true"]))
   > .entry-shelf-empty {
@@ -320,24 +325,4 @@
   border-color: var(--active-ink);
   background: var(--active-bg);
   color: var(--active-ink);
-}
-
-.entry-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-
-.entry-labels li {
-  max-width: 100%;
-  padding: 0.18rem 0.48rem;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--workshop-line);
-  border-radius: 0.5rem;
-  font-size: 0.78rem;
-}
-
-.entry-labels .entry-category {
-  background: var(--sun-bg);
-  color: var(--sun-ink);
 }

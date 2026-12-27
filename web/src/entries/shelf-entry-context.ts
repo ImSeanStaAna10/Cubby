@@ -9,6 +9,8 @@ export const ShelfEntryContext = createContext<{
   finishAdd: () => void;
   focusAdd: () => void;
   organize: (entry: Entry) => void;
+  /** Stops looking for a linked entry after it leaves the shelf. */
+  forgetEntry: (id: string) => void;
 } | null>(null);
 
 export function useEntryEmptyMessage(

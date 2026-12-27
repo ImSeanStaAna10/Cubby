@@ -86,23 +86,17 @@
 }
 
 .cabinet-button-danger {
-  border-color: var(--cabinet-danger-border, #c78376);
-  background: var(--cabinet-danger-bg, #fff0ea);
-  color: var(--cabinet-danger-ink, #852d22);
+  border-color: var(--cabinet-danger-border);
+  background: var(--cabinet-danger-bg);
+  color: var(--cabinet-danger-ink);
 }
 
 .cabinet-button-danger:hover {
   background: color-mix(
     in srgb,
-    var(--cabinet-danger-bg, #fff0ea) 86%,
-    var(--cabinet-danger-ink, #852d22)
+    var(--cabinet-danger-bg) 86%,
+    var(--cabinet-danger-ink)
   );
-}
-
-:root[data-theme="dark"] {
-  --cabinet-danger-bg: #3e292a;
-  --cabinet-danger-border: #a76f68;
-  --cabinet-danger-ink: #ffc2b7;
 }
 
 .cabinet-button:disabled,
@@ -131,7 +125,7 @@
 }
 
 .cabinet-error {
-  color: var(--cabinet-danger-ink, #852d22);
+  color: var(--cabinet-danger-ink);
   font-weight: 650;
 }
 
@@ -253,18 +247,18 @@
 }
 
 .cabinet-gallery-toolbar {
-  display: grid;
+  display: flex;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--workshop-control-gap);
-  padding: 0.82rem var(--workshop-padding);
+  padding: 0.7rem var(--workshop-padding);
   border: 0;
   border-block-end: 1px solid var(--border);
 }
 
-.cabinet-gallery-toolbar .cabinet-button {
-  justify-self: end;
+.cabinet-gallery-toolbar h2 {
+  flex: 1 1 auto;
 }
 
 .cabinet-page-picker {
@@ -272,37 +266,91 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-self: end;
-  gap: 0.7rem;
-  padding: 0.3rem;
+  gap: 0.35rem;
+  padding: 0.24rem;
   border: 1px solid var(--workshop-line);
-  border-radius: 0.65rem;
+  border-radius: 0.55rem;
   background: var(--surface);
   color: var(--ink);
   font: 850 0.85rem/1.2 var(--display-font);
   text-align: center;
 }
 
+.cabinet-page-picker .cabinet-icon-button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cabinet-page-picker .cabinet-icon-button:not([aria-disabled="true"]):hover {
+  background: var(--hover);
+}
+
 .cabinet-page-picker span {
-  min-width: 5rem;
+  min-width: 4rem;
   padding-inline: 0.25rem;
+}
+
+@media (width < 60rem) {
+  .cabinet-view-toggle button {
+    min-width: var(--control-size);
+    justify-content: center;
+  }
+
+  .cabinet-view-toggle button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (width >= 36rem) {
+  .cabinet-gallery-toolbar
+    :is(.cabinet-page-picker, .cabinet-view-toggle)
+    button {
+    min-height: 2.35rem;
+  }
+
+  .cabinet-gallery-toolbar .cabinet-page-picker button {
+    width: 2.35rem;
+  }
 }
 
 @media (width < 36rem) {
   .cabinet-gallery-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 0.85rem;
   }
 
-  .cabinet-view-picker {
-    grid-column: 1 / -1;
+  /* The title and Create share a row. Display and paging share the next. */
+  .cabinet-gallery-toolbar h2 {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
-  .cabinet-page-picker {
-    width: 100%;
+  .cabinet-gallery-toolbar::after {
+    order: 1;
+    height: 0;
+    flex-basis: 100%;
+    content: "";
   }
-}
 
-.cabinet-gallery-toolbar:not(:has(.cabinet-view-toggle)) {
-  grid-template-columns: minmax(0, 1fr) auto;
+  .cabinet-gallery-toolbar:not(:has(.cabinet-view-picker))::after {
+    content: none;
+  }
+
+  .cabinet-gallery-toolbar .cabinet-view-picker {
+    order: 2;
+    flex: 1 1 7rem;
+    align-self: stretch;
+  }
+
+  .cabinet-gallery-toolbar .cabinet-page-picker {
+    order: 3;
+    flex: 1 1 9.5rem;
+  }
 }
 
 .cabinet-collection-panel h2 {
@@ -314,7 +362,8 @@
   display: grid;
   min-width: 0;
   gap: var(--workshop-gap);
-  padding: var(--workshop-padding);
+  padding: clamp(0.8rem, 1.7vw, 1.2rem) var(--workshop-padding)
+    var(--workshop-padding);
   color: var(--workshop-ink);
 }
 
@@ -424,9 +473,9 @@
 .cabinet-gallery-wall[data-view="room"] .cabinet-card-name {
   width: 100%;
   max-width: none;
-  min-height: 3.2rem;
+  min-height: 2.95rem;
   justify-content: space-between;
-  padding: 0.65rem clamp(0.55rem, 2vw, 1rem);
+  padding: 0.55rem clamp(0.55rem, 2vw, 1rem);
   border: 0;
   border-block-end: 1px solid var(--border);
   border-radius: 0;
@@ -493,17 +542,9 @@
 }
 
 @media (max-width: 33rem) {
-  .cabinet-gallery-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
   .cabinet-gallery-toolbar .cabinet-button {
     padding-inline: 0.6rem;
     font-size: 0.86rem;
-  }
-
-  .cabinet-gallery-toolbar .cabinet-view-toggle {
-    grid-area: 2 / 1 / auto / -1;
   }
 
   .cabinet-gallery-wall[data-view="room"] .cabinet-grid {
@@ -514,6 +555,41 @@
     max-width: 15rem;
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Placeholders keep the cards' size so content does not jump when it loads. */
+.cabinet-placeholder :is(.cabinet-display-slot, .cabinet-card-name) > span {
+  display: block;
+  border-radius: 0.5rem;
+  background: var(--placeholder);
+}
+
+.cabinet-placeholder {
+  pointer-events: none;
+}
+
+.cabinet-placeholder .cabinet-display-slot {
+  display: grid;
+  min-height: clamp(5.6rem, 60cqw, 11.8rem);
+  place-items: end center;
+}
+
+.cabinet-placeholder .cabinet-display-slot > span {
+  position: relative;
+  width: min(74%, 13.5rem);
+  aspect-ratio: 1.62;
+  margin-block-end: 0.4rem;
+}
+
+.cabinet-gallery-wall[data-view="list"]
+  .cabinet-placeholder
+  .cabinet-display-slot {
+  min-height: 3.15rem;
+}
+
+.cabinet-placeholder .cabinet-card-name > span {
+  width: 55%;
+  height: 0.8rem;
 }
 
 .cabinet-gallery-empty {
@@ -911,7 +987,11 @@
   }
 
   .cabinet-card:is(:hover, :focus-visible) .cabinet-card-name svg {
-    translate: 2px -2px;
+    translate: 2px 0;
+  }
+
+  .cabinet-placeholder :is(.cabinet-display-slot, .cabinet-card-name) > span {
+    animation: placeholder-breathe 1.6s ease-in-out infinite alternate;
   }
 }
 
@@ -1183,6 +1263,23 @@ body:has(.cabinet-dialog[open]) {
     position: static;
   }
 
+  /* Saving stays in reach while the long form scrolls. */
+  .cabinet-design-dialog {
+    --dialog-inset: clamp(0.92rem, 4vw, 1.5rem);
+
+    scroll-padding-block-end: 5rem;
+  }
+
+  .cabinet-design-dialog .cabinet-dialog-actions {
+    position: sticky;
+    bottom: calc(0px - var(--dialog-inset));
+    margin-inline: calc(0px - var(--dialog-inset));
+    margin-block-end: calc(0px - var(--dialog-inset));
+    padding: 0.7rem var(--dialog-inset);
+    border-block-start: 1px solid var(--border);
+    background: var(--surface);
+  }
+
   .cabinet-trash-row .cabinet-actions {
     grid-column: 1 / -1;
   }
@@ -1205,10 +1302,6 @@ body:has(.cabinet-dialog[open]) {
   .cabinet-card-name {
     padding-inline: 0.44rem;
     font-size: 0.84rem;
-  }
-
-  .cabinet-shelf {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

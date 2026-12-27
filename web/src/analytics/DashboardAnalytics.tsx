@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
-  ArrowUpRight,
   BookOpen,
   ChevronDown,
+  ChevronRight,
   Layers,
   Mail,
   RotateCw,
@@ -12,13 +12,12 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import cubby from "../assets/cubby-logo.png";
-import { browsingCache } from "../browsing-cache";
 import { cabinetEntryLink } from "../cabinets/cabinet-entry-link";
 import { readShelfLink } from "../cabinets/shelf-link";
 import { entryTypes } from "../entries/entry-type-info";
-import { useEntryScope } from "../entries/use-entries";
 import { collectionSearchLink } from "../search/search-link";
-import { fetchAnalytics, type AnalyticsSummary } from "./analytics-api";
+import type { AnalyticsSummary } from "./analytics-api";
+import { useAnalyticsOptions } from "./use-analytics";
 import "./analytics.css";
 
 const number = new Intl.NumberFormat();
@@ -36,7 +35,7 @@ function ShelfBar({ row, total }: { row: ChartRow; total: number }) {
     <>
       <span>{row.label}</span>
       <strong>{number.format(row.count)}</strong>
-      {row.href && <ArrowUpRight size={14} aria-hidden="true" />}
+      {row.href && <ChevronRight size={15} aria-hidden="true" />}
       <span className="analytics-bar" aria-hidden="true">
         <span style={{ width: (row.count / total) * 100 + "%" }} />
       </span>
@@ -152,7 +151,7 @@ function RecentlyAdded({
                     {label} · {entry.cabinetName} / {shelfName}
                   </span>
                 </span>
-                <ArrowUpRight
+                <ChevronRight
                   className="analytics-entry-arrow"
                   size={18}
                   aria-hidden="true"
@@ -167,16 +166,12 @@ function RecentlyAdded({
 }
 
 export function DashboardAnalytics() {
-  const { accessToken, analyticsKey } = useEntryScope();
+  const options = useAnalyticsOptions();
   const queryClient = useQueryClient();
   const [previousSummary] = useState(() =>
-    queryClient.getQueryData<AnalyticsSummary>(analyticsKey),
+    queryClient.getQueryData(options.queryKey),
   );
-  const { data, isPending, isError, isFetching, refetch } = useQuery({
-    ...browsingCache,
-    queryKey: analyticsKey,
-    queryFn: ({ signal }) => fetchAnalytics(accessToken, signal),
-  });
+  const { data, isPending, isError, isFetching, refetch } = useQuery(options);
   const newest = data?.recentEntries[0];
   const previousNewest = previousSummary?.recentEntries[0];
   const newEntryId =
@@ -231,9 +226,16 @@ export function DashboardAnalytics() {
           )}
         </header>
         {isPending && (
-          <p className="analytics-state" role="status">
-            Loading your collection…
-          </p>
+          <div className="analytics-state analytics-loading">
+            <p className="sr-only" role="status">
+              Loading your collection…
+            </p>
+            <div className="row-placeholders" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
         )}
         {isError && (
           <div className="analytics-state analytics-error">

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmCabinetAction } from "../cabinets/CabinetDialog";
+import { withoutItem } from "../paged-list";
+import type { PagedList } from "../paged-list";
 import { EntryLabelsDisplay } from "./EntryOrganization";
 import { entryError } from "./entries-api";
 import type { Entry } from "./entries-api";
@@ -93,17 +95,18 @@ export function TrashedEntries({
       }
     },
     onSuccess: async (_, { entry, kind }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: searchKey }),
-        queryClient.invalidateQueries({ queryKey: analyticsKey }),
-        queryClient.invalidateQueries({
-          queryKey: shelfObjectsKey(entry.shelfId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: shelfKey(entry.shelfId),
-        }),
-        queryClient.invalidateQueries({ queryKey: trashKey, exact: true }),
-      ]);
+      await queryClient.cancelQueries({ queryKey: trashKey });
+      queryClient.setQueryData<PagedList<Entry>>(trashKey, (list) =>
+        withoutItem(list, entry.id),
+      );
+      for (const queryKey of [
+        trashKey,
+        shelfKey(entry.shelfId),
+        shelfObjectsKey(entry.shelfId),
+        searchKey,
+        analyticsKey,
+      ])
+        void queryClient.invalidateQueries({ queryKey });
       setConfirm(null);
       setNotice(
         kind === "restore"

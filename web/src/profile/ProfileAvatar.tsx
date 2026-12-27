@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./profile-avatar.css";
 
 function Portrait({ url }: { url: string }) {
   const [failed, setFailed] = useState(false);

@@ -66,7 +66,13 @@ export function ShelfInventoryIndex({
           </div>
         ) : (
           <>
-            {shelves.isPending && <p role="status">Loading shelves…</p>}
+            {shelves.isPending && (
+              <div className="row-placeholders" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
             {shelves.isError && (
               <div className="inventory-index-feedback">
                 <p className="cabinet-error" role="alert">

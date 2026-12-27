@@ -30,7 +30,6 @@ const manualPoster = `${fixturePhotoOrigin}/manual.webp`;
 async function cabinetFixture(
   page: Page,
   options: {
-    failListOnce?: boolean;
     failNextPageOnce?: boolean;
     failCreateOnce?: boolean;
     failRestoreOnce?: boolean;
@@ -425,10 +424,6 @@ async function cabinetFixture(
         cabinets.set(cabinet.id, cabinet);
         return route.fulfill({ status: 201, json: cabinet });
       }
-      if (!id && options.failListOnce) {
-        options.failListOnce = false;
-        return fail(503);
-      }
       const offset = Number(url.searchParams.get("offset") ?? "0");
       const limit = Number(url.searchParams.get("limit") ?? "30");
       if (!id && offset > 0 && options.failNextPageOnce) {
@@ -575,6 +570,19 @@ async function createShelfForEntry(
     .getByRole("button", { name: `View shelf ${shelfName}`, exact: true });
   await shelfTrigger.click();
   return { cabinetLink, openCabinet, shelfTrigger };
+}
+
+/** Phones keep a shelf's actions in a menu. Wider screens always show them. */
+async function openShelfOptions(page: Page, name: string) {
+  const options = page.getByRole("button", {
+    name: `Shelf options for ${name}`,
+    exact: true,
+  });
+  if (
+    (await options.count()) &&
+    (await options.getAttribute("aria-expanded")) === "false"
+  )
+    await options.click();
 }
 
 async function addShelfEntry(shelf: Locator, type: string) {
@@ -834,7 +842,7 @@ test("keeps shelf tools reachable while browsing a long collection", async ({
 
   const wave = page.getByRole("button", { name: "Wave to Cubby" });
   const profileImage = wave.locator(".profile-avatar img");
-  await expect(profileImage).toHaveJSProperty("naturalWidth", 512);
+  await expect(profileImage).toHaveJSProperty("naturalWidth", 320);
   await wave.press("Enter");
   await expect(page.getByText("Cubby waves back!")).toBeVisible();
   await expect(wave).toBeFocused();
@@ -1036,6 +1044,136 @@ test("opens a saved wardrobe object at its inventory row and switches shelves in
   );
 });
 
+test("shows a saved note before its list refreshes and trashes a linked entry cleanly", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page);
+  await login(page);
+  await createShelfForEntry(page, "Projects", "Ideas");
+  const panel = page.getByRole("complementary", { name: "Ideas" });
+  await expect(panel.getByText("This shelf is empty")).toBeVisible();
+  await addShelfEntry(panel, "Note");
+  const editor = page.getByRole("dialog", { name: "Add note" });
+  await editor.getByRole("textbox", { name: "Title" }).fill("Birdhouse");
+  await editor.getByRole("textbox", { name: "Note body" }).fill("Cedar boards");
+
+  let refresh = () => {};
+  const refreshed = new Promise<void>((resolve) => {
+    refresh = resolve;
+  });
+  await page.route(/\/api\/entries\?/, async (route) => {
+    await refreshed;
+    await route.fallback();
+  });
+  await editor.getByRole("button", { name: "Save note" }).click();
+  await expect(editor).toHaveCount(0);
+  const row = panel.getByRole("listitem").filter({ hasText: "Birdhouse" });
+  await expect(panel.getByText("Note saved.")).toBeVisible();
+  await expect(row).toHaveCount(1);
+  const listed = page.waitForResponse(/\/api\/entries\?/);
+  refresh();
+  await listed;
+  await expect(row).toHaveCount(1);
+
+  await panel.getByRole("button", { name: "Close shelf details" }).click();
+  await page
+    .locator('.cabinet-scene[data-variant="showcase"]')
+    .getByRole("button", { name: "Find Birdhouse on this shelf" })
+    .click();
+  await expect(row).toBeFocused();
+  await openEntryActions(page, "Birdhouse");
+  await panel.getByRole("button", { name: "Move Birdhouse to Trash" }).click();
+  await page
+    .getByRole("dialog", { name: "Move Birdhouse to Trash?" })
+    .getByRole("button", { name: "Move to Trash" })
+    .click();
+  await expect(panel.getByText("Birdhouse moved to Trash.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+test("starts new screens at the top and restores the Room's position on Back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await cabinetFixture(page, {
+    seedCabinets: Object.fromEntries(
+      Array.from({ length: 6 }, (_, index) => [`Cabinet ${index + 1}`, []]),
+    ),
+  });
+  await login(page);
+  const card = page.getByRole("link", { name: "Cabinet 5", exact: true });
+  await expect(card).toBeVisible();
+  const scrollTop = () => page.evaluate(() => Math.round(window.scrollY));
+  await page.evaluate(() => window.scrollTo(0, 340));
+  await card.click();
+  await expect(page).toHaveTitle("Cabinet 5 · Cubby");
+  await expect.poll(scrollTop).toBe(0);
+  await page.goBack();
+  await expect(card).toBeVisible();
+  await expect.poll(scrollTop).toBe(340);
+});
+
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 1366, height: 768 },
+  { width: 390, height: 844 },
+]) {
+  test(`shows the cabinets when the Room opens at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await cabinetFixture(page, {
+      seedCabinets: Object.fromEntries(
+        Array.from({ length: 7 }, (_, index) => [`Cabinet ${index + 1}`, []]),
+      ),
+    });
+    await login(page);
+    const heading = page.getByRole("heading", { name: "Your cabinets" });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const pager = page.getByRole("navigation", { name: "Cabinet pages" });
+    await expect(pager).toBeInViewport({ ratio: 1 });
+    if (width === 390) {
+      const paging = await pager.boundingBox();
+      const dock = await page
+        .getByRole("navigation", { name: "Main navigation" })
+        .boundingBox();
+      expect((paging?.y ?? 0) + (paging?.height ?? 0)).toBeLessThan(
+        dock?.y ?? 0,
+      );
+    }
+    if (width > 390) {
+      for (const name of ["Cabinet 1", "Cabinet 2", "Cabinet 3"])
+        await expect(
+          page.getByRole("link", { name, exact: true }),
+        ).toBeInViewport({ ratio: 1 });
+    }
+
+    // The mascot stays on screen, but its label must not cover the controls.
+    const launcher = page.getByRole("button", { name: "Open Cubby Bot" });
+    const label = launcher.getByText("Cubby Bot", { exact: true });
+    await expect(launcher).toBeVisible();
+    await expect(label).toBeHidden();
+    if (width > 390) {
+      await launcher.hover();
+      await expect(label).toBeVisible();
+      await heading.hover();
+      await expect(label).toBeHidden();
+      await launcher.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(launcher).toBeFocused();
+      await expect(label).toBeVisible();
+    }
+  });
+}
+
 for (const { width, theme } of [
   { width: 1440, theme: "light" },
   { width: 320, theme: "dark" },
@@ -1135,6 +1273,7 @@ for (const { width, theme } of [
         .click();
       await expect(dialog).toHaveCount(0);
     }
+    await openShelfOptions(page, "To read");
     await page.getByRole("button", { name: "Rename To read" }).click();
     await dialog.getByRole("textbox", { name: "Shelf name" }).fill("Read next");
     await dialog.getByRole("button", { name: "Save name" }).click();
@@ -1142,6 +1281,10 @@ for (const { width, theme } of [
     await move.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Shelf order saved.")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Move Read next down" }),
+    ).toBeVisible();
+    await openShelfOptions(page, "Temporary");
     await page.getByRole("button", { name: "Delete Temporary" }).click();
     await dialog.getByRole("button", { name: "Delete shelf" }).click();
     await expect(dialog).toHaveCount(0);
@@ -1243,11 +1386,16 @@ for (const { width, theme } of [
 test("retries a failed cabinet list and preserves input when saving fails", async ({
   page,
 }) => {
-  await cabinetFixture(page, { failListOnce: true, failCreateOnce: true });
+  await cabinetFixture(page, { failCreateOnce: true });
+  let listUnavailable = true;
+  await page.route(/\/api\/cabinets\?/, (route) =>
+    listUnavailable ? route.fulfill({ status: 503 }) : route.fallback(),
+  );
   await login(page);
   await expect(page.getByRole("alert")).toHaveText(
     "Could not load your cabinets.",
   );
+  listUnavailable = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No cabinets yet")).toBeVisible();
   const create = page.getByRole("button", {

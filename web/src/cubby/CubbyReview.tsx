@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, FolderOpen } from "lucide-react";
+import { ChevronRight, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { cabinetEntryLink } from "../cabinets/cabinet-entry-link";
@@ -667,7 +667,7 @@ export function CubbyReview({
                       <strong>{entry.title}</strong>
                       <small>{shelfName(entry.shelf)}</small>
                     </span>
-                    <ArrowUpRight size={17} aria-hidden="true" />
+                    <ChevronRight size={17} aria-hidden="true" />
                   </Link>
                 </li>
               ))}

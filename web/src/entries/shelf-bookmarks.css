@@ -79,6 +79,10 @@ button.inventory-group-label:is(:hover, :focus-visible) {
   overflow-wrap: anywhere;
 }
 
+.shelf-bookmarks:not(:last-of-type) .bookmark-card:last-child {
+  border-block-end: 0;
+}
+
 .bookmark-card:focus {
   outline: 2px solid var(--drawer-edge, var(--game-frame));
   outline-offset: -2px;

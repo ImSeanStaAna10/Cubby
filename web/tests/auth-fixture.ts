@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import type { AnalyticsSummary } from "../src/analytics/analytics-api";
 
 export const fixtureEmail = "cubby-test@example.com";
@@ -45,11 +45,18 @@ export async function mockAuth(page: Page) {
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
-  const jwt = [
-    encode({ alg: "HS256", typ: "JWT" }),
-    encode({ sub: fixtureUser.id, exp: expiresAt }),
-    "fixture-signature",
-  ].join(".");
+  const makeToken = (signature: string) =>
+    [
+      encode({ alg: "HS256", typ: "JWT" }),
+      encode({ sub: fixtureUser.id, exp: expiresAt }),
+      signature,
+    ].join(".");
+  const jwt = makeToken("fixture-signature");
+  const refreshedJwt = makeToken("fixture-refreshed-signature");
+  const isAuthorized = (route: Route) =>
+    [jwt, refreshedJwt].some(
+      (token) => route.request().headers().authorization === "Bearer " + token,
+    );
   const session = {
     user: fixtureUser,
     access_token: jwt,
@@ -119,6 +126,12 @@ export async function mockAuth(page: Page) {
     }
     if (url.pathname === "/auth/v1/token") {
       const grant = url.searchParams.get("grant_type");
+      if (grant === "refresh_token") {
+        return route.fulfill({
+          json: { ...session, access_token: refreshedJwt },
+          headers,
+        });
+      }
       if (
         grant === "password" &&
         request.postDataJSON()?.password !== currentPassword
@@ -193,8 +206,7 @@ export async function mockAuth(page: Page) {
   await page.route("**/api/auth/me", async (route) => {
     const authorization = route.request().headers().authorization ?? "";
     accountHeaders.push(authorization);
-    if (authorization !== "Bearer " + jwt)
-      return route.fulfill({ status: 401 });
+    if (!isAuthorized(route)) return route.fulfill({ status: 401 });
     if (accountStatus !== 200) return route.fulfill({ status: accountStatus });
     return route.fulfill({
       json: { id: fixtureUser.id, email: fixtureUser.email },
@@ -202,7 +214,7 @@ export async function mockAuth(page: Page) {
   });
 
   await page.route("**/api/profile", async (route) => {
-    if (route.request().headers().authorization !== "Bearer " + jwt) {
+    if (!isAuthorized(route)) {
       await route.fulfill({ status: 401 });
       return;
     }
@@ -210,7 +222,7 @@ export async function mockAuth(page: Page) {
   });
 
   await page.route(/\/api\/cabinets\?/, async (route) => {
-    if (route.request().headers().authorization !== "Bearer " + jwt) {
+    if (!isAuthorized(route)) {
       await route.fulfill({ status: 401 });
       return;
     }
@@ -218,14 +230,26 @@ export async function mockAuth(page: Page) {
   });
 
   await page.route("**/api/analytics/summary", (route) =>
-    route.request().headers().authorization === "Bearer " + jwt
+    isAuthorized(route)
       ? route.fulfill({ json: emptyAnalytics })
       : route.fulfill({ status: 401 }),
   );
 
   return {
     jwt,
+    refreshedJwt,
     accountHeaders,
+    /** Expires the stored token and lets Supabase refresh it, as a waking tab does. */
+    refreshSession: () =>
+      page.evaluate(() => {
+        const key = Object.keys(localStorage).find((name) =>
+          name.endsWith("-auth-token"),
+        );
+        if (!key) throw new Error("Expected a stored session.");
+        const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
+        localStorage.setItem(key, JSON.stringify({ ...stored, expires_at: 1 }));
+        window.dispatchEvent(new Event("visibilitychange"));
+      }),
     getSignupRedirect: () => signupRedirect,
     getGoogleAuthorization: () => googleAuthorization,
     cancelGoogleSignIn: () => {

@@ -5,6 +5,7 @@ export type AuthState = {
   ready: boolean;
   recoveringPassword: boolean;
   session: Session | null;
+  /** Changes with each sign-in. A refreshed token continues the same one. */
   revision: number;
 };
 

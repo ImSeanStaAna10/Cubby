@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Package } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,6 +11,7 @@ import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
 } from "./shelf-entry-context";
+import { useEntryChange } from "./use-entry-change";
 import { entryError } from "./entries-api";
 import type { PhysicalItem, PhysicalItemFields } from "./entries-api";
 import { usePhysicalItemAccess, usePhysicalItemList } from "./use-entries";
@@ -32,34 +33,26 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
   );
   const id = useId();
   const restoreFocus = useRef(false);
-  const {
-    client,
-    shelfKey,
-    shelfObjectsKey,
-    trashKey,
-    searchKey,
-    analyticsKey,
-  } = usePhysicalItemAccess();
+  const access = usePhysicalItemAccess();
+  const { client } = access;
+  const showChange = useEntryChange(shelfId, access);
   const list = usePhysicalItemList({ shelfId });
-  const cache = useQueryClient();
   const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
     Dialog | undefined
   >("physical_item", undefined);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (change: Change) => {
-      if (change.kind === "trash") await client.trash(change.item.id);
-      else if (change.item) await client.update(change.item.id, change.fields);
-      else await client.create(shelfId, change.fields);
+      if (change.kind === "save") {
+        return change.item
+          ? client.update(change.item.id, change.fields)
+          : client.create(shelfId, change.fields);
+      }
+      await client.trash(change.item.id);
+      return null;
     },
-    onSuccess: async (_, change) => {
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: searchKey }),
-        cache.invalidateQueries({ queryKey: analyticsKey }),
-        cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
-        cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
-        cache.invalidateQueries({ queryKey: trashKey, exact: true }),
-      ]);
+    onSuccess: async (saved, change) => {
+      await showChange(saved, change.item);
       if (change.kind === "trash") {
         restoreFocus.current = true;
         setNotice({
@@ -97,6 +90,7 @@ export function ShelfPhysicalItems({ shelfId }: { shelfId: string }) {
       title="Physical items"
       count={list.data ? items.length : undefined}
       hasMore={list.hasNextPage}
+      pending={list.isPending}
       empty={list.isSuccess && items.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
       linkedState={list.linkedState}

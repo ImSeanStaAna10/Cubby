@@ -1,7 +1,7 @@
 import {
   ArrowDown,
-  ArrowUpRight,
   BookOpen,
+  ChevronRight,
   DoorOpen,
   Hand,
   Search,
@@ -18,7 +18,6 @@ import { CottageArtwork } from "../components/CottageArtwork";
 import { PageHeader } from "../components/PageHeader";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
-import "../profile/profile.css";
 import "./dashboard.css";
 
 export function DashboardPage() {
@@ -74,22 +73,24 @@ export function DashboardPage() {
       <div className="dashboard-hero">
         <aside className="dashboard-nook" aria-label="Cubby and your character">
           <div className="dashboard-scene">
-            <CottageArtwork
-              className="dashboard-cottage"
-              sizes="(width < 64rem) 100vw, (width < 90rem) 72vw, 940px"
-            />
-            <a className="dashboard-door" href="#your-cabinets">
-              <span className="dashboard-door-mark" aria-hidden="true">
-                <DoorOpen size={17} />
-              </span>
-              Your cabinets
-            </a>
+            <div className="dashboard-house">
+              <CottageArtwork
+                className="dashboard-cottage"
+                sizes="(width < 48rem) 100vw, (width < 64rem) 55vw, 640px"
+              />
+              <a className="dashboard-door" href="#your-cabinets">
+                <span className="dashboard-door-mark" aria-hidden="true">
+                  <DoorOpen size={17} />
+                </span>
+                Your cabinets
+              </a>
+            </div>
             <div className="dashboard-duo">
               <p className="dashboard-wave-reply" role="status">
                 {waves > 0 && <span key={waves}>Cubby waves back!</span>}
               </p>
               <div className="dashboard-scene-cubby" ref={mascot}>
-                <img src={cabinetMascot} alt="" width={512} height={512} />
+                <img src={cabinetMascot} alt="" width={320} height={320} />
               </div>
               <div
                 className="dashboard-friend"
@@ -125,29 +126,32 @@ export function DashboardPage() {
                 </span>
               )}
             </div>
-          </div>
-          <div className="dashboard-nook-actions">
             <button
               className="dashboard-wave"
               type="button"
               onClick={waveToCubby}
             >
-              <Hand size={17} aria-hidden="true" /> Wave to Cubby
+              <Hand size={17} aria-hidden="true" />
+              <span>Wave to Cubby</span>
             </button>
-            <Link className="dashboard-profile-link" to="/settings">
-              Edit profile <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
           </div>
         </aside>
         <div className="dashboard-intro">
-          <PageHeader
-            title="Cabinet room"
-            description={
-              displayName
-                ? `Hi, ${displayName}! Welcome back to Cubby.`
-                : "Open the front door to visit your cabinets."
-            }
-          />
+          <div>
+            <PageHeader
+              title="Cabinet room"
+              description={
+                displayName
+                  ? `Hi, ${displayName}! Welcome back to Cubby.`
+                  : query.isPending
+                    ? "Welcome back to Cubby."
+                    : "Open the front door to visit your cabinets."
+              }
+            />
+            <Link className="dashboard-profile-link" to="/settings">
+              Edit profile <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
           <nav
             className="dashboard-wayfinding"
             aria-label="Cabinet room shortcuts"
@@ -157,7 +161,7 @@ export function DashboardPage() {
                 <Search size={18} />
               </span>
               Search collection
-              <ArrowUpRight
+              <ChevronRight
                 className="dashboard-sign-arrow"
                 size={17}
                 aria-hidden="true"

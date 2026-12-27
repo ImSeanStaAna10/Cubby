@@ -38,11 +38,15 @@ body::before {
   position: fixed;
   z-index: -1;
   inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+/* The app's code loads first. The scenery follows once there is a screen. */
+body:has(#root > *)::before {
   background:
     linear-gradient(var(--world-veil), var(--world-veil)),
     var(--world-art, none) var(--world-position) / cover no-repeat;
-  pointer-events: none;
-  content: "";
 }
 
 .app-shell .room-toolbar {
