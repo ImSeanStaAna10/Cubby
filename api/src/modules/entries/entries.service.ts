@@ -4,10 +4,10 @@ import {
   transactionOptions,
   withActiveCabinet,
 } from "../../database/active-cabinet.js";
-import type {
-  EntryType,
+import {
   Prisma,
-  PrismaClient,
+  type EntryType,
+  type PrismaClient,
 } from "../../generated/prisma/client.js";
 import { RequestError } from "../../middleware/errors.js";
 import type { AuthLocals } from "../../middleware/auth.js";
@@ -23,6 +23,14 @@ import type {
   EntryClassification,
   EntryFilters,
 } from "./entries.organization.js";
+import {
+  entriesInActiveCabinets,
+  entryColumns,
+  entryConditions,
+  isActive,
+  isTrashed,
+  textCondition,
+} from "./entries.queries.js";
 
 type EntryFields = {
   title: string;
@@ -93,6 +101,10 @@ const entryFields = {
 } as const satisfies Prisma.EntrySelect;
 
 type EntryRow = Prisma.EntryGetPayload<{ select: typeof entryFields }>;
+type SearchRow = Pick<
+  EntryRow,
+  "id" | "type" | "title" | "description" | "createdAt" | "shelfId"
+> & { cabinetId: string; cabinetName: string; shelfName: string };
 
 function entryNotFound() {
   return new RequestError(404, "Entry not found.");
@@ -140,17 +152,16 @@ export function createEntryService(
   makeImageStorage?: PrivateImageStorageFactory,
 ) {
   async function listEntries(
-    where: Prisma.EntryWhereInput,
+    ownerId: string,
+    conditions: Prisma.Sql[],
+    newest: Prisma.Sql,
     { limit, offset }: EntryPage,
-    orderBy: Prisma.EntryOrderByWithRelationInput[],
   ) {
-    const rows = await prisma.entry.findMany({
-      where,
-      orderBy,
-      skip: offset,
-      take: limit + 1,
-      select: entryFields,
-    });
+    const rows = await prisma.$queryRaw<EntryRow[]>`
+      SELECT ${entryColumns} ${entriesInActiveCabinets(ownerId, conditions)}
+      ORDER BY ${newest} DESC, entry.id DESC
+      LIMIT ${limit + 1} OFFSET ${offset}
+    `;
     return {
       items: rows.slice(0, limit).map(presentEntry),
       nextOffset: rows.length > limit ? offset + limit : null,
@@ -291,83 +302,45 @@ export function createEntryService(
       page: EntryPage,
       filters: EntryFilters = {},
     ) {
-      const cabinet = { ownerId, trashedAt: null };
-      const shelf = await prisma.shelf.findFirst({
-        where: { id: shelfId, cabinet },
-        select: { id: true },
-      });
-      if (!shelf) throw new RequestError(404, "Shelf not found.");
-      return listEntries(
-        {
-          shelfId,
-          type,
-          shelf: { cabinet },
-          trashedAt: null,
-          categoryId: filters.categoryId,
-          ...(filters.tagId
-            ? { tags: { some: { tagId: filters.tagId } } }
-            : {}),
-        },
+      const entries = await listEntries(
+        ownerId,
+        [isActive, ...entryConditions(ownerId, { shelfId, type, ...filters })],
+        Prisma.sql`entry.created_at`,
         page,
-        [{ createdAt: "desc" }, { id: "desc" }],
       );
+      // Any entry proves access. Only an empty result needs a second query.
+      if (!entries.items.length) {
+        const shelf = await prisma.shelf.findFirst({
+          where: { id: shelfId, cabinet: { ownerId, trashedAt: null } },
+          select: { id: true },
+        });
+        if (!shelf) throw new RequestError(404, "Shelf not found.");
+      }
+      return entries;
     },
 
     async search(
       ownerId: string,
-      {
-        text,
-        cabinetId,
-        shelfId,
-        categoryId,
-        tagId,
-        type,
-        sort,
-        page: { limit, offset },
-      }: EntrySearch,
+      { text, sort, page: { limit, offset }, ...filters }: EntrySearch,
     ) {
-      // Prisma translates contains into LIKE/ILIKE. Escape literal pattern characters.
-      const match = {
-        contains: text.replace(/[\\%_]/g, "\\$&"),
-        mode: "insensitive",
-      } as const;
-      const direction = sort === "oldest" ? "asc" : "desc";
-      const rows = await prisma.entry.findMany({
-        where: {
-          type,
-          shelfId,
-          trashedAt: null,
-          shelf: { cabinet: { id: cabinetId, ownerId, trashedAt: null } },
-          category: categoryId ? { id: categoryId, ownerId } : undefined,
-          tags: tagId ? { some: { tag: { id: tagId, ownerId } } } : undefined,
-          OR: text ? [{ title: match }, { description: match }] : undefined,
-        },
-        orderBy: [{ createdAt: direction }, { id: direction }],
-        skip: offset,
-        take: limit + 1,
-        select: {
-          id: true,
-          type: true,
-          title: true,
-          description: true,
-          createdAt: true,
-          shelf: {
-            select: {
-              id: true,
-              name: true,
-              cabinet: { select: { id: true, name: true } },
-            },
-          },
-        },
-      });
+      const direction = sort === "oldest" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+      const rows = await prisma.$queryRaw<SearchRow[]>`
+        SELECT entry.id, entry.type, entry.title, entry.description,
+               entry.created_at AS "createdAt",
+               cabinet.id AS "cabinetId", cabinet.name AS "cabinetName",
+               shelf.id AS "shelfId", shelf.name AS "shelfName"
+        ${entriesInActiveCabinets(ownerId, [
+          isActive,
+          ...entryConditions(ownerId, filters),
+          ...(text ? [textCondition(text)] : []),
+        ])}
+        ORDER BY entry.created_at ${direction}, entry.id ${direction}
+        LIMIT ${limit + 1} OFFSET ${offset}
+      `;
       return {
-        items: rows.slice(0, limit).map(({ description, shelf, ...entry }) => ({
+        items: rows.slice(0, limit).map(({ description, ...entry }) => ({
           ...entry,
           descriptionExcerpt: descriptionExcerpt(description),
-          cabinetId: shelf.cabinet.id,
-          cabinetName: shelf.cabinet.name,
-          shelfId: shelf.id,
-          shelfName: shelf.name,
         })),
         nextOffset: rows.length > limit ? offset + limit : null,
       };
@@ -427,13 +400,10 @@ export function createEntryService(
 
     listTrash(ownerId: string, type: EntryType, page: EntryPage) {
       return listEntries(
-        {
-          type,
-          shelf: { cabinet: { ownerId, trashedAt: null } },
-          trashedAt: { not: null },
-        },
+        ownerId,
+        [isTrashed, ...entryConditions(ownerId, { type })],
+        Prisma.sql`entry.trashed_at`,
         page,
-        [{ trashedAt: "desc" }, { id: "desc" }],
       );
     },
 
