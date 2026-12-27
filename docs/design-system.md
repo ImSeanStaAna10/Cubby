@@ -22,7 +22,9 @@
 
 ## UI behavior
 - Mascot provides brief contextual help, empty-state encouragement, and upload/AI status cues.
-- Keep mascot small and away from primary actions.
+- Keep mascot small and away from primary actions. Its floating label appears on hover and keyboard focus so it does not cover other controls.
+- Use a chevron for links inside Cubby. Reserve outward arrows for links that open another site.
+- While a list loads, show placeholders in the shape of its content and announce the status to screen readers.
 - Do not rely on color alone to communicate status.
 - Keep text contrast readable in both themes.
 - Use reduced-motion-friendly animation and visible focus states.

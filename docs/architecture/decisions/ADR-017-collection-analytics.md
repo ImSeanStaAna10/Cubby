@@ -1,10 +1,10 @@
 # ADR-017 Collection analytics
 
-The Dashboard reads its totals, type and category counts, and five recent entries from one authenticated endpoint. All queries scope the collection through the caller's active cabinets. A repeatable-read interactive transaction keeps the counts and recent list consistent when someone saves or trashes an entry during a request. A PostgreSQL integration test commits a write between the first and subsequent summary reads and verifies both snapshots.
+The Dashboard reads its totals, type and category counts, and five recent entries from one authenticated endpoint. All queries scope the collection through the caller's active cabinets. One SQL statement reads the counts and recent list from a single snapshot, so they stay consistent when someone saves or trashes an entry during a request. A PostgreSQL integration test reads summaries while cabinets, shelves, and entries are being saved together and checks that the totals always agree. [Performance decision](ADR-018-ux-performance.md)
 
 The service aggregates the existing saved entries and includes empty shelves in the shelf total. Across all five types, each entry contributes once to the total. Recent entries reuse the cabinet and shelf identifiers needed by the existing entry links.
 
-On a local PostgreSQL 17 fixture with 32,500 entries across 101 accounts, the summary for an account with 2,500 entries used existing shelf, entry, and category indexes. The seven measured SELECT statements took about 12 ms of combined PostgreSQL execution time. The service reuses the current schema and indexes.
+On a local PostgreSQL 17 fixture with 32,500 entries across 101 accounts, the summary for an account with 2,500 entries used existing shelf, entry, and category indexes. The original seven SELECT statements took about 12 ms of combined PostgreSQL execution time, and the single statement that replaced them took about 9 ms. The service reuses the current schema and indexes.
 
 The Dashboard keeps the summary in the existing in-memory browsing cache under the current account and session. Entry organization and Trash reuse the existing collection-wide invalidation, while cabinet, shelf, and individual entry edits also invalidate the summary when they can affect counts or recent entries. The API marks authenticated responses `no-store`.
 
