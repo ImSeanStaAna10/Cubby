@@ -12,7 +12,7 @@ From `api/`, set `TEST_DATABASE_URL` in the shell or `api/.env` to a disposable 
 
 ## Current account
 
-`GET /api/auth/me` takes a Supabase access token in the `Authorization: Bearer <access_token>` header. It returns `200` with `{"id":"<user-id>","email":"<email>"}` for a confirmed, non-anonymous account. Missing, invalid, or expired tokens return `401`. Ineligible accounts return `403`. Supabase Auth outages or unavailable configuration return `503`. See the [OpenAPI contract](openapi.yaml).
+`GET /api/auth/me` takes a Supabase access token in the `Authorization: Bearer <access_token>` header. It returns `200` with `{"id":"<user-id>","email":"<email>"}` for a confirmed, non-anonymous account. Missing, invalid, or expired tokens return `401`. Ineligible accounts return `403`. Supabase Auth outages or unavailable configuration return `503`. Every authenticated route reuses a confirmed token for up to 30 seconds, so a token can keep working briefly after sign-out. See the [OpenAPI contract](openapi.yaml).
 
 To enable the route locally, set `SUPABASE_URL` to your HTTPS project URL and `SUPABASE_PUBLISHABLE_KEY` to its `sb_publishable_` key in `api/.env`. Set both together. With both omitted, the API starts in health-only mode for authentication purposes and `/api/health` remains available.
 

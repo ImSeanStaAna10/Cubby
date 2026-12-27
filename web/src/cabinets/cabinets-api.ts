@@ -25,14 +25,12 @@ export type Shelf = {
   updatedAt: string;
 };
 export type CabinetListKind = "active" | "trash";
+export const cabinetPageSize = 6;
 export type CabinetPage = { items: Cabinet[]; nextOffset: number | null };
 type CabinetPhoto = { photoUrl: string | null };
 
 export function cabinetApi(accessToken: string) {
-  const config = {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    timeout: 25000,
-  };
+  const config = { headers: { Authorization: `Bearer ${accessToken}` } };
   const path = (cabinetId: string) =>
     `/cabinets/${encodeURIComponent(cabinetId)}`;
   const shelfPath = (shelfId: string) =>
@@ -44,7 +42,7 @@ export function cabinetApi(accessToken: string) {
         kind === "trash" ? "/cabinets/trash" : "/cabinets",
         {
           ...config,
-          params: { offset, limit: 6 },
+          params: { offset, limit: cabinetPageSize },
           signal,
         },
       );
@@ -89,10 +87,7 @@ export function cabinetApi(accessToken: string) {
       }
       const body = new FormData();
       body.set("photo", file);
-      const { data } = await api.put<CabinetPhoto>(photoPath, body, {
-        ...config,
-        timeout: 55000,
-      });
+      const { data } = await api.put<CabinetPhoto>(photoPath, body, config);
       return data;
     },
     async trash(id: string) {

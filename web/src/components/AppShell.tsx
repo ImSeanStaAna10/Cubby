@@ -1,4 +1,4 @@
-import { ArrowUpRight, House, Search, Settings2, Trash2 } from "lucide-react";
+import { ChevronRight, House, Search, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -13,8 +13,10 @@ import { CubbyLauncher } from "../cubby/CubbyLauncher";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
 import { smartAddEnabled } from "../smart-add-config";
+import { preloadOtherScreens } from "../workspace-screens";
 import { BrandLink } from "./BrandLink";
 import { ThemeToggle } from "./ThemeToggle";
+import { WakeNotice } from "./WakeNotice";
 
 const navigation = [
   { label: "Room", to: "/dashboard", icon: House },
@@ -31,18 +33,24 @@ export function AppShell() {
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
 
+  useEffect(preloadOtherScreens, []);
+
   useEffect(() => {
-    const title = pathname.startsWith("/cabinets/")
-      ? "Cabinet"
-      : pathname === "/dashboard"
-        ? "Cabinet room"
-        : (navigation.find(({ to }) => to === pathname)?.label ??
-          "Cabinet room");
-    document.title = `${title} · Cubby`;
+    // The cabinet screen adds its own name once it is known.
+    if (!pathname.startsWith("/cabinets/")) {
+      const title =
+        pathname === "/dashboard"
+          ? "Cabinet room"
+          : (navigation.find(({ to }) => to === pathname)?.label ??
+            "Cabinet room");
+      document.title = `${title} · Cubby`;
+    }
     if (previousPath.current !== pathname) {
       previousPath.current = pathname;
       window.scrollTo(0, 0);
-      main.current?.focus();
+      // A screen can focus its own first field, as Search does.
+      if (!main.current?.contains(document.activeElement))
+        main.current?.focus();
     }
   }, [pathname]);
 
@@ -94,7 +102,7 @@ export function AppShell() {
               <span className="shell-profile-label">
                 {displayName ?? "Your profile"}
               </span>
-              <ArrowUpRight
+              <ChevronRight
                 className="shell-profile-arrow"
                 size={16}
                 aria-hidden="true"
@@ -103,6 +111,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
+      <WakeNotice />
 
       <main className="page-content" id="main-content" ref={main} tabIndex={-1}>
         <Outlet context={account} />

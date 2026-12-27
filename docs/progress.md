@@ -182,6 +182,17 @@
 - The cottage has matched daylight and starry-night scenes. The Room loads one responsive scene per selected theme, uses signposts for Search and the overview, and animates the doorway and destination headings only when motion is enabled.
 - Release verification passed all 51 Playwright tests and 67 Vitest API tests against a fresh PostgreSQL 17 database. The visual review covered the desktop night scene and 320 px daylight scene, and the browser test verified responsive image selection, theme persistence, and keyboard navigation from the cottage.
 
+## Workspace UX and performance
+
+- This cross-module slice makes Cubby quicker to reach and use before Module 8. The API contract and database schema are unchanged. [Spec](ux-performance-spec.md) · [Decision](architecture/decisions/ADR-018-ux-performance.md)
+- The Room opens with the first row of cabinets in view on a laptop. The cottage scene is shorter, paging and display controls share the cabinet toolbar, and phones keep each shelf on one row with its actions in a menu.
+- A visitor who arrives while the hosted API is asleep sees **Waking Cubby up…** and continues to the Room without another click. The account check previously stopped after eight seconds.
+- A Supabase token refresh keeps the open screen, unsaved fields, and cached data. It previously reopened the workspace and discarded drafts about once an hour.
+- Entry editors close as soon as the API confirms a save. Trashing an entry opened from a link no longer shows an error, the Cubby Bot label no longer covers controls, and Search and Trash are fully styled when opened directly. A chosen theme persists across visits.
+- The API reuses a confirmed token for up to 30 seconds and reads each list, search, and the analytics summary with one SQL statement. With simulated hosted latency, Dashboard data loads in 124 ms instead of 1,463 ms, and a shelf opens in 125 ms instead of 965 ms. Both API builds returned identical JSON for 1,092 requests.
+- With equal API delays in throttled Chromium, cabinets appear in 1.6 seconds instead of 2.3 on a desktop connection and 4.9 seconds instead of 5.6 on slow 4G. The sign-in page takes about the same time as before.
+- All 69 Vitest API tests passed on disposable PostgreSQL 17, and all 62 Playwright tests passed. The new browser tests fail against the previous version. An axe audit of ten screens in both themes at desktop and phone widths found no new issues. The small shelf labels in the cabinet artwork remain below the recommended target size, and the shelf list offers the same actions at full size.
+
 ## Next
 
 1. Draft the Module 8 Release prep spec for migration and deployment checks, accessibility and responsive review, and the signed-in smoke tests. [Module roadmap](module-roadmap.md)
@@ -196,6 +207,7 @@
 6. Open Cubby Bot and Smart Add from a signed-in hosted browser session. Verify draft review and manual save with sample content. [Cubby Bot spec](cubby-bot-spec.md) · [Deployment runbook](cubby-bot-deploy.md)
 7. After release, verify Search in the signed-in hosted app, including changing filters and opening a result on a shelf. [Search spec](search-spec.md)
 8. Verify Analytics with a signed-in Postman request and compare the hosted Dashboard with the collection before and after moving an entry to Trash and restoring it. [Analytics spec](analytics-spec.md)
+9. Open the hosted app after the API has been idle and confirm that the wake-up screen continues to the Room. [UX and performance spec](ux-performance-spec.md)
 
 ## Carried forward
 
@@ -205,4 +217,4 @@
 
 [Application stack](architecture/decisions/ADR-001-stack.md) · [Foundation frontend](architecture/decisions/ADR-002-foundation-frontend.md) · [Supabase Auth](architecture/decisions/ADR-003-supabase-auth.md) · [Private profile avatars](architecture/decisions/ADR-004-profile-avatars.md) · [Cabinet Trash](architecture/decisions/ADR-005-cabinet-trash.md) · [Cabinet decoration](architecture/decisions/ADR-006-cabinet-decoration.md) · [Bookmark entries](architecture/decisions/ADR-007-bookmark-entries.md)
 
-[Movie posters](architecture/decisions/ADR-008-movie-posters.md) · [Entry organization](architecture/decisions/ADR-009-entry-organization.md)
+[Movie posters](architecture/decisions/ADR-008-movie-posters.md) · [Entry organization](architecture/decisions/ADR-009-entry-organization.md) · [UX and performance](architecture/decisions/ADR-018-ux-performance.md)

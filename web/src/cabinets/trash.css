@@ -87,18 +87,24 @@
 
 .trash-filters {
   min-width: 0;
-  padding: 0 var(--workshop-padding) var(--workshop-padding);
+  padding: 0.9rem var(--workshop-padding) 1rem;
   border: 1px solid var(--border);
   border-radius: 0.76rem;
   background: var(--surface);
   box-shadow: var(--sheet-shadow);
 }
 
+/* Floating the legend keeps it inside the panel instead of on its border. */
 .trash-filters legend {
-  margin-block-end: var(--workshop-control-gap);
-  padding-inline: 0.25rem;
+  float: left;
+  width: 100%;
+  margin-block-end: 0.55rem;
   color: var(--muted);
   font: 850 0.9rem/1.2 var(--display-font);
+}
+
+.trash-filters legend + * {
+  clear: both;
 }
 
 .trash-filter-options {
@@ -261,6 +267,13 @@
 
   .trash-workbench .cabinet-trash-row .cabinet-actions {
     grid-column: 1 / -1;
+  }
+}
+
+@media (width < 36rem) {
+  .trash-workbench .cabinet-trash-row .cabinet-button {
+    padding-inline: 0.58rem;
+    font-size: 0.84rem;
   }
 }
 

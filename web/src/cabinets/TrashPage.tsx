@@ -29,10 +29,13 @@ import {
   usePhysicalItemAccess,
   usePhysicalItemList,
 } from "../entries/use-entries";
+import { withoutItem } from "../paged-list";
+import type { PagedList } from "../paged-list";
 import { compactControlsMedia, useMediaQuery } from "../use-media-query";
 import { CabinetArtwork } from "./CabinetArtwork";
 import { CabinetCollection } from "./CabinetCollection";
 import { ConfirmCabinetAction } from "./CabinetDialog";
+import { CabinetPager } from "./CabinetPager";
 import { cabinetErrorMessage } from "./cabinets-api";
 import type { Cabinet } from "./cabinets-api";
 import { useCabinetAccess, useCabinetList } from "./use-cabinets";
@@ -67,6 +70,7 @@ export function TrashPage() {
   const [confirm, setConfirm] = useState<TrashCabinet | null>(null);
   const [filter, setFilter] = useState<TrashFilter>("all");
   const [cabinetPage, setCabinetPage] = useState(0);
+  const pagination = { index: cabinetPage, onChange: setCabinetPage };
   const cabinetHeading = useRef<HTMLHeadingElement>(null);
   const { client, listKey, cabinetKey } = useCabinetAccess();
   const bookmarkAccess = useBookmarkAccess();
@@ -104,11 +108,17 @@ export function TrashPage() {
         void queryClient.invalidateQueries({ queryKey: listKey });
     },
     onSuccess: async (_, { cabinet, kind }) => {
-      void queryClient.invalidateQueries({ queryKey: cabinetKey(cabinet.id) });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: listKey }),
-        queryClient.invalidateQueries({ queryKey: bookmarkAccess.scopeKey }),
-      ]);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      queryClient.setQueryData<PagedList<Cabinet>>(
+        [...listKey, "trash"],
+        (list) => withoutItem(list, cabinet.id),
+      );
+      for (const queryKey of [
+        cabinetKey(cabinet.id),
+        listKey,
+        bookmarkAccess.scopeKey,
+      ])
+        void queryClient.invalidateQueries({ queryKey });
       setConfirm(null);
       setUndoCabinet((current) =>
         current?.id === cabinet.id ? null : current,
@@ -279,10 +289,11 @@ export function TrashPage() {
                   {error}
                 </p>
               )}
+              <CabinetPager query={cabinets} pagination={pagination} />
               <CabinetCollection
                 kind="trash"
                 query={cabinets}
-                pagination={{ index: cabinetPage, onChange: setCabinetPage }}
+                pagination={pagination}
                 empty={
                   filter === "cabinet" && (
                     <div className="cabinet-empty">

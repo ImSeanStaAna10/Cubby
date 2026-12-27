@@ -8,6 +8,7 @@ import {
   forgotPasswordPath,
   resetPasswordPath,
 } from "./auth/supabase";
+import { screens } from "./workspace-screens";
 
 const ForgotPasswordPage = lazy(() =>
   import("./auth/PasswordRecoveryPages").then(({ ForgotPasswordPage }) => ({
@@ -20,40 +21,25 @@ const ResetPasswordPage = lazy(() =>
   })),
 );
 const RequireAccount = lazy(() =>
-  import("./auth/RequireAccount").then(({ RequireAccount }) => ({
-    default: RequireAccount,
-  })),
+  screens.account().then(({ RequireAccount }) => ({ default: RequireAccount })),
 );
 const AppShell = lazy(() =>
-  import("./components/AppShell").then(({ AppShell }) => ({
-    default: AppShell,
-  })),
+  screens.shell().then(({ AppShell }) => ({ default: AppShell })),
 );
-
 const DashboardPage = lazy(() =>
-  import("./pages/DashboardPage").then(({ DashboardPage }) => ({
-    default: DashboardPage,
-  })),
+  screens.room().then(({ DashboardPage }) => ({ default: DashboardPage })),
 );
 const CabinetPage = lazy(() =>
-  import("./cabinets/CabinetPage").then(({ CabinetPage }) => ({
-    default: CabinetPage,
-  })),
+  screens.cabinet().then(({ CabinetPage }) => ({ default: CabinetPage })),
 );
 const TrashPage = lazy(() =>
-  import("./cabinets/TrashPage").then(({ TrashPage }) => ({
-    default: TrashPage,
-  })),
+  screens.trash().then(({ TrashPage }) => ({ default: TrashPage })),
 );
 const SearchPage = lazy(() =>
-  import("./search/SearchPage").then(({ SearchPage }) => ({
-    default: SearchPage,
-  })),
+  screens.search().then(({ SearchPage }) => ({ default: SearchPage })),
 );
 const SettingsPage = lazy(() =>
-  import("./pages/SettingsPage").then(({ SettingsPage }) => ({
-    default: SettingsPage,
-  })),
+  screens.settings().then(({ SettingsPage }) => ({ default: SettingsPage })),
 );
 
 class WorkspaceErrorBoundary extends Component<

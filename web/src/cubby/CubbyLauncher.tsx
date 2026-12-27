@@ -29,7 +29,7 @@ export function CubbyLauncher() {
         <span className="cubby-launcher-mascot">
           <img src={cubbyLogo} alt="" width={96} height={96} />
           <span className="cubby-launcher-chat-icon" aria-hidden="true">
-            <MessageCircle size={12} />
+            <MessageCircle size={13} />
           </span>
         </span>
       </button>

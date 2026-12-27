@@ -278,11 +278,22 @@ export function createCabinetService(
     },
 
     async listShelves(ownerId: string, cabinetId: string) {
-      const cabinet = await prisma.cabinet.findFirst({
-        where: { id: cabinetId, ownerId, trashedAt: null },
-        select: { shelves: { orderBy: { position: "asc" } } },
+      const cabinet = { id: cabinetId, ownerId, trashedAt: null };
+      const shelves = await prisma.shelf.findMany({
+        where: { cabinet },
+        orderBy: { position: "asc" },
       });
-      return requireFound(cabinet, "Cabinet").shelves;
+      // Any shelf proves access. Only an empty result needs a second query.
+      if (!shelves.length) {
+        requireFound(
+          await prisma.cabinet.findFirst({
+            where: cabinet,
+            select: { id: true },
+          }),
+          "Cabinet",
+        );
+      }
+      return shelves;
     },
 
     async listShelfObjects(ownerId: string, shelfId: string) {

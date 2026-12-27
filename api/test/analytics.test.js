@@ -341,42 +341,64 @@ test("tracks creation, category changes, moves, and entry and cabinet Trash and 
   expect(await summary()).toEqual(movedSummary);
 });
 
-test("reads a consistent snapshot when an entry is saved during the summary", async ({
+test("reads one consistent snapshot while cabinets and entries are being saved", async ({
   onTestFinished,
 }) => {
-  const { prisma, ownerId, seedCabinet, summary } =
-    await startFixture(onTestFinished);
+  const { prisma, ownerId, summary } = await startFixture(onTestFinished);
   await prisma.appUser.create({ data: { id: ownerId } });
-  await seedCabinet(ownerId, "Original cabinet");
 
-  const overlappingRead = prisma.$extends({
-    query: {
-      cabinet: {
-        async count({ args, query }) {
-          const count = await query(args);
-          const { shelf } = await seedCabinet(ownerId, "Concurrent cabinet");
-          await prisma.entry.create({
-            data: {
-              shelfId: shelf.id,
-              type: "note",
-              title: "Concurrent note",
-              description: "Added during the summary",
+  // Each transaction adds one cabinet, one shelf, and one note together, so any
+  // summary that mixes two snapshots reports different totals.
+  const saves = 40;
+  let saving = true;
+  const writer = (async () => {
+    for (let index = 0; index < saves; index += 1) {
+      await prisma.cabinet.create({
+        data: {
+          ownerId,
+          name: `Cabinet ${index}`,
+          color: "#eb843d",
+          icon: "book",
+          shelves: {
+            create: {
+              name: "Shelf",
+              position: 0,
+              entries: {
+                create: {
+                  type: "note",
+                  title: `Note ${index}`,
+                  description: "Saved during a summary",
+                },
+              },
             },
-          });
-          return count;
+          },
         },
-      },
-    },
+      });
+    }
+  })().finally(() => {
+    saving = false;
   });
 
-  expect(await getAnalyticsSummary(overlappingRead, ownerId)).toMatchObject({
-    totals: { cabinets: 1, shelves: 1, entries: 0 },
-    byCategory: [],
-    recentEntries: [],
-  });
+  const seen = new Set();
+  while (saving) {
+    const { totals, byType, byCategory } = await getAnalyticsSummary(
+      prisma,
+      ownerId,
+    );
+    seen.add(totals.entries);
+    expect(totals.shelves).toBe(totals.cabinets);
+    expect(totals.entries).toBe(totals.cabinets);
+    for (const counts of [byType, byCategory])
+      expect(counts.reduce((sum, { count }) => sum + count, 0)).toBe(
+        totals.entries,
+      );
+  }
+  await writer;
+
+  expect(seen.size).toBeGreaterThan(1);
   expect(await summary()).toMatchObject({
-    totals: { cabinets: 2, shelves: 2, entries: 1 },
-    byCategory: [{ categoryId: null, name: "Uncategorized", count: 1 }],
-    recentEntries: [{ title: "Concurrent note" }],
+    totals: { cabinets: saves, shelves: saves, entries: saves },
+    byCategory: [{ categoryId: null, name: "Uncategorized", count: saves }],
+    recentEntries: [{ title: `Note ${saves - 1}` }, {}, {}, {}, {}],
   });
 });

@@ -17,7 +17,7 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 - A visitor can sign in with Google and reach Dashboard after account verification. Cancelling Google authorization returns the visitor to a retry path without a session.
 - A visitor can request a password reset email, open the link in the same browser, and save a new password. The next sign-in accepts the new password and rejects the old one. Expired or invalid links lead to a new reset request.
 - A signed-in user can change their password in Settings with the correct current password and matching confirmation. Invalid current credentials or a mismatched confirmation leave the password unchanged.
-- After sign-out, reopening a protected screen or requesting the current account from that session requires signing in again.
+- After sign-out, reopening a protected screen requires signing in again. The API stops accepting that session's token within 30 seconds.
 - With two test accounts, each account can list, open, and modify only its own cabinets, shelves, entries, and media. Direct requests using another account's IDs or media references are denied. Search and analytics return data for the signed-in account only.
 
 ## Cabinets and shelves
@@ -66,6 +66,6 @@ Sources — [Feature scope](feature-scope.md), [product brief](product-brief.md)
 | Decision | What needs confirmation |
 | --- | --- |
 | Cabinet photo cleanup | Cabinet framed photo replacement still uses best-effort cleanup. Image entry cleanup and retry behavior are defined in the [Images spec](entry-images-spec.md). |
-| Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing and whether theme preference persists across sessions. Record the target for contrast verification in the UI spec. |
+| Account settings and accessibility | The use cases and design screen map mention profile settings, while the feature scope explicitly requires current-account retrieval. Confirm whether launch includes profile editing. A chosen theme persists in the browser across visits. Record the target for contrast verification in the UI spec. |
 
 The roadmap places cabinet views before the analytics slice and lists filter work under both Entries and Search. The criteria follow that order by placing the cabinet list with Cabinets and shelves and full search and filter verification with Search. Foundation and Release prep also include technical tasks whose acceptance checks belong in their module specs.

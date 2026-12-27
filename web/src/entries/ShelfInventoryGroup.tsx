@@ -25,6 +25,7 @@ export function ShelfInventoryGroup({
   title,
   count,
   hasMore,
+  pending,
   empty,
   keepExpanded,
   linkedState,
@@ -35,6 +36,7 @@ export function ShelfInventoryGroup({
   title: string;
   count?: number;
   hasMore: boolean;
+  pending: boolean;
   empty: boolean;
   keepExpanded: boolean;
   linkedState?: { kind: "loading" } | { kind: "error"; retry: () => void };
@@ -89,6 +91,7 @@ export function ShelfInventoryGroup({
       ref={section}
       className="shelf-bookmarks"
       aria-labelledby={id}
+      data-pending={pending || undefined}
       data-empty={empty}
       data-entry-type={type}
     >

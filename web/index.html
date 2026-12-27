@@ -3,8 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/src/assets/cubby-logo.png" />
     <title>Cubby</title>
+    <meta
+      name="description"
+      content="Cubby keeps your links, notes, photos, and favorite things together in personal cabinets."
+    />
+    <meta name="theme-color" content="#fffaf0" />
+    <script>
+      // Apply the saved theme before the first paint. ThemeProvider uses the same key.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("cubby-theme");
+        } catch (error) {
+          // Follow the device setting when storage is unavailable.
+        }
+        var dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : dark
+              ? "dark"
+              : "light";
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="/src/assets/cubby-logo.png" />
   </head>
   <body>
     <div id="root"></div>

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ExternalLink, Film } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,6 +11,7 @@ import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
 } from "./shelf-entry-context";
+import { useEntryChange } from "./use-entry-change";
 import { entryError, watchStatuses } from "./entries-api";
 import type { Movie, MovieFields } from "./entries-api";
 import { useMovieAccess, useMovieList } from "./use-entries";
@@ -23,7 +24,7 @@ type Dialog =
   | { kind: "trash"; entry: Movie };
 type Action =
   | { kind: "add"; fields: MovieFields }
-  | { kind: "edit"; id: string; fields: MovieFields }
+  | { kind: "edit"; entry: Movie; fields: MovieFields }
   | { kind: "trash"; entry: Movie };
 
 export function ShelfMovies({ shelfId }: { shelfId: string }) {
@@ -33,35 +34,24 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
   );
   const id = useId();
   const restoreFocus = useRef(false);
-  const {
-    client,
-    shelfKey,
-    shelfObjectsKey,
-    trashKey,
-    searchKey,
-    analyticsKey,
-  } = useMovieAccess();
+  const access = useMovieAccess();
+  const { client } = access;
+  const showChange = useEntryChange(shelfId, access);
   const list = useMovieList({ shelfId });
-  const cache = useQueryClient();
   const { dialog, setDialog, focusAdd } = useShelfEntryDialog<
     Dialog | undefined
   >("movie", undefined);
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (action: Action) => {
-      if (action.kind === "add") await client.create(shelfId, action.fields);
-      else if (action.kind === "edit")
-        await client.update(action.id, action.fields);
-      else await client.trash(action.entry.id);
+      if (action.kind === "add") return client.create(shelfId, action.fields);
+      if (action.kind === "edit")
+        return client.update(action.entry.id, action.fields);
+      await client.trash(action.entry.id);
+      return null;
     },
-    onSuccess: async (_, action) => {
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: searchKey }),
-        cache.invalidateQueries({ queryKey: analyticsKey }),
-        cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
-        cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
-        cache.invalidateQueries({ queryKey: trashKey }),
-      ]);
+    onSuccess: async (saved, action) => {
+      await showChange(saved, action.kind === "add" ? undefined : action.entry);
       setDialog(undefined);
       if (action.kind === "trash") {
         setNotice({
@@ -98,6 +88,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
       title="Movies & series"
       count={list.data ? items.length : undefined}
       hasMore={list.hasNextPage}
+      pending={list.isPending}
       empty={list.isSuccess && items.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
       linkedState={list.linkedState}
@@ -223,7 +214,7 @@ export function ShelfMovies({ shelfId }: { shelfId: string }) {
           onSave={(fields) =>
             mutation.mutate(
               dialog.kind === "edit"
-                ? { kind: "edit", id: dialog.entry.id, fields }
+                ? { kind: "edit", entry: dialog.entry, fields }
                 : { kind: "add", fields },
             )
           }

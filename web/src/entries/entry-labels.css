@@ -1,0 +1,19 @@
+.entry-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.entry-labels li {
+  max-width: 100%;
+  padding: 0.18rem 0.48rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--workshop-line);
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.entry-labels .entry-category {
+  background: var(--sun-bg);
+  color: var(--sun-ink);
+}

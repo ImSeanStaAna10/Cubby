@@ -13,7 +13,6 @@ function authorization(accessToken: string) {
 export async function getProfile(accessToken: string, signal: AbortSignal) {
   const response = await api.get<Profile>("/profile", {
     headers: authorization(accessToken),
-    timeout: 15000,
     signal,
   });
   if (
@@ -34,7 +33,7 @@ export async function saveDisplayName(
   const response = await api.patch<Pick<Profile, "displayName">>(
     "/profile",
     { displayName },
-    { headers: authorization(accessToken), timeout: 15000 },
+    { headers: authorization(accessToken) },
   );
   return response.data;
 }
@@ -43,7 +42,7 @@ export async function saveProfileAvatar(
   accessToken: string,
   file: File | null,
 ) {
-  const config = { headers: authorization(accessToken), timeout: 55000 };
+  const config = { headers: authorization(accessToken) };
 
   if (file === null) {
     await api.delete("/profile/avatar", config);

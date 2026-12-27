@@ -8,6 +8,7 @@ import {
   ChevronRight,
   DoorClosed,
   DoorOpen,
+  Ellipsis,
   ExternalLink,
   Info,
   Layers,
@@ -16,7 +17,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ScenicHeader } from "../components/ScenicHeader";
 import { useBookmarkAccess } from "../entries/use-entries";
@@ -242,6 +243,14 @@ function CabinetDetails({
   const status = cabinetErrorStatus(cabinet.error);
   const missing = status === 404 || status === 400;
   const showCabinet = item && !missing && status !== 401 && status !== 403;
+  const screenName = missing
+    ? "Cabinet unavailable"
+    : showCabinet
+      ? item.name
+      : "Cabinet";
+  useEffect(() => {
+    document.title = `${screenName} · Cubby`;
+  }, [screenName]);
   const modal = {
     pending: action.isPending,
     onClose: () => setDialog(null),
@@ -261,13 +270,7 @@ function CabinetDetails({
         </Link>
         <div className="cabinet-detail-heading">
           <div className="page-header cabinet-detail-title">
-            <h1>
-              {missing
-                ? "Cabinet unavailable"
-                : showCabinet
-                  ? item.name
-                  : "Cabinet"}
-            </h1>
+            <h1>{screenName}</h1>
             <p>
               {missing
                 ? "This cabinet may have moved to Trash."
@@ -299,9 +302,14 @@ function CabinetDetails({
         </div>
       </ScenicHeader>
       {cabinet.isPending && (
-        <p className="cabinet-list-state" role="status">
-          Loading cabinet…
-        </p>
+        <>
+          <p className="sr-only" role="status">
+            Loading cabinet…
+          </p>
+          <div className="cabinet-stage-placeholder" aria-hidden="true">
+            <span />
+          </div>
+        </>
       )}
       {cabinet.isError && !missing && (
         <div className="cabinet-list-state">
@@ -540,6 +548,9 @@ function ShelfSection({
   const { shelves, shelvesKey, client } = details;
   const { searchKey, analyticsKey } = useBookmarkAccess();
   const queryClient = useQueryClient();
+  const compact = useMediaQuery("(width < 48rem)");
+  const listId = useId();
+  const [openOptions, setOpenOptions] = useState<string>();
   const [dialog, setDialog] = useState<ShelfDialog | null>(null);
   const [notice, setNotice] = useState("");
   const mutation = useMutation({
@@ -659,9 +670,16 @@ function ShelfSection({
         </p>
       )}
       {shelves.isPending && (
-        <p className="cabinet-list-state" role="status">
-          Loading shelves…
-        </p>
+        <>
+          <p className="sr-only" role="status">
+            Loading shelves…
+          </p>
+          <div className="row-placeholders" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </>
       )}
       {shelves.isError && (
         <div className="cabinet-list-state">
@@ -696,7 +714,27 @@ function ShelfSection({
                 selected={selectedShelfId === shelf.id}
                 onPreview={(trigger) => onPreview(shelf.id, trigger)}
               />
-              <div className="cabinet-actions cabinet-shelf-actions">
+              {compact && (
+                <button
+                  className="cabinet-icon-button cabinet-shelf-options"
+                  type="button"
+                  aria-label={`Shelf options for ${shelf.name}`}
+                  aria-expanded={openOptions === shelf.id}
+                  aria-controls={`${listId}-${shelf.id}`}
+                  onClick={() =>
+                    setOpenOptions(
+                      openOptions === shelf.id ? undefined : shelf.id,
+                    )
+                  }
+                >
+                  <Ellipsis size={20} aria-hidden="true" />
+                </button>
+              )}
+              <div
+                className="cabinet-actions cabinet-shelf-actions"
+                id={`${listId}-${shelf.id}`}
+                hidden={compact && openOptions !== shelf.id}
+              >
                 <button
                   className="cabinet-icon-button"
                   type="button"

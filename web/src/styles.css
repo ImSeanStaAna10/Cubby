@@ -46,6 +46,10 @@
   --workshop-wood: #c79965;
   --workshop-ledge: #83603d;
   --workshop-depth: #d4c3a2;
+  --cabinet-danger-bg: #fff0ea;
+  --cabinet-danger-border: #c78376;
+  --cabinet-danger-ink: #852d22;
+  --placeholder: rgb(131 96 61 / 16%);
   --shadow: 0 14px 35px -23px rgb(106 66 36 / 45%);
   --sheet-shadow:
     0 3px 0 var(--panel-depth), 0 18px 36px -29px rgb(44 29 33 / 55%);
@@ -111,6 +115,10 @@
   --workshop-wood: #9a724a;
   --workshop-ledge: #795337;
   --workshop-depth: #141d30;
+  --cabinet-danger-bg: #3e292a;
+  --cabinet-danger-border: #a76f68;
+  --cabinet-danger-ink: #ffc2b7;
+  --placeholder: rgb(150 172 214 / 17%);
   --shadow: 0 16px 35px -24px rgb(0 0 0 / 70%);
 }
 
@@ -617,6 +625,45 @@ button {
   visibility: visible;
 }
 
+/* Rows that stand in for a list while it loads. */
+.row-placeholders {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row-placeholders > span {
+  height: 2.9rem;
+  border-radius: 0.5rem;
+  background: var(--placeholder);
+}
+
+.row-placeholders > span:nth-child(2) {
+  width: 88%;
+}
+
+.row-placeholders > span:nth-child(3) {
+  width: 70%;
+}
+
+@media (width >= 48rem) and (width < 64rem) {
+  .room-toolbar-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .main-navigation {
+    justify-self: center;
+  }
+
+  .shell-profile {
+    padding: 0.22rem;
+  }
+
+  .shell-profile-label,
+  .shell-profile-arrow {
+    display: none;
+  }
+}
+
 @media (max-width: 47.99rem) {
   .room-toolbar-inner {
     min-height: 3.55rem;
@@ -690,6 +737,10 @@ button {
     animation: workshop-arrive var(--motion-reveal) var(--motion-ease) backwards;
   }
 
+  .row-placeholders > span {
+    animation: placeholder-breathe 1.6s ease-in-out infinite alternate;
+  }
+
   .shell-utilities .theme-toggle svg {
     animation: theme-icon-turn var(--motion-reveal) var(--motion-ease) backwards;
   }
@@ -707,7 +758,7 @@ button {
   }
 
   .shell-profile:is(:hover, :focus-visible) .shell-profile-arrow {
-    transform: translate(2px, -2px);
+    transform: translateX(2px);
   }
 
   .theme-toggle:is(:hover, :focus-visible) svg {
@@ -719,6 +770,12 @@ button {
   from {
     translate: 0 5px;
     opacity: 0.78;
+  }
+}
+
+@keyframes placeholder-breathe {
+  from {
+    opacity: 0.55;
   }
 }
 

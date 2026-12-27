@@ -108,10 +108,7 @@ function validShelf(shelf: CubbyShelf) {
 }
 
 export function cubbyApi(token: string) {
-  const config = {
-    headers: { Authorization: `Bearer ${token}` },
-    timeout: 25_000,
-  };
+  const config = { headers: { Authorization: `Bearer ${token}` } };
   const organization = entryOrganizationApi(token);
   const path = (id: string) => `/entries/${encodeURIComponent(id)}`;
   return {

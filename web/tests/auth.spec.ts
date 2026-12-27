@@ -81,6 +81,86 @@ test("keeps private screens hidden during an API outage and offers retry", async
   ).toBeVisible();
 });
 
+test("explains a sleeping API and opens the Room without another click", async ({
+  page,
+}) => {
+  test.slow();
+  await mockAuth(page);
+  let wake = () => {};
+  const awake = new Promise<void>((resolve) => {
+    wake = resolve;
+  });
+  await page.route("**/api/auth/me", async (route) => {
+    await awake;
+    await route.fallback();
+  });
+  await page.goto("/login");
+  await submitLogin(page);
+  await expect(
+    page.getByRole("heading", { name: "Waking Cubby up…" }),
+  ).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole("status")).toContainText("up to a minute");
+  // The account check used to give up after eight seconds.
+  await page.waitForTimeout(5500);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cabinet room" })).toHaveCount(
+    0,
+  );
+  wake();
+  await expect(
+    page.getByRole("heading", { name: "Cabinet room" }),
+  ).toBeVisible();
+});
+
+test("keeps the open screen and its draft when Supabase refreshes the token", async ({
+  page,
+}) => {
+  const auth = await mockAuth(page);
+  // This read only succeeds with the refreshed token, like a request that
+  // raced an expired one.
+  await page.route("**/api/analytics/summary", (route) =>
+    route.request().headers().authorization === "Bearer " + auth.refreshedJwt
+      ? route.fallback()
+      : route.fulfill({ status: 401 }),
+  );
+  let savedWith = "";
+  let displayName: string | null = null;
+  await page.route("**/api/profile", (route) => {
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      savedWith = request.headers().authorization ?? "";
+      displayName = request.postDataJSON().displayName;
+      return route.fulfill({ json: { displayName } });
+    }
+    return route.fulfill({ json: { displayName, avatarUrl: null } });
+  });
+  await page.goto("/login");
+  await submitLogin(page);
+  const overview = page.getByRole("region", { name: "Collection overview" });
+  await expect(overview.getByRole("alert")).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Settings" })
+    .click();
+  const name = page.getByRole("textbox", { name: "Display name" });
+  await name.fill("Unsaved name");
+  const accountChecks = auth.accountHeaders.length;
+  await auth.refreshSession();
+  await expect(name).toHaveValue("Unsaved name");
+  expect(auth.accountHeaders).toHaveLength(accountChecks);
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByText("Name saved.")).toBeVisible();
+  expect(savedWith).toBe("Bearer " + auth.refreshedJwt);
+
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Room" })
+    .click();
+  await expect(overview.getByText(/Nothing saved yet/)).toBeVisible();
+  await expect(overview.getByRole("alert")).toHaveCount(0);
+});
+
 test("rejects sessions the Express API cannot verify", async ({ page }) => {
   const auth = await mockAuth(page);
   auth.setAccountStatus(401);

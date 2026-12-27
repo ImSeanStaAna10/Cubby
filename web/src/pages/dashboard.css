@@ -1,5 +1,6 @@
 .page-content:has(.dashboard-page) {
   max-width: 89rem;
+  padding-block-start: clamp(1rem, 2.2vw, 1.75rem);
 }
 
 .dashboard-page > :not(.dashboard-hero) {
@@ -13,7 +14,6 @@
   --room-sign-seam: #d8ba94;
   --room-sign-icon: #f2d5a5;
   --room-sign-ink: #5f432b;
-  --room-porch: #efe0c8;
   --room-door: #ffebbb;
   --room-door-hover: #fff5d7;
   --room-door-edge: #6c4426;
@@ -32,7 +32,6 @@
   --room-sign-seam: var(--home-frame);
   --room-sign-icon: var(--sun-bg);
   --room-sign-ink: var(--sun-ink);
-  --room-porch: var(--sidebar);
   --room-door: #f8d590;
   --room-door-hover: #ffebbe;
   --room-door-edge: #664226;
@@ -41,27 +40,45 @@
 .dashboard-intro {
   display: grid;
   align-content: center;
-  gap: clamp(0.85rem, 2vw, 1.55rem);
+  gap: 0.8rem;
   min-width: 0;
-  padding: clamp(1rem, 3vw, 2.35rem);
+  padding: 0.95rem 1rem 1.05rem;
   border-block-start: 1px solid var(--game-frame);
   background: var(--surface);
 }
 
 .dashboard-intro .page-header h1 {
+  margin-bottom: 0.3rem;
   color: var(--ink);
-  font-size: clamp(2.15rem, 4.35vw, 4rem);
-  line-height: 0.96;
+  font-size: clamp(1.75rem, 2.7vw, 2.4rem);
+  line-height: 1.05;
 }
 
 .dashboard-intro .page-header p {
-  margin-block-start: 0.55rem;
-  overflow-wrap: anywhere;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.dashboard-profile-link {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 0.3rem;
+  color: var(--active-ink);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.dashboard-profile-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .dashboard-wayfinding {
   display: grid;
-  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
+  gap: 0.5rem;
 }
 
 .dashboard-wayfinding a {
@@ -99,11 +116,12 @@
   color: var(--room-sign-ink);
 }
 
+/* The label stays on the door because both share the illustration's box. */
 .dashboard-door {
   position: absolute;
   z-index: 2;
-  top: 66%;
-  left: 50%;
+  top: 62%;
+  left: 49.4%;
   display: inline-flex;
   min-height: var(--control-size);
   align-items: center;
@@ -158,18 +176,21 @@
 .dashboard-scene {
   position: relative;
   min-width: 0;
-  aspect-ratio: 2;
+  aspect-ratio: 2.05;
   overflow: hidden;
   background: var(--game-night);
 }
 
-.dashboard-cottage {
+.dashboard-house {
   position: absolute;
-  inset: 0;
+  inset: -8% 0 auto;
+  aspect-ratio: 3 / 2;
+}
+
+.dashboard-cottage {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 35%;
 }
 
 .dashboard-duo {
@@ -299,40 +320,28 @@
   right: 0;
 }
 
-.dashboard-nook-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--workshop-control-gap);
-  padding: 0.6rem var(--workshop-padding);
-  border-block-start: 1px solid var(--game-frame);
-  background: var(--room-porch);
-}
-
-.dashboard-nook-actions :is(a, button) {
+.dashboard-wave {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0.7rem 0.7rem auto;
   display: inline-flex;
-  min-height: 2.75rem;
+  min-width: var(--control-size);
+  min-height: var(--control-size);
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.43rem 0.65rem;
+  padding-inline: 0.7rem;
   border: 1px solid var(--game-frame);
-  border-radius: 0.52rem;
+  border-radius: 0.6rem;
   background: var(--surface);
   color: var(--ink);
+  box-shadow: 0 2px 0 var(--game-frame);
   font-size: 0.84rem;
   font-weight: 800;
 }
 
-.dashboard-nook-actions :is(a, button):hover {
+.dashboard-wave:hover {
   background: var(--hover);
-}
-
-.dashboard-nook-actions .dashboard-wave {
-  border-color: var(--border);
-  background: var(--active-bg);
-  color: var(--active-ink);
 }
 
 .dashboard-wave-reply {
@@ -394,79 +403,89 @@
   }
 }
 
-@media (width >= 64rem) {
+@media (width >= 48rem) and (width < 64rem) {
+  .dashboard-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
   .dashboard-scene {
-    min-height: 23rem;
-    aspect-ratio: 2.7;
-    background: var(--world-art) var(--scenic-position) / cover no-repeat;
+    height: 100%;
+    min-height: 15rem;
+    aspect-ratio: auto;
+  }
+
+  .dashboard-house {
+    inset: auto 0 -6%;
+  }
+
+  .dashboard-intro {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--game-frame);
+  }
+}
+
+@media (width >= 64rem) {
+  /* Short enough to leave the first row of cabinets in view on a laptop. */
+  .dashboard-scene {
+    height: clamp(17.75rem, 38dvh, 21.25rem);
+    aspect-ratio: auto;
+    background: var(--world-art) center 72% / cover no-repeat;
+  }
+
+  .dashboard-house {
+    inset: -7% auto auto 67%;
+    height: 125%;
+    translate: -50% 0;
+  }
+
+  .dashboard-cottage {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 20%,
+      #000 84%,
+      transparent
+    );
   }
 
   .dashboard-intro {
     position: absolute;
     z-index: 3;
-    inset: clamp(1.1rem, 3vw, 2.75rem) auto auto clamp(1.1rem, 3vw, 2.75rem);
-    width: min(28%, 20rem);
-    gap: 1.1rem;
-    padding: clamp(0.9rem, 1.6vw, 1.5rem);
+    inset-block: 0;
+    inset-inline-start: clamp(1.1rem, 2.6vw, 2.25rem);
+    width: min(29%, 20.5rem);
+    height: max-content;
+    margin-block: auto;
+    padding: clamp(0.9rem, 1.5vw, 1.35rem);
     border: 1px solid var(--home-frame);
     border-block-end: 4px solid var(--home-trim);
     border-radius: 0.9rem;
     box-shadow: var(--sheet-shadow);
   }
 
-  .dashboard-intro .page-header h1 {
-    font-size: clamp(2.2rem, 3.8vw, 3.65rem);
-  }
-
-  .dashboard-cottage {
-    inset-inline-start: auto;
-    width: 75%;
-    object-position: center 27%;
-    mask-image: linear-gradient(to right, transparent, #000 21%);
-  }
-
-  .dashboard-door {
-    left: 62.5%;
-  }
-
   .dashboard-duo {
-    inset-inline-start: 36%;
+    inset-inline-start: 35%;
   }
 }
 
 @media (width < 48rem) {
-  .dashboard-intro {
-    padding-block: 1rem;
+  .dashboard-wave {
+    padding-inline: 0;
   }
 
-  .dashboard-scene {
-    aspect-ratio: 1.5;
+  .dashboard-wave span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .dashboard-door {
-    top: 61%;
-  }
-}
-
-@media (width < 24rem) {
-  .dashboard-nook-actions {
-    padding-inline: 0.75rem;
-  }
-
-  .dashboard-nook-actions :is(a, button) {
-    gap: 0.3rem;
-    padding-inline: 0.45rem;
-    font-size: 0.81rem;
-  }
-
-  #your-cabinets .cabinet-gallery-toolbar h2 {
-    font-size: 1.1rem;
-  }
-
-  #your-cabinets .cabinet-gallery-toolbar .cabinet-button {
-    gap: 0.3rem;
-    padding-inline: 0.42rem;
-    font-size: 0.8rem;
+  .dashboard-intro .page-header p {
+    display: inline;
+    margin-inline-end: 0.35rem;
   }
 }
 
@@ -475,19 +494,11 @@
     animation: cubby-reply 210ms ease-out both;
   }
 
-  :is(
-    .dashboard-nook-actions a,
-    .dashboard-nook-actions button,
-    .dashboard-door
-  ) {
+  :is(.dashboard-wave, .dashboard-door) {
     transition: transform 145ms ease-out;
   }
 
-  :is(
-    .dashboard-nook-actions a,
-    .dashboard-nook-actions button,
-    .dashboard-door
-  ):active {
+  :is(.dashboard-wave, .dashboard-door):active {
     transform: translateY(2px);
   }
 
@@ -500,7 +511,7 @@
   }
 
   .dashboard-wayfinding a:is(:hover, :focus-visible) .dashboard-sign-arrow {
-    transform: translate(2px, -1px);
+    transform: translateX(2px);
   }
 
   .dashboard-wayfinding

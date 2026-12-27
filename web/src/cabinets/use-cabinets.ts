@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -21,15 +22,19 @@ export function useCabinetAccess() {
   };
 }
 
-export function useCabinetList(kind: CabinetListKind) {
+export function useCabinetListOptions(kind: CabinetListKind) {
   const { client, listKey } = useCabinetAccess();
-  return useInfiniteQuery({
+  return infiniteQueryOptions({
     ...browsingCache,
     queryKey: [...listKey, kind],
     queryFn: ({ pageParam, signal }) => client.list(kind, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: ({ nextOffset }) => nextOffset,
   });
+}
+
+export function useCabinetList(kind: CabinetListKind) {
+  return useInfiniteQuery(useCabinetListOptions(kind));
 }
 
 export function useCabinetDetails(id: string, isOpen = false) {

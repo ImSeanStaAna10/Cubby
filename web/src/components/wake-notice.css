@@ -1,0 +1,36 @@
+.wake-notice {
+  position: fixed;
+  z-index: 4;
+  top: 5.1rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  translate: -50% 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+
+.wake-notice[data-visible] {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--home-frame);
+  border-block-end: 3px solid var(--home-trim);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: var(--sheet-shadow);
+}
+
+@media (width < 48rem) {
+  .wake-notice {
+    top: 4.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wake-notice[data-visible] {
+    animation: workshop-arrive var(--motion-reveal) var(--motion-ease) backwards;
+  }
+}

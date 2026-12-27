@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
 import googleLogo from "../assets/google-g.png";
+import { preloadWorkspace } from "../workspace-screens";
 import { AuthLayout, AuthSetupMessage } from "./AuthLayout";
 import { LandingLayout } from "./LandingLayout";
 import type { AccountMode } from "./LandingLayout";
@@ -12,6 +13,7 @@ import { useAuth } from "./session-context";
 import {
   authCallbackPath,
   forgotPasswordPath,
+  hasStoredSession,
   resetPasswordPath,
   supabase,
 } from "./supabase";
@@ -29,8 +31,14 @@ export function AuthPage({ mode }: { mode: AccountMode }) {
       : "/dashboard";
 
   if (!supabase) return <AuthSetupMessage />;
-  if (!ready)
-    return <LandingLayout mode={mode} title="Checking your session…" />;
+  if (!ready) {
+    // Returning visitors are on their way to the Room, not the landing page.
+    return hasStoredSession() ? (
+      <AuthLayout title="Opening Cubby…" />
+    ) : (
+      <LandingLayout mode={mode} title="Checking your session…" />
+    );
+  }
   if (recoveringPassword) return <Navigate to={resetPasswordPath} replace />;
   if (session) return <Navigate to={returnPath} replace />;
 
@@ -140,6 +148,7 @@ function CredentialForm({
     }
 
     setPending("email");
+    if (!signup) preloadWorkspace();
     try {
       const { data, error } = signup
         ? await client.signUp({

@@ -44,7 +44,8 @@ export function createApp(
       cors({
         origin: [webOrigin],
         allowedHeaders: ["Authorization", "Content-Type"],
-        maxAge: 600,
+        // Two hours is Chromium's limit. Each cached preflight saves a round trip.
+        maxAge: 7200,
       }),
     );
   }

@@ -89,6 +89,7 @@
 
 .analytics-front {
   display: grid;
+  min-height: 7.2rem;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: var(--workshop-gap);
@@ -308,7 +309,7 @@
 }
 
 .analytics-recents a:is(:hover, :focus-visible) .analytics-entry-arrow {
-  transform: translate(2px, -2px);
+  transform: translateX(2px);
 }
 
 .analytics-entry-text {
@@ -445,6 +446,11 @@ a.analytics-shelf:is(:hover, :focus-visible) {
 
 .analytics-state p {
   margin: 0;
+}
+
+/* Close to the loaded height, which keeps the page from jumping. */
+.analytics-loading {
+  min-height: 22rem;
 }
 
 .analytics-empty,

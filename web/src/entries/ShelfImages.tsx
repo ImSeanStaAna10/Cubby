@@ -13,6 +13,7 @@ import {
   useEntryEmptyMessage,
   useShelfEntryDialog,
 } from "./shelf-entry-context";
+import { useEntryChange } from "./use-entry-change";
 import {
   useEntryOrganization,
   useImageAccess,
@@ -95,14 +96,9 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
     "No images yet",
     "No images match these filters",
   );
-  const {
-    client,
-    shelfKey,
-    shelfObjectsKey,
-    trashKey,
-    searchKey,
-    analyticsKey,
-  } = useImageAccess();
+  const access = useImageAccess();
+  const { client } = access;
+  const showChange = useEntryChange(shelfId, access);
   const { labelsKey } = useEntryOrganization();
   const list = useImageList({ shelfId });
   const cache = useQueryClient();
@@ -112,22 +108,17 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
   const [notice, setNotice] = useState<{ message: string; moved?: boolean }>();
   const mutation = useMutation({
     mutationFn: async (change: Change) => {
-      if (change.kind === "add") await client.create(shelfId, change.draft);
-      else if (change.kind === "edit")
-        await client.update(change.item.id, change.fields);
-      else await client.trash(change.item.id);
+      if (change.kind === "add") return client.create(shelfId, change.draft);
+      if (change.kind === "edit")
+        return client.update(change.item.id, change.fields);
+      await client.trash(change.item.id);
+      return null;
     },
-    onSuccess: async (_, change) => {
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: searchKey }),
-        cache.invalidateQueries({ queryKey: analyticsKey }),
-        cache.invalidateQueries({ queryKey: shelfObjectsKey(shelfId) }),
-        cache.invalidateQueries({ queryKey: shelfKey(shelfId) }),
-        cache.invalidateQueries({
-          queryKey: change.kind === "trash" ? trashKey : labelsKey,
-          exact: true,
-        }),
-      ]);
+    onSuccess: async (saved, change) => {
+      await showChange(saved, change.kind === "add" ? undefined : change.item);
+      // A new image can bring new labels.
+      if (change.kind === "add")
+        void cache.invalidateQueries({ queryKey: labelsKey, exact: true });
       if (change.kind === "trash") {
         setNotice({
           message: `${change.item.title} moved to Trash.`,
@@ -161,6 +152,7 @@ export function ShelfImages({ shelfId }: { shelfId: string }) {
       title="Images"
       count={list.data ? items.length : undefined}
       hasMore={list.hasNextPage}
+      pending={list.isPending}
       empty={list.isSuccess && items.length === 0 && !dialog && !notice}
       keepExpanded={list.isError || Boolean(dialog)}
       linkedState={list.linkedState}

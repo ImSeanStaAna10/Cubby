@@ -5,7 +5,6 @@ import cubbyLogo from "../assets/cubby-logo.png";
 import type { VerifiedAccount } from "../auth/account-api";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useProfile } from "../profile/use-profile";
-import "../profile/profile.css";
 
 export function CabinetCompanions() {
   const { email } = useOutletContext<VerifiedAccount>();

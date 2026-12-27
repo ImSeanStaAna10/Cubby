@@ -9,9 +9,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
+import { wakeApi } from "./api-origin";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
+import { hasStoredSession } from "./auth/supabase";
 import { ThemeProvider } from "./theme/ThemeProvider";
+import { preloadWorkspace } from "./workspace-screens";
+
+wakeApi();
+if (hasStoredSession()) preloadWorkspace(window.location.pathname);
 
 const queryClient = new QueryClient();
 

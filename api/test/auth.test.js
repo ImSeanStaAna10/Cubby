@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createApp } from "../dist/app.js";
 import { createPrisma } from "../dist/database/prisma.js";
 import { createSupabaseTokenVerifier } from "../dist/modules/auth/auth.service.js";
@@ -107,6 +107,76 @@ test("GET /api/auth/me returns the verified ID and email only", async ({
   expect(requests[0].path).toBe("/auth/v1/user");
   expect(requests[0].headers.authorization).toBe("Bearer " + token);
   expect(requests[0].headers.apikey).toBe(key);
+});
+
+function signedToken(expiresInSeconds, session = "one") {
+  const encode = (value) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  return [
+    encode({ alg: "ES256", typ: "JWT" }),
+    encode({
+      sub: user.id,
+      session_id: session,
+      exp: Math.floor(Date.now() / 1000) + expiresInSeconds,
+    }),
+    "fixture-signature",
+  ].join(".");
+}
+
+test("shares one Supabase check between requests and reuses it for 30 seconds", async ({
+  onTestFinished,
+}) => {
+  const { api, requests } = await authFixture(onTestFinished, 200, user);
+  const authorization = "Bearer " + signedToken(3600);
+  const together = await Promise.all(
+    Array.from({ length: 6 }, () => requestMe(api, authorization)),
+  );
+  expect(together.map(({ status }) => status)).toEqual(Array(6).fill(200));
+  expect(requests).toHaveLength(1);
+
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => vi.useRealTimers());
+  const checkedAt = Date.now();
+  vi.setSystemTime(checkedAt + 25_000);
+  expect((await requestMe(api, authorization)).status).toBe(200);
+  expect(requests).toHaveLength(1);
+
+  // Another session of the same account needs its own check.
+  await requestMe(api, "Bearer " + signedToken(3600, "two"));
+  expect(requests).toHaveLength(2);
+
+  vi.setSystemTime(checkedAt + 31_000);
+  expect((await requestMe(api, authorization)).status).toBe(200);
+  expect(requests).toHaveLength(3);
+});
+
+test("checks a token again after it expires and after every rejection", async ({
+  onTestFinished,
+}) => {
+  const confirmed = await authFixture(onTestFinished, 200, user);
+  const rejected = await authFixture(onTestFinished, 401, { code: "bad_jwt" });
+  const unavailable = await authFixture(onTestFinished, 503, {});
+  const shortLived = "Bearer " + signedToken(10);
+  await requestMe(confirmed.api, shortLived);
+  await requestMe(confirmed.api, shortLived);
+  expect(confirmed.requests).toHaveLength(1);
+
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => vi.useRealTimers());
+  vi.setSystemTime(Date.now() + 11_000);
+  await requestMe(confirmed.api, shortLived);
+  expect(confirmed.requests).toHaveLength(2);
+  vi.useRealTimers();
+
+  const authorization = "Bearer " + signedToken(3600);
+  for (const [{ api, requests }, status] of [
+    [rejected, 401],
+    [unavailable, 503],
+  ]) {
+    expect((await requestMe(api, authorization)).status).toBe(status);
+    expect((await requestMe(api, authorization)).status).toBe(status);
+    expect(requests.length).toBeGreaterThanOrEqual(2);
+  }
 });
 
 test("rejects absent and malformed credentials before calling Supabase", async ({

@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -7,7 +6,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -228,6 +227,13 @@ export function SearchPage() {
   const [expanded, setExpanded] = useState(false);
   const compact = useMediaQuery("(width < 54rem)");
   const heading = useRef<HTMLHeadingElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const startsBlank = !saved && !location.search;
+  useEffect(() => {
+    // Typing comes first here, without opening a touch keyboard unasked.
+    if (startsBlank && window.matchMedia("(pointer: fine)").matches)
+      input.current?.focus({ preventScroll: true });
+  }, [startsBlank]);
   const offset = offsets.at(-1) ?? 0;
   const search = useEntrySearch(filters, offset);
   const labels = useEntryLabels(Boolean(filters.categoryId));
@@ -292,6 +298,7 @@ export function SearchPage() {
             <Search size={21} aria-hidden="true" />
             <span className="sr-only">Search by title or description</span>
             <input
+              ref={input}
               type="search"
               placeholder="Enter a keyword"
               value={draft}
@@ -474,7 +481,7 @@ export function SearchPage() {
                           </span>
                         )}
                       </span>
-                      <ArrowUpRight
+                      <ChevronRight
                         className="search-result-arrow"
                         size={19}
                         aria-hidden="true"

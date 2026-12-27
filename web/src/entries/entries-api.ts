@@ -207,10 +207,7 @@ function readPhysicalItem(data: PhysicalItem): PhysicalItem {
 }
 
 function entryConfig(accessToken: string) {
-  return {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    timeout: 25000,
-  };
+  return { headers: { Authorization: `Bearer ${accessToken}` } };
 }
 
 function entryApi<Fields, Item extends Entry>(

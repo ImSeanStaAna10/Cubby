@@ -46,8 +46,8 @@ export function AuthLayout({
             className="auth-porch-cubby"
             src={mascot}
             alt=""
-            width={512}
-            height={512}
+            width={320}
+            height={320}
             loading="lazy"
           />
         </div>
